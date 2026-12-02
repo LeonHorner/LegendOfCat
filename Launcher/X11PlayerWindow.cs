@@ -64,11 +64,15 @@ internal sealed class X11PlayerWindow : IDisposable
             return windows;
         } finally { free(reply); }
     }
-    public bool HasFocus(nint window)
+    public nint Foreground()
     {
+        if (Values(root, active, 33, 1) is [var current]) return (nint)(uint)current;
         var reply = xcb_get_input_focus_reply(connection, xcb_get_input_focus(connection), 0);
-        if (reply == 0) return false;
-        try { return (uint)Marshal.ReadInt32(reply, 8) == (uint)window; }
+        if (reply == 0) return 0;
+        try {
+            uint id = (uint)Marshal.ReadInt32(reply, 8);
+            return id <= 1 || id == root ? 0 : (nint)id;
+        }
         finally { free(reply); }
     }
     public void Reveal(nint handle)

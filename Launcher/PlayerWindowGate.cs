@@ -5,12 +5,21 @@ using System.Runtime.InteropServices;
 // embedding it. Unity can keep its normal swap chain and repaint the menu.
 internal sealed class PlayerWindowGate(Process player) : IDisposable
 {
-    nint window;
+    nint window, backgroundWindow;
     X11PlayerWindow? x11;
     bool revealed;
     public bool Covered => window != 0;
-    public bool OwnsFocus => window != 0 && (OperatingSystem.IsWindows()
-        ? GetForegroundWindow() == window : x11!.HasFocus(window));
+    // A window manager may activate the newly mapped player even after the
+    // user has switched away. Remember their foreground selection while loading.
+    public void PreserveFocus(SplashWindow splash)
+    {
+        nint foreground = OperatingSystem.IsWindows() ? GetForegroundWindow() : x11!.Foreground();
+        if (foreground == 0 || splash.NativeHandle == 0) return;
+        if (foreground == splash.NativeHandle) backgroundWindow = 0;
+        else if (foreground != window) backgroundWindow = foreground;
+        else if (backgroundWindow != 0) Activate(backgroundWindow);
+        else splash.Raise();
+    }
 
     public void Cover()
     {
@@ -47,9 +56,13 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
 
     public void Focus()
     {
-        if (window == 0) return;
-        if (OperatingSystem.IsWindows()) SetForegroundWindow(window);
-        else x11?.Focus(window);
+        if (window != 0 && backgroundWindow == 0) Activate(window);
+    }
+
+    void Activate(nint target)
+    {
+        if (OperatingSystem.IsWindows()) SetForegroundWindow(target);
+        else x11?.Focus(target);
     }
 
     public void Dispose()

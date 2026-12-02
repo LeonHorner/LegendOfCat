@@ -47,7 +47,7 @@ internal static class StartupLaunch
                         double opacity = timing.Opacity(elapsed, showGame || menuReady);
                         if (!timing.Fading) {
                             gate.Cover();
-                            if (gate.OwnsFocus) splash.Raise();
+                            gate.PreserveFocus(splash);
                         }
                         else if (!wasFading) {
                             Trace($"Handoff after {elapsed:F3}s (menu ready: {menuReady}, window covered: {gate.Covered})");

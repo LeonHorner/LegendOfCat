@@ -12,6 +12,7 @@ internal sealed class SplashWindow : IDisposable
     double runnerX = 53, stageStart, stageOrigin = 53;
     StartupStage displayedStage;
     public bool HasFocus => SDL_GetKeyboardFocus() == window;
+    public nint NativeHandle { get; private set; }
     public void Raise() => SDL_RaiseWindow(window);
 
     public static SplashWindow Open()
@@ -19,9 +20,14 @@ internal sealed class SplashWindow : IDisposable
         var splash = new SplashWindow();
         try {
             SDL_SetMainReady();
+            if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
             Check(SDL_Init(SDL_INIT_VIDEO));
             splash.window = Required(SDL_CreateWindow("Legend of Cat", SDL_WINDOWPOS_CENTERED,
                 SDL_WINDOWPOS_CENTERED, Width, Height, SDL_WindowFlags.SDL_WINDOW_HIDDEN | SDL_WindowFlags.SDL_WINDOW_BORDERLESS));
+            var wm = new SDL_SysWMinfo();
+            SDL_VERSION(out wm.version);
+            if (SDL_GetWindowWMInfo(splash.window, ref wm) == SDL_bool.SDL_TRUE)
+                splash.NativeHandle = OperatingSystem.IsWindows() ? wm.info.win.window : wm.info.x11.window;
             splash.renderer = Required(SDL_CreateRenderer(splash.window, -1, SDL_RendererFlags.SDL_RENDERER_SOFTWARE));
             using var packed = typeof(SplashWindow).Assembly.GetManifestResourceStream("StartupArtwork")
                 ?? throw new IOException("Missing embedded startup artwork.");

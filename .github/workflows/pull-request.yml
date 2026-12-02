@@ -272,7 +272,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y fuse libfuse2
+          sudo apt-get install --no-install-recommends -y fuse libfuse2 openbox xcompmgr xdotool x11-utils
           if [ ! -e /dev/fuse ]; then
             echo "::error::FUSE is unavailable on this runner; real AppImage update cannot be certified."
             exit 1
@@ -283,6 +283,10 @@ jobs:
             --channel linux --packTitle LegendOfCat \
             --icon Assets/Game/Branding/icon.png --outputDir artifacts/integration/next
           old="$(find artifacts/releases/linux -maxdepth 1 -name '*.AppImage' -print -quit)"
+          chmod +x "$old"
+          for mode in normal away; do
+            xvfb-run -a bash tools/check-splash-focus.sh "$old" "$mode"
+          done
           next="$(find artifacts/integration/next -maxdepth 1 -name '*-full.nupkg' -print -quit)"
           test -n "$old" && test -n "$next"
           chmod +x "$old"
