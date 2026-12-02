@@ -32,9 +32,13 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
         nint foreground = OperatingSystem.IsWindows() ? GetForegroundWindow() : x11!.Foreground();
         if (foreground == 0 || splash.NativeHandle == 0) return;
         if (foreground == splash.NativeHandle) backgroundWindow = 0;
-        else if (foreground != window) backgroundWindow = foreground;
+        else if (foreground != window) {
+            backgroundWindow = foreground;
+            splash.KeepAbovePlayer(false);
+        }
         else if (backgroundWindow != 0) Activate(backgroundWindow);
         else splash.Raise();
+        if (backgroundWindow == 0) splash.KeepAbovePlayer(true);
     }
 
     public void Cover()
@@ -51,6 +55,9 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
                 if (region == 0) return true;
                 if (SetWindowRgn(handle, region, false) == 0) { DeleteObject(region); return true; }
                 window = handle; // The system now owns the region.
+                int enabled = 1;
+                DwmSetWindowAttribute(handle, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, ref enabled, sizeof(int));
+                DwmSetWindowAttribute(handle, 13 /* DWMWA_CLOAK */, ref enabled, sizeof(int));
                 // STARTUPINFO starts the player hidden. Map it only after clipping
                 // so Unity can render without exposing its initializing window.
                 ShowWindow(handle, 4 /* SW_SHOWNOACTIVATE */);
@@ -68,6 +75,8 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
         if (OperatingSystem.IsWindows()) {
             if (window != 0) {
                 SetWindowRgn(window, 0, true);
+                int disabled = 0;
+                DwmSetWindowAttribute(window, 13 /* DWMWA_CLOAK */, ref disabled, sizeof(int));
                 ShowWindow(window, 4 /* SW_SHOWNOACTIVATE */);
             }
         } else if (window != 0) x11?.Reveal(window);
@@ -87,7 +96,13 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
 
     public void Dispose()
     {
-        try { Reveal(); } finally { x11?.Dispose(); }
+        try {
+            Reveal();
+            if (OperatingSystem.IsWindows() && window != 0) {
+                int disabled = 0;
+                DwmSetWindowAttribute(window, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, ref disabled, sizeof(int));
+            }
+        } finally { x11?.Dispose(); }
     }
     delegate bool WindowCallback(nint window, nint context);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
@@ -107,4 +122,5 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll")] static extern bool ShowWindow(nint hwnd, int command);
     [DllImport("user32.dll")] static extern nint GetForegroundWindow();
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
 }

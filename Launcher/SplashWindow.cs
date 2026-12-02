@@ -15,6 +15,11 @@ internal sealed class SplashWindow : IDisposable
     public bool HasFocus => SDL_GetKeyboardFocus() == window;
     public nint NativeHandle { get; private set; }
     public void Raise() => SDL_RaiseWindow(window);
+    public void KeepAbovePlayer(bool above)
+    {
+        if (OperatingSystem.IsWindows())
+            SDL_SetWindowAlwaysOnTop(window, above ? SDL_bool.SDL_TRUE : SDL_bool.SDL_FALSE);
+    }
     public void RetireTaskbarButton()
     {
         SDL_HideWindow(window);
@@ -31,6 +36,7 @@ internal sealed class SplashWindow : IDisposable
             var display = StartupDisplay.Read();
             var flags = SDL_WindowFlags.SDL_WINDOW_HIDDEN;
             if (OperatingSystem.IsWindows()) flags |= SDL_WindowFlags.SDL_WINDOW_SKIP_TASKBAR;
+            if (OperatingSystem.IsWindows()) flags |= SDL_WindowFlags.SDL_WINDOW_ALWAYS_ON_TOP;
             splash.window = Required(SDL_CreateWindow("Legend of Cat", SDL_WINDOWPOS_CENTERED,
                 SDL_WINDOWPOS_CENTERED, display.Width, display.Height, flags));
             if (display.Fullscreen) Check(SDL_SetWindowFullscreen(splash.window, (uint)SDL_WindowFlags.SDL_WINDOW_FULLSCREEN_DESKTOP));
