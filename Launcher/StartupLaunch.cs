@@ -18,7 +18,11 @@ internal static class StartupLaunch
                     directory = Directory.CreateTempSubdirectory("LegendOfCat-");
                     splash = SplashWindow.Open();
                     start.Environment[DirectoryVariable] = directory.FullName;
-                    if (OperatingSystem.IsWindows()) start.WindowStyle = ProcessWindowStyle.Hidden;
+                    if (OperatingSystem.IsWindows()) {
+                        start.WindowStyle = ProcessWindowStyle.Hidden;
+                        start.ArgumentList.Add("-parentHWND");
+                        start.ArgumentList.Add(splash.NativeHandle.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    }
                 } catch (Exception e) { Log("Starting without splash: " + e.Message); }
             }
             var time = Stopwatch.StartNew();
@@ -47,7 +51,7 @@ internal static class StartupLaunch
                         menuReady = menuReady || File.Exists(signal);
                         double opacity = timing.Opacity(elapsed, showGame || menuReady);
                         if (!timing.Fading) {
-                            gate.Cover();
+                            gate.Cover(splash);
                             if (menuReady) gate.Align(splash);
                             gate.PreserveFocus(splash);
                         }
@@ -71,6 +75,8 @@ internal static class StartupLaunch
                 } catch (Exception e) {
                     Log("Continuing with the game window: " + e.Message);
                 }
+                splash.RetireTaskbarButton();
+                gate.CompleteOwnership();
                 splash.Dispose();
                 Trace($"Splash closed after {time.Elapsed.TotalSeconds:F3}s");
                 splash = null;

@@ -15,6 +15,16 @@ internal sealed class SplashWindow : IDisposable
     public bool HasFocus => SDL_GetKeyboardFocus() == window;
     public nint NativeHandle { get; private set; }
     public void Raise() => SDL_RaiseWindow(window);
+    public void RetireTaskbarButton()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var style = GetWindowLongPtr(NativeHandle, -20);
+        SetWindowLongPtr(NativeHandle, -20, (style & ~0x40000) | 0x80);
+        // The splash has finished fading. Remove it before promoting the player.
+        SDL_HideWindow(window);
+    }
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern nint GetWindowLongPtr(nint window, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern nint SetWindowLongPtr(nint window, int index, nint value);
 
     public static SplashWindow Open()
     {

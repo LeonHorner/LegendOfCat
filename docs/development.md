@@ -269,3 +269,11 @@ fails to initialize. Normal game shutdown returns the player's exit code.
 - Try a second launch, cancel during startup, normal quit and update/restart.
   With an isolated test copy try a missing player and a player that never signals.
   Verify each recovery action and check process and temporary-directory cleanup.
+
+On Windows, Unity starts with the loading HWND as its parent. Its clipped child
+surface renders without creating a second taskbar button. When ready, the
+launcher detaches the player as an owned desktop window below the fading loading
+surface. Only after the loading surface leaves the taskbar does the launcher
+restore Unity's independent window ownership and extended style. The Windows
+package job counts taskbar-eligible windows throughout startup to catch a
+transient second entry.
