@@ -270,10 +270,10 @@ fails to initialize. Normal game shutdown returns the player's exit code.
   With an isolated test copy try a missing player and a player that never signals.
   Verify each recovery action and check process and temporary-directory cleanup.
 
-On Windows, Unity starts with the loading HWND as its parent. Its clipped child
-surface renders without creating a second taskbar button. When ready, the
-launcher detaches the player as an owned desktop window below the fading loading
-surface. Only after the loading surface leaves the taskbar does the launcher
-restore Unity's independent window ownership and extended style. The Windows
-package job counts taskbar-eligible windows throughout startup to catch a
-transient second entry.
+On Windows, Unity runs as an independent desktop player. The loading window is
+excluded from the taskbar from creation, so the player supplies the sole game
+entry. The launcher temporarily clips the player's surface while loading, then
+removes the clip for the fade. No embedding or reparenting is used. The Windows
+package job counts taskbar-eligible windows throughout startup and requires the
+player to respond to its ordinary close-window command. Manual input validation
+also clicks Settings, Back to menu and Quit in the actual player.

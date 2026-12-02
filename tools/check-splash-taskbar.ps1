@@ -57,6 +57,12 @@ try {
  if(!($records-match'menu ready: True')){throw 'Ready handoff missing'}
 }finally{
  $game=Get-Process LegendOfCat -ErrorAction SilentlyContinue|Where-Object Path -eq (Join-Path $rootPath 'Game/LegendOfCat.exe')
- if($game){[void]$game.CloseMainWindow()}
+ if($game){
+  [void]$game.CloseMainWindow()
+  if(!$game.WaitForExit(10000)){
+   $game.Kill($true)
+   throw 'Player did not respond to its ordinary close-window command'
+  }
+ }
  if(!$launcher.WaitForExit(7000)){$launcher.Kill($true)}
 }

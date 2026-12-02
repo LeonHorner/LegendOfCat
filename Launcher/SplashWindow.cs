@@ -17,14 +17,8 @@ internal sealed class SplashWindow : IDisposable
     public void Raise() => SDL_RaiseWindow(window);
     public void RetireTaskbarButton()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        var style = GetWindowLongPtr(NativeHandle, -20);
-        SetWindowLongPtr(NativeHandle, -20, (style & ~0x40000) | 0x80);
-        // The splash has finished fading. Remove it before promoting the player.
         SDL_HideWindow(window);
     }
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern nint GetWindowLongPtr(nint window, int index);
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern nint SetWindowLongPtr(nint window, int index, nint value);
 
     public static SplashWindow Open()
     {
@@ -35,8 +29,10 @@ internal sealed class SplashWindow : IDisposable
             if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
             Check(SDL_Init(SDL_INIT_VIDEO));
             var display = StartupDisplay.Read();
+            var flags = SDL_WindowFlags.SDL_WINDOW_HIDDEN;
+            if (OperatingSystem.IsWindows()) flags |= SDL_WindowFlags.SDL_WINDOW_SKIP_TASKBAR;
             splash.window = Required(SDL_CreateWindow("Legend of Cat", SDL_WINDOWPOS_CENTERED,
-                SDL_WINDOWPOS_CENTERED, display.Width, display.Height, SDL_WindowFlags.SDL_WINDOW_HIDDEN));
+                SDL_WINDOWPOS_CENTERED, display.Width, display.Height, flags));
             if (display.Fullscreen) Check(SDL_SetWindowFullscreen(splash.window, (uint)SDL_WindowFlags.SDL_WINDOW_FULLSCREEN_DESKTOP));
             var wm = new SDL_SysWMinfo();
             SDL_VERSION(out wm.version);
