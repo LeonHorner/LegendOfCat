@@ -1,4 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.ico binary
+*.bgra.gz binary
+Launcher/SDL-NOTICES.txt -whitespace
 docs/design/mika-animation/archive/** -text -whitespace

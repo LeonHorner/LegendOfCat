@@ -264,6 +264,8 @@ jobs:
           if (-not (Get-ChildItem $folder -Filter $extension)) { throw 'Missing installer/AppImage' }
       - name: Inspect embedded application and package icons
         run: ./tools/check-package-icons.ps1 -PackageDirectory 'artifacts/releases/${{ matrix.platform }}'
+      - name: Check packaged splash artwork and native runtime
+        run: ./tools/check-splash-payload.ps1 -PackageDirectory 'artifacts/releases/${{ matrix.platform }}' -Platform '${{ matrix.platform }}'
       - name: Exercise real mounted Linux AppImage N to N+1 update
         if: matrix.platform == 'linux'
         shell: bash

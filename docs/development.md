@@ -224,3 +224,44 @@ The native downloader integration checks run on Windows and Linux in Prepare mer
 They drive the actual pinned downloader override with in-memory HTTP responses
 without Content-Length, concurrent Delta files, full fallback and repeated attempts;
 no installation or live update is performed.
+
+## Packaged startup splash
+
+The self-contained launcher presents a 480 × 256 software-rendered SDL2 window
+after Velopack startup and installation locking. SDL2-CS and the RID-specific
+native library ship beside the launcher, along with SDL-NOTICES.txt. The painted
+artwork is embedded in the launcher assembly. The splash uses no network or audio.
+Tool arguments, the update service, headless starts and CI skip it. A direct Unity
+or Editor launch needs no launcher.
+
+Each interactive launch creates a private temporary directory and passes its path
+to Unity through `LEGENDOFCAT_STARTUP_DIRECTORY`. The startup component atomically
+publishes `runtime.ready` in Awake and `menu.ready` after the first main-menu
+repaint reaches end of frame. Mika runs between marks when the events arrive.
+Her paws keep moving while the runtime works. The launcher starts its 250 ms
+fade once it has both the menu signal and 1.5 seconds of visible splash.
+Update availability is independent of these events.
+
+Escape or the desktop close command cancels startup. After 30 seconds a recovery
+panel offers Keep waiting (W), Show game (S), and Cancel (Escape). Show game
+explicitly hands the existing player to the user. A failed start or early player
+exit records an error. If splash initialization fails the player starts normally.
+
+Set `LEGENDOFCAT_STARTUP_TRACE=1` for timing and handoff diagnostics. Look for
+`LeonHorner/LegendOfCat/startup.log` under Windows Local AppData or Linux
+`XDG_DATA_HOME` (normally `~/.local/share`). Unity's Player.log contains the
+player-side details. Restore both SDL libraries from the package if the splash
+fails to initialize. Normal game shutdown returns the player's exit code.
+
+### Visual checks for startup changes
+
+- Launch through the installed Windows shortcut, the portable root executable
+  and the mounted Linux AppImage. Check X11 and a Wayland desktop running the
+  default XWayland player. Repeat with saved windowed and borderless modes.
+- Record cold and warm startup. Check that the first visible frame is painted,
+  the paws stay aligned with the track, and the ready menu accepts keyboard and
+  mouse after the fade. Check for black frames, duplicate windows and cursor
+  flicker. Switch to another application during loading and check focus.
+- Try a second launch, cancel during startup, normal quit and update/restart.
+  With an isolated test copy try a missing player and a player that never signals.
+  Verify each recovery action and check process and temporary-directory cleanup.
