@@ -18,6 +18,7 @@ internal static class StartupLaunch
                     directory = Directory.CreateTempSubdirectory("LegendOfCat-");
                     splash = SplashWindow.Open();
                     start.Environment[DirectoryVariable] = directory.FullName;
+                    if (OperatingSystem.IsWindows()) start.WindowStyle = ProcessWindowStyle.Hidden;
                 } catch (Exception e) { Log("Starting without splash: " + e.Message); }
             }
             var time = Stopwatch.StartNew();

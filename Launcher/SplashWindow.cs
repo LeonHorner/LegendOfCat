@@ -21,6 +21,7 @@ internal sealed class SplashWindow : IDisposable
         var splash = new SplashWindow();
         try {
             SDL_SetMainReady();
+            if (OperatingSystem.IsWindows()) SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
             Check(SDL_Init(SDL_INIT_VIDEO));
             var display = StartupDisplay.Read();
@@ -93,6 +94,9 @@ internal sealed class SplashWindow : IDisposable
         y -= top;
         if (oldWidth != width || oldHeight != height) SDL_SetWindowSize(window, width, height);
         if (oldX != x || oldY != y) SDL_SetWindowPosition(window, x, y);
+        if ((oldWidth != width || oldHeight != height || oldX != x || oldY != y) &&
+            Environment.GetEnvironmentVariable("LEGENDOFCAT_STARTUP_TRACE") == "1")
+            StartupLaunch.Log($"Loading surface aligned from {oldX},{oldY} {oldWidth}x{oldHeight} to {x},{y} {width}x{height}");
     }
 
     public void Draw(double elapsed, double opacity, bool actions, StartupStage stage = StartupStage.Opening,

@@ -13,11 +13,16 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     {
         if (window == 0) return;
         if (OperatingSystem.IsWindows()) {
-            if (!GetClientRect(window, out var rect) || rect.Right <= 0 || rect.Bottom <= 0) return;
+            if (!GetClientRect(splash.NativeHandle, out var rect) || rect.Right <= 0 || rect.Bottom <= 0) return;
             var origin = new Point();
-            if (!ClientToScreen(window, ref origin)) return;
-            bool fullscreen = (GetWindowLong(window, -16) & 0x00c00000) == 0;
-            splash.Align(origin.X, origin.Y, rect.Right, rect.Bottom, fullscreen);
+            if (!ClientToScreen(splash.NativeHandle, ref origin)) return;
+            var target = new Rect { Left = origin.X, Top = origin.Y, Right = origin.X + rect.Right, Bottom = origin.Y + rect.Bottom };
+            if (!AdjustWindowRectEx(ref target, GetWindowLong(window, -16), false, GetWindowLong(window, -20))) return;
+            if (GetWindowRect(window, out var current) && current.Left == target.Left && current.Top == target.Top &&
+                current.Right == target.Right && current.Bottom == target.Bottom) return;
+            // Keep the visible loading window stationary. Prepare Unity underneath it.
+            SetWindowPos(window, 0, target.Left, target.Top, target.Right - target.Left,
+                target.Bottom - target.Top, 0x0014 /* NOZORDER | NOACTIVATE */);
         } else x11?.Align(window, splash);
     }
     // A window manager may activate the newly mapped player even after the
@@ -46,6 +51,9 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
                 if (region == 0) return true;
                 if (SetWindowRgn(handle, region, false) == 0) { DeleteObject(region); return true; }
                 window = handle; // The system now owns the region.
+                // STARTUPINFO starts the player hidden. Map it only after clipping
+                // so Unity can render without exposing its initializing window.
+                ShowWindow(handle, 4 /* SW_SHOWNOACTIVATE */);
                 return false;
             }, 0);
         } else {
@@ -60,6 +68,7 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
         if (OperatingSystem.IsWindows()) {
             if (window != 0) {
                 SetWindowRgn(window, 0, true);
+                ShowWindow(window, 4 /* SW_SHOWNOACTIVATE */);
             }
         } else if (window != 0) x11?.Reveal(window);
         revealed = true;
@@ -84,7 +93,10 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
     [DllImport("user32.dll")] static extern bool GetClientRect(nint window, out Rect rect);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] static extern bool ClientToScreen(nint window, ref Point point);
+    [DllImport("user32.dll")] static extern bool AdjustWindowRectEx(ref Rect rect, int style, bool menu, int extendedStyle);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(nint window, int index);
     [DllImport("user32.dll")] static extern bool EnumWindows(WindowCallback callback, nint context);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window, out int pid);
@@ -93,5 +105,6 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     [DllImport("gdi32.dll")] static extern bool DeleteObject(nint region);
     [DllImport("user32.dll")] static extern int SetWindowRgn(nint window, nint region, bool redraw);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] static extern bool ShowWindow(nint hwnd, int command);
     [DllImport("user32.dll")] static extern nint GetForegroundWindow();
 }
