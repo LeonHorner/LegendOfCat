@@ -3,6 +3,18 @@ $ErrorActionPreference = 'Stop'
 $native = if ($Platform -eq 'win') { 'SDL2.dll' } else { 'libSDL2.so' }
 $expected = (Get-FileHash (Join-Path $PSScriptRoot '../Launcher/splash.bgra.gz')).Hash
 function Test-Artwork([Reflection.Assembly]$code) {
+    $landscape = $code.GetManifestResourceStream('StartupLandscape')
+    if ($null -eq $landscape) { throw 'Missing original-resolution splash landscape' }
+    try {
+        $gzip = [IO.Compression.GZipStream]::new($landscape,[IO.Compression.CompressionMode]::Decompress)
+        try {
+            $pixels = [IO.MemoryStream]::new()
+            try {
+                $gzip.CopyTo($pixels)
+                if ($pixels.Length -ne 1536*1024*4) { throw 'Incorrect splash landscape dimensions' }
+            } finally { $pixels.Dispose() }
+        } finally { $gzip.Dispose() }
+    } finally { $landscape.Dispose() }
     $art = $code.GetManifestResourceStream('StartupArtwork')
     if ($null -eq $art) { throw 'Missing embedded splash artwork' }
     try {

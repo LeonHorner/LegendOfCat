@@ -230,7 +230,10 @@ no installation or live update is performed.
 The self-contained launcher presents a software-rendered SDL2 loading surface at the game window size
 after Velopack startup and installation locking. SDL2-CS and the RID-specific
 native library ship beside the launcher, along with SDL-NOTICES.txt. The painted
-artwork is embedded in the launcher assembly. The splash uses no network or audio.
+artwork is embedded in the launcher assembly. The landscape retains its original
+1536 × 1024 resolution and crops smoothly to the window aspect ratio. The track is
+centered near the bottom. Startup reads schema-0 display settings without writing
+them so the saved window size or borderless mode applies before the first frame. The splash uses no network or audio.
 Tool arguments, the update service, headless starts and CI skip it. A direct Unity
 or Editor launch needs no launcher.
 

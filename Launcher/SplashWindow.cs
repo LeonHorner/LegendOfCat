@@ -8,9 +8,10 @@ internal enum StartupStage { Opening, Player, Runtime, Menu }
 internal sealed class SplashWindow : IDisposable
 {
     const int Width = 480, Height = 256;
-    IntPtr window, renderer, artwork;
+    IntPtr window, renderer, artwork, landscape;
     double runnerX = 53, stageStart, stageOrigin = 53;
     StartupStage displayedStage;
+    int drawOffsetX, drawOffsetY;
     public bool HasFocus => SDL_GetKeyboardFocus() == window;
     public nint NativeHandle { get; private set; }
     public void Raise() => SDL_RaiseWindow(window);
@@ -22,30 +23,39 @@ internal sealed class SplashWindow : IDisposable
             SDL_SetMainReady();
             if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
             Check(SDL_Init(SDL_INIT_VIDEO));
+            var display = StartupDisplay.Read();
             splash.window = Required(SDL_CreateWindow("Legend of Cat", SDL_WINDOWPOS_CENTERED,
-                SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WindowFlags.SDL_WINDOW_HIDDEN));
+                SDL_WINDOWPOS_CENTERED, display.Width, display.Height, SDL_WindowFlags.SDL_WINDOW_HIDDEN));
+            if (display.Fullscreen) Check(SDL_SetWindowFullscreen(splash.window, (uint)SDL_WindowFlags.SDL_WINDOW_FULLSCREEN_DESKTOP));
             var wm = new SDL_SysWMinfo();
             SDL_VERSION(out wm.version);
             if (SDL_GetWindowWMInfo(splash.window, ref wm) == SDL_bool.SDL_TRUE)
                 splash.NativeHandle = OperatingSystem.IsWindows() ? wm.info.win.window : wm.info.x11.window;
             splash.renderer = Required(SDL_CreateRenderer(splash.window, -1, SDL_RendererFlags.SDL_RENDERER_SOFTWARE));
-            using var packed = typeof(SplashWindow).Assembly.GetManifestResourceStream("StartupArtwork")
-                ?? throw new IOException("Missing embedded startup artwork.");
-            using var gzip = new GZipStream(packed, CompressionMode.Decompress);
-            var data = new byte[Width * 832 * 4];
-            gzip.ReadExactly(data);
-            var pinned = GCHandle.Alloc(data, GCHandleType.Pinned);
-            try {
-                var surface = Required(SDL_CreateRGBSurfaceFrom(pinned.AddrOfPinnedObject(), Width, 832, 32,
-                    Width * 4, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000));
-                try { splash.artwork = Required(SDL_CreateTextureFromSurface(splash.renderer, surface)); }
-                finally { SDL_FreeSurface(surface); }
-            } finally { pinned.Free(); }
+            SDL_SetHint("SDL_RENDER_SCALE_QUALITY", "linear");
+            splash.artwork = splash.LoadTexture("StartupArtwork", Width, 832);
+            splash.landscape = splash.LoadTexture("StartupLandscape", 1536, 1024);
             splash.Draw(0, 1, false);
             SDL_ShowWindow(splash.window);
             splash.Draw(0, 1, false);
             return splash;
         } catch { splash.Dispose(); throw; }
+    }
+
+    IntPtr LoadTexture(string name, int width, int height)
+    {
+        using var packed = typeof(SplashWindow).Assembly.GetManifestResourceStream(name)
+            ?? throw new IOException("Missing embedded startup artwork.");
+        using var gzip = new GZipStream(packed, CompressionMode.Decompress);
+        var data = new byte[width * height * 4];
+        gzip.ReadExactly(data);
+        var pinned = GCHandle.Alloc(data, GCHandleType.Pinned);
+        try {
+            var surface = Required(SDL_CreateRGBSurfaceFrom(pinned.AddrOfPinnedObject(), width, height, 32,
+                width * 4, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000));
+            try { return Required(SDL_CreateTextureFromSurface(renderer, surface)); }
+            finally { SDL_FreeSurface(surface); }
+        } finally { pinned.Free(); }
     }
 
     public SplashAction Poll(bool actions)
@@ -61,7 +71,7 @@ internal sealed class SplashWindow : IDisposable
             if (e.type == SDL_EventType.SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT) {
                 SDL_GetWindowSize(window, out int width, out int height);
                 int localX = e.button.x - (width - Width) / 2;
-                int localY = e.button.y - (height - Height) / 2;
+                int localY = e.button.y - Math.Max(0, height - Height - 32);
                 if (actions && localY is >= 149 and < 188 && localX is >= 60 and < 420) {
                     if (localX < 180) return SplashAction.Wait;
                     if (localX < 310) return SplashAction.Show;
@@ -91,14 +101,22 @@ internal sealed class SplashWindow : IDisposable
         SDL_GetWindowSize(window, out int width, out int height);
         var fullViewport = new SDL_Rect { w = width, h = height };
         SDL_RenderSetViewport(renderer, ref fullViewport);
-        var frame = new SDL_Rect { w = Width, h = Height };
+        drawOffsetX = drawOffsetY = 0;
         var background = new SDL_Rect { w = width, h = height };
-        var landscape = new SDL_Rect { y = 576, w = Width, h = Height };
-        Check(SDL_RenderCopy(renderer, artwork, ref landscape, ref background));
-        var viewport = new SDL_Rect { x = (width - Width) / 2, y = (height - Height) / 2, w = Width, h = Height };
-        SDL_RenderSetViewport(renderer, ref viewport);
+        // Crop the original-resolution painting to fill the surface without distortion.
+        double scale = Math.Max(width / 1536.0, height / 1024.0);
+        var scenery = new SDL_Rect { w = (int)(width / scale), h = (int)(height / scale) };
+        scenery.x = (1536 - scenery.w) / 2;
+        scenery.y = (1024 - scenery.h) / 2;
+        Check(SDL_RenderCopy(renderer, landscape, ref scenery, ref background));
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BlendMode.SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 12, 32, 34, 120);
+        SDL_RenderFillRect(renderer, ref background);
+        Blit(18, 70, 230, 60, (width - 230) / 2, Math.Max(16, height / 4));
+        drawOffsetX = (width - Width) / 2;
+        drawOffsetY = Math.Max(0, height - Height - 32);
         // The landscape fills the game surface; retain crisp UI at its authored size.
-        Check(SDL_RenderCopy(renderer, artwork, ref frame, ref frame));
+        Blit(0, 200, 480, 24, 0, 200);
         if (elapsed < 0.55) stage = StartupStage.Opening;
         if (stage != displayedStage) {
             displayedStage = stage;
@@ -114,13 +132,14 @@ internal sealed class SplashWindow : IDisposable
         Blit(0, 322 + (int)stage * 19, 430, 19, 22, 228);
         if (actions) Blit(0, 400, 360, 136, 60, 60);
         if (opacity < 1) SDL_SetWindowOpacity(window, (float)opacity);
+        SDL_RenderSetViewport(renderer, ref fullViewport);
         SDL_RenderPresent(renderer);
     }
 
     void Blit(int sourceX, int sourceY, int width, int height, int x, int y)
     {
         var source = new SDL_Rect { x = sourceX, y = sourceY, w = width, h = height };
-        var target = new SDL_Rect { x = x, y = y, w = width, h = height };
+        var target = new SDL_Rect { x = x + drawOffsetX, y = y + drawOffsetY, w = width, h = height };
         Check(SDL_RenderCopy(renderer, artwork, ref source, ref target));
     }
 
@@ -131,9 +150,10 @@ internal sealed class SplashWindow : IDisposable
     public void Dispose()
     {
         if (artwork != IntPtr.Zero) SDL_DestroyTexture(artwork);
+        if (landscape != IntPtr.Zero) SDL_DestroyTexture(landscape);
         if (renderer != IntPtr.Zero) SDL_DestroyRenderer(renderer);
         if (window != IntPtr.Zero) SDL_DestroyWindow(window);
-        artwork = renderer = window = IntPtr.Zero;
+        artwork = landscape = renderer = window = IntPtr.Zero;
         SDL_Quit();
     }
 }

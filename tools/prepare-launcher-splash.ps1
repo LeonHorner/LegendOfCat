@@ -65,3 +65,16 @@ try {
     $gzip = [IO.Compression.GZipStream]::new($file,[IO.Compression.CompressionLevel]::Optimal)
     try { $gzip.Write($pixels,0,$pixels.Length) } finally { $gzip.Dispose() }
 } finally { $file.Dispose() }
+$landscape = [Drawing.Bitmap]::new($valley.Width,$valley.Height,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$landscapeGraphics = [Drawing.Graphics]::FromImage($landscape)
+$landscapeGraphics.DrawImageUnscaled($valley,0,0)
+$landscapeGraphics.Dispose()
+$bits = $landscape.LockBits([Drawing.Rectangle]::new(0,0,1536,1024),'ReadOnly','Format32bppArgb')
+$pixels = [byte[]]::new(1536*1024*4)
+[Runtime.InteropServices.Marshal]::Copy($bits.Scan0,$pixels,0,$pixels.Length)
+$landscape.UnlockBits($bits)
+$file = [IO.File]::Create((Join-Path $root 'Launcher/splash-landscape.bgra.gz'))
+try {
+    $gzip = [IO.Compression.GZipStream]::new($file,[IO.Compression.CompressionLevel]::Optimal)
+    try { $gzip.Write($pixels,0,$pixels.Length) } finally { $gzip.Dispose() }
+} finally { $file.Dispose() }

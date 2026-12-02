@@ -47,7 +47,7 @@ internal static class StartupLaunch
                         double opacity = timing.Opacity(elapsed, showGame || menuReady);
                         if (!timing.Fading) {
                             gate.Cover();
-                            gate.Align(splash);
+                            if (menuReady) gate.Align(splash);
                             gate.PreserveFocus(splash);
                         }
                         else if (!wasFading) {
