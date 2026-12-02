@@ -23,7 +23,7 @@ internal sealed class SplashWindow : IDisposable
             if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
             Check(SDL_Init(SDL_INIT_VIDEO));
             splash.window = Required(SDL_CreateWindow("Legend of Cat", SDL_WINDOWPOS_CENTERED,
-                SDL_WINDOWPOS_CENTERED, Width, Height, SDL_WindowFlags.SDL_WINDOW_HIDDEN | SDL_WindowFlags.SDL_WINDOW_BORDERLESS));
+                SDL_WINDOWPOS_CENTERED, 1280, 720, SDL_WindowFlags.SDL_WINDOW_HIDDEN));
             var wm = new SDL_SysWMinfo();
             SDL_VERSION(out wm.version);
             if (SDL_GetWindowWMInfo(splash.window, ref wm) == SDL_bool.SDL_TRUE)
@@ -32,11 +32,11 @@ internal sealed class SplashWindow : IDisposable
             using var packed = typeof(SplashWindow).Assembly.GetManifestResourceStream("StartupArtwork")
                 ?? throw new IOException("Missing embedded startup artwork.");
             using var gzip = new GZipStream(packed, CompressionMode.Decompress);
-            var data = new byte[Width * 576 * 4];
+            var data = new byte[Width * 832 * 4];
             gzip.ReadExactly(data);
             var pinned = GCHandle.Alloc(data, GCHandleType.Pinned);
             try {
-                var surface = Required(SDL_CreateRGBSurfaceFrom(pinned.AddrOfPinnedObject(), Width, 576, 32,
+                var surface = Required(SDL_CreateRGBSurfaceFrom(pinned.AddrOfPinnedObject(), Width, 832, 32,
                     Width * 4, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000));
                 try { splash.artwork = Required(SDL_CreateTextureFromSurface(splash.renderer, surface)); }
                 finally { SDL_FreeSurface(surface); }
@@ -59,9 +59,12 @@ internal sealed class SplashWindow : IDisposable
                 if (actions && e.key.keysym.sym == SDL_Keycode.SDLK_s) return SplashAction.Show;
             }
             if (e.type == SDL_EventType.SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT) {
-                if (actions && e.button.y is >= 149 and < 188 && e.button.x is >= 60 and < 420) {
-                    if (e.button.x < 180) return SplashAction.Wait;
-                    if (e.button.x < 310) return SplashAction.Show;
+                SDL_GetWindowSize(window, out int width, out int height);
+                int localX = e.button.x - (width - Width) / 2;
+                int localY = e.button.y - (height - Height) / 2;
+                if (actions && localY is >= 149 and < 188 && localX is >= 60 and < 420) {
+                    if (localX < 180) return SplashAction.Wait;
+                    if (localX < 310) return SplashAction.Show;
                     return SplashAction.Cancel;
                 }
             }
@@ -69,17 +72,41 @@ internal sealed class SplashWindow : IDisposable
         return SplashAction.None;
     }
 
-    public void Draw(double elapsed, double opacity, bool actions, StartupStage stage = StartupStage.Opening)
+    public void Align(int x, int y, int width, int height, bool fullscreen)
     {
+        SDL_GetWindowSize(window, out int oldWidth, out int oldHeight);
+        SDL_GetWindowPosition(window, out int oldX, out int oldY);
+        if (width <= 0 || height <= 0) return;
+        SDL_SetWindowBordered(window, fullscreen ? SDL_bool.SDL_FALSE : SDL_bool.SDL_TRUE);
+        SDL_GetWindowBordersSize(window, out int top, out int left, out _, out _);
+        x -= left;
+        y -= top;
+        if (oldWidth != width || oldHeight != height) SDL_SetWindowSize(window, width, height);
+        if (oldX != x || oldY != y) SDL_SetWindowPosition(window, x, y);
+    }
+
+    public void Draw(double elapsed, double opacity, bool actions, StartupStage stage = StartupStage.Opening,
+        double finishProgress = 0)
+    {
+        SDL_GetWindowSize(window, out int width, out int height);
+        var fullViewport = new SDL_Rect { w = width, h = height };
+        SDL_RenderSetViewport(renderer, ref fullViewport);
         var frame = new SDL_Rect { w = Width, h = Height };
+        var background = new SDL_Rect { w = width, h = height };
+        var landscape = new SDL_Rect { y = 576, w = Width, h = Height };
+        Check(SDL_RenderCopy(renderer, artwork, ref landscape, ref background));
+        var viewport = new SDL_Rect { x = (width - Width) / 2, y = (height - Height) / 2, w = Width, h = Height };
+        SDL_RenderSetViewport(renderer, ref viewport);
+        // The landscape fills the game surface; retain crisp UI at its authored size.
         Check(SDL_RenderCopy(renderer, artwork, ref frame, ref frame));
+        if (elapsed < 0.55) stage = StartupStage.Opening;
         if (stage != displayedStage) {
             displayedStage = stage;
             stageOrigin = runnerX;
             stageStart = elapsed;
         }
         int milestone = stage switch { StartupStage.Player => 151, StartupStage.Runtime => 303, StartupStage.Menu => 427, _ => 53 };
-        double t = Math.Clamp((elapsed - stageStart) / (stage == StartupStage.Menu ? 0.23 : 0.8), 0, 1);
+        double t = stage == StartupStage.Menu ? finishProgress : Math.Clamp((elapsed - stageStart) / 0.8, 0, 1);
         runnerX = stageOrigin + (milestone - stageOrigin) * t * t * (3 - 2 * t);
         int x = (int)Math.Round(runnerX);
         Blit(25, 313, x - 25, 7, 25, 208);

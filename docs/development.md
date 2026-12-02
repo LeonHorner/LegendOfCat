@@ -227,7 +227,7 @@ no installation or live update is performed.
 
 ## Packaged startup splash
 
-The self-contained launcher presents a 480 × 256 software-rendered SDL2 window
+The self-contained launcher presents a software-rendered SDL2 loading surface at the game window size
 after Velopack startup and installation locking. SDL2-CS and the RID-specific
 native library ship beside the launcher, along with SDL-NOTICES.txt. The painted
 artwork is embedded in the launcher assembly. The splash uses no network or audio.
@@ -238,8 +238,9 @@ Each interactive launch creates a private temporary directory and passes its pat
 to Unity through `LEGENDOFCAT_STARTUP_DIRECTORY`. The startup component atomically
 publishes `runtime.ready` in Awake and `menu.ready` after the first main-menu
 repaint reaches end of frame. Mika runs between marks when the events arrive.
-Her paws keep moving while the runtime works. The launcher starts its 250 ms
-fade once it has both the menu signal and 1.5 seconds of visible splash.
+Her paws keep moving while the runtime works. The initial pose stays at the start
+for 550 ms. After menu readiness and 2.5 seconds of visible loading, Mika runs
+to the endpoint in 650 ms, holds for 120 ms and then the surface fades over 250 ms.
 Update availability is independent of these events.
 
 Escape or the desktop close command cancels startup. After 30 seconds a recovery

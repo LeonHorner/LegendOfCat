@@ -75,6 +75,25 @@ internal sealed class X11PlayerWindow : IDisposable
         }
         finally { free(reply); }
     }
+    public void Align(nint handle, SplashWindow splash)
+    {
+        uint window = (uint)handle;
+        var geometry = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, window), 0);
+        var translation = xcb_translate_coordinates_reply(connection,
+            xcb_translate_coordinates(connection, window, root, 0, 0), 0);
+        try {
+            if (geometry == 0 || translation == 0) return;
+            int width = (ushort)Marshal.ReadInt16(geometry, 16);
+            int height = (ushort)Marshal.ReadInt16(geometry, 18);
+            int x = Marshal.ReadInt16(translation, 12), y = Marshal.ReadInt16(translation, 14);
+            bool fullscreen = Values(window, Atom("_NET_WM_STATE"), 4, 32)
+                .Contains(unchecked((int)Atom("_NET_WM_STATE_FULLSCREEN")));
+            splash.Align(x, y, width, height, fullscreen);
+        } finally {
+            if (geometry != 0) free(geometry);
+            if (translation != 0) free(translation);
+        }
+    }
     public void Reveal(nint handle)
     {
         uint window = (uint)handle;
@@ -111,6 +130,10 @@ internal sealed class X11PlayerWindow : IDisposable
     [DllImport(Xcb)] static extern uint xcb_send_event(nint connection, byte propagate, uint destination, uint mask, byte[] message);
     [DllImport(Xcb)] static extern int xcb_flush(nint connection);
     [DllImport(Xcb)] static extern uint xcb_get_input_focus(nint connection);
+    [DllImport(Xcb)] static extern uint xcb_get_geometry(nint connection, uint window);
+    [DllImport(Xcb)] static extern nint xcb_get_geometry_reply(nint connection, uint cookie, nint error);
+    [DllImport(Xcb)] static extern uint xcb_translate_coordinates(nint connection, uint source, uint destination, short x, short y);
+    [DllImport(Xcb)] static extern nint xcb_translate_coordinates_reply(nint connection, uint cookie, nint error);
     [DllImport(Xcb)] static extern nint xcb_get_input_focus_reply(nint connection, uint cookie, nint error);
     [DllImport(Xcb)] static extern uint xcb_query_tree(nint connection, uint window);
     [DllImport(Xcb)] static extern nint xcb_query_tree_reply(nint connection, uint cookie, nint error);

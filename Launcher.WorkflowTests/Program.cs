@@ -48,9 +48,12 @@ static Task StartupHandoff()
 {
     var timing = new StartupTiming();
     Check(timing.Opacity(0, true) == 1 && !timing.Fading, "Earlier readiness skipped first frame");
-    Check(timing.Opacity(1.499, true) == 1 && !timing.Fading, "Splash faded early");
-    Check(timing.Opacity(1.5, true) == 1 && timing.Fading, "Fade did not start at minimum duration");
-    Check(timing.Opacity(1.625, true) == 0.5 && timing.Opacity(1.75, false) == 0, "Fade restarted");
+    Check(timing.Opacity(2.499, true) == 1 && !timing.Finishing, "Splash completed early");
+    Check(timing.Opacity(2.5, true) == 1 && timing.Finishing && !timing.Fading, "Final run skipped");
+    Check(timing.FinishProgress(2.5) == 0 && Math.Abs(timing.FinishProgress(3.15) - 1) < 0.001, "Final run duration");
+    Check(timing.Opacity(3.2, true) == 1 && !timing.Fading, "Endpoint was not visible");
+    Check(timing.Opacity(3.27, true) == 1 && timing.Fading, "Fade did not follow final run");
+    Check(Math.Abs(timing.Opacity(3.395, true) - 0.5) < 0.001 && timing.Opacity(3.52, false) == 0, "Fade restarted");
     return Task.CompletedTask;
 }
 
@@ -61,7 +64,8 @@ static Task SlowStartup()
     timing.KeepWaiting(30);
     Check(!timing.ShowActions(59.9) && timing.ShowActions(60), "Keep waiting timing");
     Check(timing.Opacity(600, false) == 1 && !timing.Fading, "Timeout claimed readiness");
-    Check(timing.Opacity(601, true) == 1 && timing.Fading && !timing.ShowActions(601), "Slow readiness ignored");
+    Check(timing.Opacity(601, true) == 1 && timing.Finishing && !timing.Fading, "Slow readiness skipped final run");
+    Check(timing.Opacity(601.77, true) == 1 && timing.Fading, "Slow readiness ignored");
     return Task.CompletedTask;
 }
 

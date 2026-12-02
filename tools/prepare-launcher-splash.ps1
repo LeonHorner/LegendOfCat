@@ -7,7 +7,7 @@ function Brush($r, $g, $b) { [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb
 $valley = Load-Image 'Assets/Game/Resources/Menu/painted-valley.png'
 $mika = Load-Image 'Assets/Game/Art/Mika/mika-movement-candidate.png'
 $river = Load-Image 'Assets/Game/Resources/LevelProgress/golden-river-fill.png'
-$atlas = [Drawing.Bitmap]::new(480,576,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$atlas = [Drawing.Bitmap]::new(480,832,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $g = [Drawing.Graphics]::FromImage($atlas)
 $g.InterpolationMode = 'HighQualityBicubic'
 $g.SmoothingMode = 'AntiAlias'
@@ -17,10 +17,10 @@ $gold = Brush 213 175 105
 $teal = Brush 16 38 39
 $title = [Drawing.Font]::new('Georgia',36,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
 $small = [Drawing.Font]::new('Segoe UI',13,[Drawing.FontStyle]::Regular,[Drawing.GraphicsUnit]::Pixel)
-$g.DrawImage($valley,[Drawing.Rectangle]::new(0,0,480,256),[Drawing.Rectangle]::new(0,120,1536,820),[Drawing.GraphicsUnit]::Pixel)
+$g.DrawImage($valley,[Drawing.Rectangle]::new(0,576,480,256),[Drawing.Rectangle]::new(0,120,1536,820),[Drawing.GraphicsUnit]::Pixel)
 for ($y = 125; $y -lt 256; $y++) {
     $shade = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb([int](242 * (($y - 125) / 130)),12,32,34))
-    $g.FillRectangle($shade,0,$y,480,1)
+    $g.FillRectangle($shade,0,576+$y,480,1)
     $shade.Dispose()
 }
 $g.DrawString('Legend of Cat',$title,$cream,21,75)
@@ -56,8 +56,8 @@ $g.DrawString('Keep waiting',$small,$cream,18,493)
 $g.DrawString('Show game',$small,$cream,151,493)
 $g.DrawString('Cancel',$small,$cream,285,493)
 $g.Dispose()
-$bits = $atlas.LockBits([Drawing.Rectangle]::new(0,0,480,576),'ReadOnly','Format32bppArgb')
-$pixels = [byte[]]::new(480*576*4)
+$bits = $atlas.LockBits([Drawing.Rectangle]::new(0,0,480,832),'ReadOnly','Format32bppArgb')
+$pixels = [byte[]]::new(480*832*4)
 [Runtime.InteropServices.Marshal]::Copy($bits.Scan0,$pixels,0,$pixels.Length)
 $atlas.UnlockBits($bits)
 $file = [IO.File]::Create((Join-Path $root 'Launcher/splash.bgra.gz'))

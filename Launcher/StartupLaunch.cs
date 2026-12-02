@@ -47,6 +47,7 @@ internal static class StartupLaunch
                         double opacity = timing.Opacity(elapsed, showGame || menuReady);
                         if (!timing.Fading) {
                             gate.Cover();
+                            gate.Align(splash);
                             gate.PreserveFocus(splash);
                         }
                         else if (!wasFading) {
@@ -58,7 +59,8 @@ internal static class StartupLaunch
                             break;
                         }
                         splash.Draw(elapsed, opacity, timing.ShowActions(elapsed),
-                            menuReady ? StartupStage.Menu : runtimeReady ? StartupStage.Runtime : StartupStage.Player);
+                            timing.Finishing ? StartupStage.Menu : runtimeReady ? StartupStage.Runtime : StartupStage.Player,
+                            timing.FinishProgress(elapsed));
                         Thread.Sleep(16);
                     }
                     if (player.HasExited && !timing.Fading) {

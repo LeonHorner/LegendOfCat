@@ -9,6 +9,17 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     X11PlayerWindow? x11;
     bool revealed;
     public bool Covered => window != 0;
+    public void Align(SplashWindow splash)
+    {
+        if (window == 0) return;
+        if (OperatingSystem.IsWindows()) {
+            if (!GetClientRect(window, out var rect) || rect.Right <= 0 || rect.Bottom <= 0) return;
+            var origin = new Point();
+            if (!ClientToScreen(window, ref origin)) return;
+            bool fullscreen = (GetWindowLong(window, -16) & 0x00c00000) == 0;
+            splash.Align(origin.X, origin.Y, rect.Right, rect.Bottom, fullscreen);
+        } else x11?.Align(window, splash);
+    }
     // A window manager may activate the newly mapped player even after the
     // user has switched away. Remember their foreground selection while loading.
     public void PreserveFocus(SplashWindow splash)
@@ -70,6 +81,11 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
         try { Reveal(); } finally { x11?.Dispose(); }
     }
     delegate bool WindowCallback(nint window, nint context);
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+    [DllImport("user32.dll")] static extern bool GetClientRect(nint window, out Rect rect);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(nint window, ref Point point);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(nint window, int index);
     [DllImport("user32.dll")] static extern bool EnumWindows(WindowCallback callback, nint context);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window, out int pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(nint window, System.Text.StringBuilder buffer, int size);
