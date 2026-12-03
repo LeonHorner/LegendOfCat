@@ -882,3 +882,19 @@ The local direct-attack trial shows the paw and orb indicators together, retaini
 their original procedural symbols and filled/hollow ammunition dots. The user
 requested a larger pause menu with directly visible input descriptions. No new
 external artwork or image generator is involved; the owner accepted this initial prototype on 2026-11-15.
+
+## Launcher splash
+
+On 2026-11-27, the launcher reused the original painted menu valley, Golden River
+HUD paint and Mika's four selected gameplay run drawings (poses 4–7 with their
+existing sole pivots). Source and generator records appear in the corresponding
+art entries above. No new image model was used. The artwork remains under
+ASSET-LICENSE.md. Human direction placed Mika on a brass-edged painted loading
+track, kept the landscape clear and replaced technical status text with playful
+cat lines. Georgia and Segoe UI were rasterized on the authoring PC. Font files
+are not distributed. Run tools/prepare-launcher-splash.ps1 to reproduce the atlas.
+
+The December 2 startup refinement uses the original 1536 by 1024 menu painting
+in a separate embedded compressed pixel resource. It avoids enlarging the small
+UI atlas as scenery. The title is centered and the running track sits near the
+bottom edge. No new external artwork or generator was used.
