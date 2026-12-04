@@ -233,6 +233,7 @@ public sealed partial class CaveEntryStudy
             float top=p.x<18 ? .72f : p.x<186 ? CaveTerrainLayout.RiverbedSurface(p.x) : 4.155f;
             return top-p.y-.07f;
         });
+        AddDecorations(lines,soffit);
     }
     // The part of a left-to-right contour before (Until) or after (From) a given x.
     static List<Vector2> Until(IList<Vector2> line,float x)

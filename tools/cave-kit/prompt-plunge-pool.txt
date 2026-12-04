@@ -1,0 +1,7 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-plunge-pool-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite sheet, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender stone palette with olive-gold moss, fern greens and soft warm light.
+
+- Landscape 1536x1024, highest quality, on a plain flat solid pure magenta (#FF00FF) background.
+- One isolated object centred in the image: the shallow plunge pool at the foot of a small cave waterfall, seen strictly from the side as a thin horizontal strip for a side-scrolling game. A level band of clear teal water about 120 pixels tall and about 1300 pixels wide, its surface churning with white foam, splashes and spray in the centre where the waterfall lands and calming to gentle ripples towards both ends, which taper softly. A soft white mist cloud rises about 250 pixels above the centre. The bottom edge of the water is straight and level. No rocks, no waterfall column, no ground.
+- Match the teal and white of a storybook river; soft cool light; no text, no frame.

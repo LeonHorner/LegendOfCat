@@ -49,18 +49,19 @@ public static class CaveTerrainImport
     // and cheap to sample; block compression keeps the whole kit at a few megabytes.
     public static void PrepareKit()
     {
-        foreach(var name in CaveTerrainKit.Textures){
+        foreach(var name in System.Linq.Enumerable.Concat(CaveTerrainKit.Textures,CaveTerrainKit.Sprites)){
             string path="Assets/Game/Resources/"+CaveTerrainKit.Folder+name+".png";
             var importer=AssetImporter.GetAtPath(path) as TextureImporter;
             if(!importer)throw new System.InvalidOperationException("Missing cave kit texture: "+path);
-            bool stone=name==CaveTerrainKit.StoneTexture;
+            bool stone=name==CaveTerrainKit.StoneTexture,sprite=System.Array.IndexOf(CaveTerrainKit.Sprites,name)>=0;
             importer.textureType=TextureImporterType.Default;importer.alphaIsTransparency=!stone;
-            importer.wrapModeU=TextureWrapMode.Repeat;importer.wrapModeV=stone?TextureWrapMode.Repeat:TextureWrapMode.Clamp;
+            importer.wrapModeU=sprite?TextureWrapMode.Clamp:TextureWrapMode.Repeat;importer.wrapModeV=stone?TextureWrapMode.Repeat:TextureWrapMode.Clamp;
             importer.npotScale=TextureImporterNPOTScale.None;importer.mipmapEnabled=true;importer.isReadable=false;
             importer.filterMode=FilterMode.Trilinear;importer.anisoLevel=1;
             importer.maxTextureSize=2048;importer.textureCompression=TextureImporterCompression.CompressedHQ;
             var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=2048;
             platform.format=TextureImporterFormat.BC7;platform.compressionQuality=100;importer.SetPlatformTextureSettings(platform);
+            importer.mipMapsPreserveCoverage=!stone;importer.alphaTestReferenceValue=.5f;
             importer.SaveAndReimport();
         }
     }

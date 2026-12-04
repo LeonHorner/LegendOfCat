@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-hanging-props-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite sheet, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender stone palette with olive-gold moss, fern greens and soft warm light.
+
+- Landscape 1536x1024, highest quality, on a plain flat solid pure magenta (#FF00FF) background.
+- A sprite sheet of 6 separate decorations that HANG DOWN from a cave ceiling, for a side-scrolling game, laid out in one row with wide magenta space between them; no item touches another item or the image edge. Each starts at a flat, level top edge (where it attaches to the roof) and hangs straight down, seen strictly from the side:
+  1. a long curtain of trailing ivy and small leaves; 2. a bundle of thin gnarled tree roots ending in fine tendrils; 3. a pair of small violet stalactites with moss at their base; 4. hanging moss strands with tiny glowing teal droplets; 5. a short cluster of maidenhair fern fronds hanging down; 6. a long single root with a few heart-shaped leaves.
+- Heights vary from about 300 to 800 pixels; widths about 120 to 240 pixels.
+- Soft even ambient light, no cast shadows on the background, no text, no labels, no frames.
