@@ -1,9 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEditor.SceneManagement;
 
 // Stills of the cave terrain kit along the whole cave, for visual review of seams and scale.
-// Run with -executeMethod CaveKitReview.Capture [-reviewOutput <folder>].
+// Call CaveKitReview.Capture in play mode; -reviewOutput <folder> overrides the output folder.
 public static class CaveKitReview
 {
     // Cave-local camera centres covering every kind of contour: banks, rims, roof, back wall.
@@ -17,17 +16,18 @@ public static class CaveKitReview
         int index=System.Array.IndexOf(args,"-reviewOutput");
         string output=index>=0&&index+1<args.Length?args[index+1]:"artifacts/cave-kit-review";
         System.IO.Directory.CreateDirectory(output);
-        // A separate scene, so an open editor scene is left untouched.
+        // The course builds itself in play mode. A separate scene leaves the open scene untouched.
+        if(!Application.isPlaying)throw new System.InvalidOperationException("Run CaveKitReview.Capture in play mode.");
         var previous=SceneManager.GetActiveScene();
-        var scene=Application.isPlaying?SceneManager.CreateScene("Cave kit review")
-            :EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
+        var scene=SceneManager.CreateScene("Cave kit review");
         SceneManager.SetActiveScene(scene);
-        var root=new GameObject("Cave kit review");root.SetActive(false);
-        var course=root.AddComponent<MovementCourse>();course.LevelOne=true;root.SetActive(true);
-        course.StartDescentPreview();
-        var scenery=root.GetComponentInChildren<SceneryRenderer>();
-        var cat=course.Cat;
+        var root=new GameObject("Cave kit review");
         try {
+            root.SetActive(false);
+            var course=root.AddComponent<MovementCourse>();course.LevelOne=true;root.SetActive(true);
+            course.StartDescentPreview();
+            var scenery=root.GetComponentInChildren<SceneryRenderer>();
+            var cat=course.Cat;
             for(int i=0;i<Views.Length;i++){
                 var centre=root.transform.TransformPoint(CaveRoute.ToCourse(Views[i]));
                 cat.transform.position=centre+new Vector3(-2.5f,-1.5f,0);
@@ -37,8 +37,7 @@ public static class CaveKitReview
         } finally {
             Object.DestroyImmediate(root);
             if(previous.IsValid())SceneManager.SetActiveScene(previous);
-            if(Application.isPlaying)SceneManager.UnloadSceneAsync(scene);
-            else EditorSceneManager.CloseScene(scene,true);
+            SceneManager.UnloadSceneAsync(scene);
         }
         Debug.Log("Cave kit review stills written to "+output);
     }
