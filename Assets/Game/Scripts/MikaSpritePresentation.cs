@@ -62,7 +62,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
             if (RiverbankTerrain && !float.IsPositiveInfinity(nearest)) {
                 float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
                 float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
-                if (back.HasValue && front.HasValue && back.Value>floor-.45f && front.Value>floor-.45f) {
+                if (back.HasValue && front.HasValue) {
                     float grade=(front.Value-back.Value)/(2*span);
                     // A ledge lip or step under one paw keeps the neutral stance.
                     if (Mathf.Abs(grade)<.84f) {
