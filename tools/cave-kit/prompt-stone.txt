@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-stone-tile-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Square 1024x1024, opaque, highest quality.
+- A seamlessly tileable 2D game texture: front-on, orthographic view of a cave rock face that fills the entire frame edge to edge. No horizon, no sky, no perspective, no border, no vignette, no frame, no text.
+- Subject: cool violet-blue slate cave stone made of broken, gently layered rock plates and softly rounded boulder forms of mixed sizes (mostly medium and small, a few larger), separated by thin dark cracks. Sparse olive-gold moss flecks and pale sea-green lichen spots, very small tiny fern sprigs at most two.
+- Style: match the attached reference paintings exactly: hand-painted storybook game art, soft painterly brushwork with fine grain, same violet/lavender/indigo palette with faint warm ochre veins.
+- Lighting: soft even ambient light, gentle top-left highlight on each stone; NO cast shadows, no light gradient across the image, no dark corners. Uniform detail density everywhere with no focal point, so repeating tiles do not show a pattern.
+- Medium-low contrast, so it works as the solid body of terrain behind a bright orange cat character.

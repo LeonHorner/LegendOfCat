@@ -25,3 +25,11 @@ Start any build with `--frame-log <folder>` and play through Golden River. On qu
 Build the cave preview with `BuildGame.BuildLinuxCavePreview` (it also re-bakes the cave masks) and run the executable. It starts at the bank 10 lip. Use A/D or the arrow keys to move and Space to jump. R returns to the first main checkpoint. The regular game starts at the beginning.
 
 Review images and recordings of earlier cave prototypes were removed on 2026-11-27 to keep the repository small. They remain in Git history at commit `02b664e`.
+
+## Terrain kit, 2026-12-04 revision
+
+The cave and its sunlit mouths are skinned with a modular kit instead of single paintings stretched over each piece. One seamless stone tile (`cave-kit-stone`) fills every solid body and the back wall in world space. Three seamless strips follow the contours by arc length: boulders along floors and walls (`cave-kit-ledge`), the hanging roof edge (`cave-kit-ceiling`) and the sunlit turf on banks (`cave-kit-turf`). Everything is drawn at 170 source pixels per metre, and each strip fades into the stone tile below it, so there are no tile edges, stretched pieces or hard bands where layers meet.
+
+To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the kit follows without new artwork. Strip sizes and the contour row of each strip are in `CaveTerrainKit.cs`. New kit textures are generated with the prompts in `tools/cave-kit/` and made seamless with `tools/make-seamless-texture.py` (`--strip` for strips, `--both` for tiles). The fern grotto, root buttress, fountain ruin, spillway, plants and rooted shelves stay as single paintings.
+
+`CaveKitReview.Capture` renders stills along the whole cave for a visual check of seams and scale.

@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-ledge-strip-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender/indigo stone palette with faint warm ochre and olive moss accents.
+
+- Landscape 1536x1024, highest quality.
+- A horizontal game-terrain FRIEZE that must tile seamlessly left-to-right: the left and right edges must continue into each other, and nothing may be cut off or ended at either side. Strictly side-on orthographic view, flat horizon line, no perspective, no vanishing point.
+- Layout: the top 30% of the image is a plain flat solid pure magenta (#FF00FF) background with nothing in it. Below it, a continuous crust of rounded, water-worn mossy cave boulders of mixed sizes forms an irregular but level top silhouette across the full width (the walkable ledge top). Thin olive-gold moss and a few tiny fern sprigs sit in the cracks and along the top edge. Under the boulder row, from about 60% height down to the bottom edge, the boulders gradually merge into a plain continuous violet slate rock face with soft broken layered plates and no distinct objects, so the bottom edge can blend into a separate stone fill texture.
+- Lighting: soft even ambient light with a gentle highlight on the top of each boulder; no cast shadows, no light gradient left-to-right, no vignette. Uniform density across the width, no single focal boulder.
+- No text, no border, no frame, no sky, no plants hanging below the boulders.

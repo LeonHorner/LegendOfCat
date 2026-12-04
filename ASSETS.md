@@ -985,6 +985,17 @@ On 2026-11-27 the nearly transparent pixels of mossy-bedrock.png (alpha below 48
 
 On 2026-11-27 the standalone entrance study was removed. Its eight paintings (entry-study-floor-v1, entry-study-left-v2, entry-study-rear-v1, entry-study-right-v2, entry-study-valley-v1, discovery-ceiling-v2, discovery-floor-v2 and discovery-rear-v1) moved to Assets/Game/Art/GoldenRiverArchive with their original metadata and no longer ship. The connected cave shifts the fern grotto painting down so its pool sits below the catch floor, and mutes the cave backdrop. No new artwork was added.
 
+### Modular cave terrain kit, 2026-12-04
+
+The owner reported textures that did not line up, stretched or squashed rock and hard seams across the cave and its sunlit mouths, and asked for new textures generated with the Codex / ChatGPT installation on the development machine, matching the level's style, with old layers removed. A full reskin was allowed if it stays modular.
+
+- Assets: `Assets/Game/Resources/GoldenRiver/Descent/cave-kit-stone.png` (seamless 1024 x 1024 stone tile), `cave-kit-ledge.png` (boulder floor strip), `cave-kit-ceiling.png` (hanging roof strip) and `cave-kit-turf.png` (sunlit moss and flower bank strip). The strips wrap left to right and are 1344 pixels wide.
+- Generator: OpenAI Codex CLI 0.162.1 (agent model gpt-6.1-terra) calling its built-in `image_gen` tool, one image per texture, on 2026-12-04. The image model revision is not exposed by the tool. Downscaled copies of the existing mossy-bedrock, river-cut-slate, rooted-vault and bank-medium-v3 paintings were attached as style references. The exact prompts are in `tools/cave-kit/`.
+- Processing: `tools/make-seamless-texture.py` cut each wrap seam along the path of least colour difference, keyed the flat magenta background to alpha and removed the magenta fringe. Two small fern sprigs were painted out of the stone tile, because they repeated visibly, and its contrast was lowered slightly to match the strips.
+- Use: one world-space tile fills every solid body and the back wall; the strips follow contours by arc length at the same 170 pixels per metre and fade into the tile below them, so geometry can move without new artwork. The fern grotto, root buttress, fountain ruin, spillway, plants and rooted shelf paintings are unchanged.
+- Removed from the game (still in Git history at commit 450301f): concept-entry-roof-v1, concept-entry-recess-v1, concept-entry-rock-v1, river-cut-slate, fountain-fissure-wall, rooted-channel-wall, mossy-bedrock, rooted-vault, terrain-stone-v1, entry-module-3-v1, entry-module-5-v1 and the entry-boundary-3/5 masks, plus the unused cave grass shader and material.
+- License: project asset license (CC BY-NC 4.0) to the extent applicable rights exist; generated provenance does not establish copyright or exclusivity.
+
 ## Ranged combat lab primitives - 2026-11-15
 
 - Source: original procedural geometry in RangedArena.cs; authored with OpenAI

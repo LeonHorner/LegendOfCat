@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-ceiling-strip-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender/indigo stone palette with faint warm ochre and olive moss accents.
+
+- Landscape 1536x1024, highest quality.
+- A horizontal game-terrain FRIEZE of a cave ROOF UNDERSIDE that must tile seamlessly left-to-right: left and right edges must continue into each other, nothing cut off or ended at either side. Strictly side-on orthographic view, no perspective.
+- Layout: from the top edge down to about 45% height, a plain continuous violet slate rock mass with soft broken layered plates and no distinct objects (it blends into a separate stone fill texture). Below that, the rock ends in a hanging underside of rounded, water-worn overhanging rock lobes and drips of mixed sizes forming an irregular lower silhouette, with olive moss on the lower lips, a few small trailing roots and tiny ferns hanging down (at most three short root clusters). The bottom 30% of the image is plain flat solid pure magenta (#FF00FF) background with nothing in it.
+- Lighting: soft even ambient light, slightly darker lower lips, warm thin rim on the lowest edges; no cast shadows, no left-to-right light gradient, no vignette. Uniform density, no focal point.
+- No text, no border, no frame.

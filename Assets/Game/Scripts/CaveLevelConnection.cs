@@ -52,18 +52,26 @@ public sealed partial class CaveEntryStudy
     void RegisterMaterial(Material material)
     {
         if(material.HasProperty("_CaveOrigin")){material.SetVector("_CaveOrigin",transform.position);material.SetFloat("_CaveScale",transform.lossyScale.x);}
-        if(material.HasProperty("_TerrainStone"))material.SetTexture("_TerrainStone",Resources.Load<Texture2D>("GoldenRiver/Descent/terrain-stone-v1"));
         if(material.HasProperty("_Origin"))material.SetVector("_Origin",new Vector4(transform.position.x,transform.position.y,transform.lossyScale.x,1));
     }
+    // Every cave surface shares the kit's stone tile, so strips, bodies and the back wall match.
     Material RockMaterial(float shade=1)
     {
         var material=new Material(Resources.Load<Material>("GoldenRiver/Descent/cave-rock-material"));owned.Add(material);RegisterMaterial(material);
-        var grain=Resources.Load<Texture2D>("GoldenRiver/Descent/concept-entry-rock-v1");
-        material.mainTexture=grain?grain:Resources.Load<Texture2D>("GoldenRiver/Descent/terrain-stone-v1");
-        material.SetTexture("_BaseTex",material.mainTexture);material.SetVector("_Frame",new Vector4(0,0,8,5.333333f));
-        material.SetTexture("_ChannelStone", Resources.Load<Texture2D>("GoldenRiver/Descent/river-cut-slate"));
-        material.SetTexture("_Cliff",Resources.Load<Texture2D>("GoldenRiver/bank-tall-ascent-v1"));
+        material.SetTexture("_Stone",CaveTerrainKit.Load(CaveTerrainKit.StoneTexture));
+        material.SetFloat("_StoneSize",CaveTerrainKit.StoneSize);
         material.SetFloat("_Shade",shade);return material;
+    }
+    Material StripMaterial(CaveTerrainKit.Strip strip,string keyword,float shade=1)
+    {
+        var material=RockMaterial(shade);
+        material.mainTexture=CaveTerrainKit.Load(strip.Texture);
+        material.SetVector("_Strip",strip.Size);material.SetVector("_Fade",strip.Fade);
+        material.SetFloat("_Ceiling",strip.Hanging?1:0);
+        material.EnableKeyword(keyword);
+        // Strips fade into the solid bodies drawn before them.
+        material.renderQueue=2450;
+        return material;
     }
     void AddEmbeddedLand()
     {
@@ -91,13 +99,11 @@ public sealed partial class CaveEntryStudy
             var item=new GameObject(section.Name+" collision source");item.transform.SetParent(transform,false);
             var collider=item.AddComponent<PolygonCollider2D>();collider.points=section.Outline;collider.compositeOperation=Collider2D.CompositeOperation.Merge;
         }
-        TerrainCollider.GenerateGeometry();Physics2D.SyncTransforms();AddExposedGrass();AddPaintedBanks();AddCaveMargins();
+        TerrainCollider.GenerateGeometry();Physics2D.SyncTransforms();AddPaintedBanks();AddCaveMargins();
         var background=RockMaterial(.52f);
         grottoWall = background;
         background.SetTexture("_Falls", Resources.Load<Texture2D>("GoldenRiver/Descent/fern-falls"));
         background.EnableKeyword("CAVE_WALL");
-        background.SetTexture("_RootWall", Resources.Load<Texture2D>("GoldenRiver/Descent/rooted-channel-wall"));
-        background.SetTexture("_Fissure", Resources.Load<Texture2D>("GoldenRiver/Descent/fountain-fissure-wall"));
         // The back wall stays solid up to a ragged mouth just inside the exit bluff, so the cave
         // ends at a clear rock opening and the valley is only seen through it.
         var mouthEdge=new[]{new Vector2(205.45f,-12),new Vector2(205.2f,-9.3f),new Vector2(205.55f,-8.2f),
@@ -111,16 +117,12 @@ public sealed partial class CaveEntryStudy
             new Vector2(9.4f,-8.9f),new Vector2(9,-9.1f),new Vector2(9.1f,-9.5f),new Vector2(8.8f,-9.7f),new Vector2(8.7f,-10.1f),new Vector2(8,-10.5f)});
         MeshObject("Permanent recessed cave rock",rear.ToArray(),new Rect(0,0,24,24),2,background);
         // A boulder lip frames the opening against the daylight.
-        var lip=RockMaterial(.85f);
-        lip.mainTexture=Resources.Load<Texture2D>("GoldenRiver/Descent/mossy-bedrock");
-        lip.EnableKeyword("CAVE_RIM");
-        lip.SetFloat("_RockMargin",1);
-        lip.renderQueue=2450;
+        var lip=StripMaterial(CaveTerrainKit.Strip.Ledge,"CAVE_RIM",.85f);
         var lipLine=new List<Vector2>(mouthEdge);lipLine.Reverse();
-        DrawRockEdge(lipLine,lip,false,1.9f,1.3f);
+        DrawRockEdge(lipLine,lip,CaveTerrainKit.Strip.Ledge,1.9f,1.3f);
         Painting("Disused spring spillway",new Rect(125.9f,-16.8f,14.4f,7.2f),1.45f,"GoldenRiver/Descent/old-spillway");
         AddUnderstory();
-        AddRecessedMouth();
+        AddRecessedMouth(background);
         var buttress=Painting("Entrance root buttress",new Rect(6,-6.8f,9.4f,7.72f),1.6f,"GoldenRiver/Descent/fern-arch");
         buttress.sharedMaterial.SetFloat("_RightFeather",.34f);
         Painting("Rooted fountain landmark",new Rect(43,-12.976f,10.2f,6.8f),1.4f,"GoldenRiver/Descent/ruin-v1");
@@ -150,85 +152,27 @@ public sealed partial class CaveEntryStudy
         Plant(2,169.3f,-12.6f,2.5f);
         Plant(0,188,-8.14f,2.15f);
     }
-    bool SolidAt(Vector2 point)
+    void AddRecessedMouth(Material wall)
     {
-        foreach(var section in terrain)if(CaveRoute.Contains(section.Outline,point))return true;return false;
-    }
-    void AddRecessedMouth()
-    {
-        var texture=Resources.Load<Texture2D>("GoldenRiver/Descent/concept-entry-recess-v1");if(!texture)return;
-        var material=RockMaterial(.52f);material.SetFloat("_Alcove",1);
-        // Drawn after the chamber wall, so its faded right edge blends onto that wall.
-        material.renderQueue=2001;material.mainTexture=texture;material.SetFloat("_WorldMapped",0);
-        // The upper seam runs inside the opaque roof, rather than cutting across the
-        // opening at a fixed height. The outer flank is permanent and behind Mika.
+        // The back wall continues under the entrance overhang, behind the outer flank. Its upper
+        // edge runs inside the opaque roof, rather than cutting across the opening.
         var outline=new[]{new Vector2(5.9f,-24),new Vector2(36,-24),new Vector2(36,-7.8f),new Vector2(24,-7.9f),
             new Vector2(20,-7),new Vector2(18,-6.4f),new Vector2(16,-5.3f),new Vector2(14,-4.15f),new Vector2(12,-3.2f),
             new Vector2(10,-1.55f),new Vector2(8,-.35f),new Vector2(7,.03f),new Vector2(6.4f,.32f),
             new Vector2(6.7f,-1.4f),new Vector2(6.8f,-4.5f),new Vector2(6.1f,-8),new Vector2(5.9f,-11.6f)};
-        MeshObject("Layered recessed entrance alcove",outline,new Rect(5.9f,-20,30.1f,20.06667f),1.8f,material);
-    }
-    public static Texture2D EntranceBoundary(Vector2[] outline,Rect frame,bool readable=false)
-    {
-        const int size=256;var pixels=new byte[size*size];
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            var point=new Vector2(frame.x+(x+.5f)/size*frame.width,frame.y+(y+.5f)/size*frame.height);float distance=float.PositiveInfinity;
-            for(int i=0;i<outline.Length;i++){
-                var a=outline[i];var direction=outline[(i+1)%outline.Length]-a;
-                var nearest=a+direction*Mathf.Clamp01(Vector2.Dot(point-a,direction)/Mathf.Max(.000001f,direction.sqrMagnitude));
-                distance=Mathf.Min(distance,Vector2.Distance(point,nearest));
-            }
-            pixels[y*size+x]=(byte)Mathf.RoundToInt((1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.3f,.8f,distance)))*255);
-        }
-        var mask=new Texture2D(size,size,readable?TextureFormat.RGBA32:TextureFormat.R8,false,true){name="Native stone boundary treatment",wrapMode=TextureWrapMode.Clamp};
-        if(readable){var colors=new Color32[pixels.Length];for(int i=0;i<pixels.Length;i++)colors[i]=new Color32(pixels[i],pixels[i],pixels[i],255);mask.SetPixels32(colors);}
-        else mask.SetPixelData(pixels,0);
-        mask.Apply(false,!readable);return mask;
-    }
-    void AddExposedGrass()
-    {
-        var exposed=new List<Vector3>();
-        foreach(var section in terrain)if(section.Shelf==null && section.Name!="Connected approach shore" && section.Name!="Main exit cliff")foreach(var tread in section.Treads){
-            var cuts=new List<float>{tread.x,tread.x+tread.z};float line=tread.y+.005f;
-            foreach(var solid in terrain)for(int i=0;i<solid.Outline.Length;i++){
-                var a=solid.Outline[i];var b=solid.Outline[(i+1)%solid.Outline.Length];
-                if((a.y>line)==(b.y>line))continue;
-                float x=Mathf.Lerp(a.x,b.x,(line-a.y)/(b.y-a.y));if(x>tread.x&&x<tread.x+tread.z)cuts.Add(x);
-            }
-            cuts.Sort();
-            for(int i=1;i<cuts.Count;i++){float left=cuts[i-1],right=cuts[i];if(right-left<.001f)continue;
-                float x=(left+right)/2;if(!SolidAt(new Vector2(x,line))&&SolidAt(new Vector2(x,tread.y-.01f)))exposed.Add(new Vector3(left,tread.y,right-left));}
-        }
-        exposed.Sort((a,b)=>Mathf.Abs(a.y-b.y)>.0001f?a.y.CompareTo(b.y):a.x.CompareTo(b.x));
-        var merged=new List<Vector3>();
-        foreach(var span in exposed){if(merged.Count>0){var previous=merged[merged.Count-1];if(Mathf.Abs(previous.y-span.y)<.0001f&&span.x<=previous.x+previous.z+.001f){previous.z=Mathf.Max(previous.x+previous.z,span.x+span.z)-previous.x;merged[merged.Count-1]=previous;continue;}}merged.Add(span);}
-        var material = new Material(Resources.Load<Material>("GoldenRiver/Descent/cave-grass-material"));
-        owned.Add(material);
-        RegisterMaterial(material);
-        material.mainTexture = Resources.Load<Texture2D>("GoldenRiver/bank-narrow-v3");
-        material.SetTexture("_ChannelStone", Resources.Load<Texture2D>("GoldenRiver/Descent/river-cut-slate"));
-        foreach(var span in merged){
-            var bounds=new Rect(span.x,span.y-.12f,span.z,.72f);
-            var renderer = MeshObject("Vegetation over solid contact",Rectangle(bounds),bounds,-3.1f,material);
-            var properties = new MaterialPropertyBlock();
-            properties.SetFloat("_Contact", span.y);
-            renderer.SetPropertyBlock(properties);
-        }
+        MeshObject("Layered recessed entrance alcove",outline,new Rect(5.9f,-20,30.1f,20.06667f),1.8f,wall);
     }
     void AddCaveMargins()
     {
-        var bed=RockMaterial();
-        bed.mainTexture=Resources.Load<Texture2D>("GoldenRiver/Descent/mossy-bedrock");
-        bed.EnableKeyword("CAVE_RIM");
-        bed.SetFloat("_RockMargin",1);
-        bed.renderQueue=2450;
-        // Adjoining beds continue one texture run, so no seam appears where two banks meet.
+        var ledge=CaveTerrainKit.Strip.Ledge;
+        var bed=StripMaterial(ledge,"CAVE_RIM");
+        // Adjoining beds continue one strip run, so no seam appears where two banks meet.
         float run=0;Vector2? joint=null;
         foreach (var section in terrain)
             if (section.ExposedBed!=null) {
                 var line=section.ExposedBed;
                 if(joint==null||(line[0]-joint.Value).sqrMagnitude>.0001f)run=line[0].x;
-                run=DrawRockEdge(line,bed,false,-3.025f,3.55f,run);
+                run=DrawRockEdge(line,bed,ledge,-3.025f,3.55f,run);
                 joint=line[line.Length-1];
             }
         // This inset ledge seats the entire ruined drain behind the playable shelves.
@@ -237,46 +181,53 @@ public sealed partial class CaveEntryStudy
             new Vector2(140.5f,-16.35f),new Vector2(143,-18.8f),new Vector2(146,-20)};
         var backing=new List<Vector2>(plinth){new Vector2(146,-26),new Vector2(120,-26)};
         MeshObject("Spillway stone footing",backing.ToArray(),new Rect(120,-26,26,10),1.38f,RockMaterial(.75f));
-        DrawRockEdge(plinth,bed,false,1.31f,3.55f,plinth[0].x);
+        DrawRockEdge(plinth,bed,ledge,1.31f,3.55f,plinth[0].x);
 
-        var vault=RockMaterial();
-        vault.mainTexture=Resources.Load<Texture2D>("GoldenRiver/Descent/rooted-vault");
-        vault.EnableKeyword("CAVE_RIM");
-        vault.SetFloat("_RockMargin",2);
-        vault.renderQueue=2450;
+        var ceiling=CaveTerrainKit.Strip.Ceiling;
+        var vault=StripMaterial(ceiling,"CAVE_RIM");
         // One margin crosses all roof collider sections and wraps around the daylight bluff.
         var soffit=new List<Vector2>(CaveTerrainLayout.EntranceSoffit);
         for(float x=34.25f;x<183;x+=.25f)soffit.Add(new Vector2(x,CaveRoute.Ceiling(x)));
         soffit.AddRange(CaveTerrainLayout.DaylightSoffit);
-        DrawRockEdge(soffit,vault,true,-3.052f,3.55f,soffit[0].x);
+        DrawRockEdge(soffit,vault,ceiling,-3.052f,3.55f,soffit[0].x);
     }
-    // Returns the texture run at the end of the line, so a following line can continue it.
-    float DrawRockEdge(IList<Vector2> line,Material material,bool ceiling,float depth,float depthIntoRock=3.55f,float? start=null)
+    static float[] ArcLengths(IList<Vector2> line)
     {
+        var along=new float[line.Count];
+        for(int i=1;i<line.Count;i++)along[i]=along[i-1]+Vector2.Distance(line[i],line[i-1]);
+        return along;
+    }
+    // The direction into the rock follows the face over a few metres, so corners and small
+    // zigzags never fan a strip into stretched streaks.
+    static Vector2 SmoothedInward(IList<Vector2> line,float[] along,int i)
+    {
+        var tangent=(PointAlong(line,along,along[i]+1.6f)-PointAlong(line,along,along[i]-1.6f)).normalized;
+        return new Vector2(tangent.y,-tangent.x);
+    }
+    // Returns the strip run at the end of the line, so a following line can continue it.
+    float DrawRockEdge(IList<Vector2> line,Material material,CaveTerrainKit.Strip strip,float depth,float depthIntoRock=3.55f,float? start=null)
+    {
+        bool ceiling=strip.Hanging;
         var vertices=new Vector3[line.Count*2];
         var uv=new Vector2[vertices.Length];
         var triangles=new int[(line.Count-1)*6];
         var limits=new Vector2[vertices.Length];
         float arc=start??line[0].x;
-        var along=new float[line.Count];
-        for(int i=1;i<line.Count;i++)along[i]=along[i-1]+Vector2.Distance(line[i],line[i-1]);
+        var along=ArcLengths(line);
         for(int i=0;i<line.Count;i++){
             var p=line[i];
             if(i>0)arc+=Vector2.Distance(p,line[i-1]);
             Vector2 inside=ceiling?Vector2.up:Vector2.down;
-            float outside=1.52f;
+            float outside=strip.Outside;
             float body=depthIntoRock;
             if(!ceiling) {
-                // On steep faces the boulder rim turns with the rock, so walls get the same
-                // broken edge as the floors instead of a bare flat face. The direction follows
-                // the face over a few metres and the rim is shallower there, so corners and
-                // small zigzags never fan the strip into stretched streaks.
-                var tangent=(PointAlong(line,along,along[i]+1.6f)-PointAlong(line,along,along[i]-1.6f)).normalized;
-                var normal=new Vector2(tangent.y,-tangent.x);
-                float steep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.85f,Mathf.Abs(tangent.y)));
+                // On steep faces the boulder strip turns with the rock, so walls get the same
+                // broken edge as the floors instead of a bare flat face. It is shallower there.
+                var normal=SmoothedInward(line,along,i);
+                float steep=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,.85f,Mathf.Abs(normal.x)));
                 inside=Vector2.Lerp(Vector2.down,normal,steep).normalized;
                 body=Mathf.Lerp(depthIntoRock,Mathf.Min(depthIntoRock,1.35f),steep);
-                outside=Mathf.Lerp(1.52f,.55f,steep);
+                outside=Mathf.Lerp(outside,outside*.6f,steep);
             }
             if(ceiling) {
                 // Preserve the river cover and both playable landings above the thin roof.
@@ -311,11 +262,11 @@ public sealed partial class CaveEntryStudy
     }
     void AddPaintedBanks()
     {
-        var paint = RockMaterial();
-        paint.mainTexture = Resources.Load<Texture2D>("GoldenRiver/bank-medium-v3");
-        paint.EnableKeyword("CAVE_BANK");
+        var paint = StripMaterial(CaveTerrainKit.Strip.Turf,"CAVE_BANK");
         paint.renderQueue=2451;
-        paint.SetTexture("_Bedrock",Resources.Load<Texture2D>("GoldenRiver/Descent/mossy-bedrock"));
+        var ledge=CaveTerrainKit.Strip.Ledge;
+        paint.SetTexture("_Ledge",CaveTerrainKit.Load(ledge.Texture));
+        paint.SetVector("_LedgeStrip",ledge.Size);
         var left = MovementCourse.AscentPlatforms[9];
         float start = left.x-left.z/2-CaveRoute.Origin+.12f;
         var approach = new List<Vector2> { new Vector2(start,-1.245f) };
@@ -330,11 +281,11 @@ public sealed partial class CaveEntryStudy
         DrawBankFace(approach, paint, true);
         DrawBankFace(CaveTerrainLayout.EntranceCrown, paint, overhang:true);
         // The exit bank begins on the seep lip, where it grows out of the cave rock rather than
-        // ending in the air, so its start fades into the rim instead of showing a painted bank end.
+        // ending in the air, so its start fades into the rim instead of showing a bank end.
         var exit=new List<Vector2>{new Vector2(184.75f,-9.55f)};exit.AddRange(CaveTerrainLayout.ExitBank);
         DrawBankFace(exit, paint, buriedStart:2.2f);
-        // The upper path ends on the exit cliff: give both of its treads the same painted
-        // bank as the surrounding surface banks instead of bare cut stone.
+        // The upper path ends on the exit cliff: give both of its treads the same turf as the
+        // surrounding surface banks instead of bare cut stone.
         // The higher tread's rounded end overlaps the lower one in front of it.
         foreach(var section in terrain)if(section.Name=="Main exit cliff")
             for(int i=0;i<section.Treads.Length;i++){
@@ -344,25 +295,28 @@ public sealed partial class CaveEntryStudy
     }
     void DrawBankFace(IList<Vector2> face, Material paint, bool upstream=false, bool overhang=false, float depthOffset=0, float buriedStart=0)
     {
-        // Sample the river bank painting at a constant scale along the physical contour.
+        // The turf strip follows the physical contour at a constant scale: it turns with slopes
+        // instead of shearing, and its arc length never stretches it.
+        var strip=CaveTerrainKit.Strip.Turf;
         var vertices = new Vector3[face.Count*2];
         var uv = new Vector2[vertices.Length];
         var triangles = new int[(face.Count-1)*6];
         var limits = new Vector2[vertices.Length];
+        var along=ArcLengths(face);
         for (int i=0;i<face.Count;i++) {
             var p=face[i]; int j=2*i;
-            if(i==0 && !overhang && buriedStart<=0)p.x-=.84f;
-            if(i+1==face.Count)p.x+=.84f;
             float depth=(upstream ? Mathf.Lerp(-1.815f,-3.055f,Mathf.InverseLerp(-5.9f,-3.4f,p.x)) : -3.055f)+depthOffset;
-            float thickness=5;
+            // Beyond the fade into the stone tile a deeper strip would only add overdraw.
+            float thickness=strip.Fade.y+.2f;
             if(overhang){
                 float soffit=CaveTerrainLayout.AlongFace(CaveTerrainLayout.EntranceSoffit,p.x);
-                thickness=Mathf.Clamp(p.y-soffit,.045f,5);
+                thickness=Mathf.Clamp(p.y-soffit,.045f,thickness);
             }
+            var inside=SmoothedInward(face,along,i);
             limits[j]=limits[j+1]=new Vector2(thickness,0);
-            vertices[j]=new Vector3(p.x,p.y-thickness,depth);
-            vertices[j+1]=new Vector3(p.x,p.y+.75f,depth);
-            uv[j]=new Vector2(p.x,-thickness); uv[j+1]=new Vector2(p.x,.75f);
+            vertices[j]=(Vector3)(p-inside*strip.Outside)+Vector3.forward*depth;
+            vertices[j+1]=(Vector3)(p+inside*thickness)+Vector3.forward*depth;
+            uv[j]=new Vector2(along[i],-strip.Outside); uv[j+1]=new Vector2(along[i],thickness);
             if(i+1==face.Count)continue;
             int t=6*i;
             triangles[t]=j; triangles[t+1]=j+1; triangles[t+2]=j+2;
@@ -370,7 +324,7 @@ public sealed partial class CaveEntryStudy
         }
         var renderer=SetStripMesh("Painted riverbank contour",vertices,uv,triangles,paint,limits);
         var properties=new MaterialPropertyBlock();
-        properties.SetVector("_BankEnds",new Vector4(face[0].x-(buriedStart>0?0:.84f),face[face.Count-1].x+.84f,buriedStart,0));
+        properties.SetVector("_BankEnds",new Vector4(0,along[face.Count-1],buriedStart,0));
         renderer.SetPropertyBlock(properties);
     }
     MeshRenderer SetStripMesh(string label,Vector3[] vertices,Vector2[] uv,int[] triangles,Material material,Vector2[] limits=null)
