@@ -17,7 +17,10 @@ public static class CaveKitReview
         int index=System.Array.IndexOf(args,"-reviewOutput");
         string output=index>=0&&index+1<args.Length?args[index+1]:"artifacts/cave-kit-review";
         System.IO.Directory.CreateDirectory(output);
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        // A separate scene, so an open editor scene is left untouched.
+        var previous=SceneManager.GetActiveScene();
+        var scene=SceneManager.CreateScene("Cave kit review",new CreateSceneParameters(LocalPhysicsMode.Physics2D));
+        SceneManager.SetActiveScene(scene);
         var root=new GameObject("Cave kit review");root.SetActive(false);
         var course=root.AddComponent<MovementCourse>();course.LevelOne=true;root.SetActive(true);
         course.StartDescentPreview();
@@ -30,7 +33,11 @@ public static class CaveKitReview
                 scenery.ApplyView(centre.x,centre.y);
                 Save(scenery.View,System.IO.Path.Combine(output,"view-"+i.ToString("D2")+"-x"+Views[i].x+".png"));
             }
-        } finally { Object.DestroyImmediate(root); }
+        } finally {
+            Object.DestroyImmediate(root);
+            if(previous.IsValid())SceneManager.SetActiveScene(previous);
+            EditorSceneManager.CloseScene(scene,true);
+        }
         Debug.Log("Cave kit review stills written to "+output);
     }
     static void Save(Camera view,string path)
