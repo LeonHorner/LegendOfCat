@@ -10,11 +10,15 @@ public sealed partial class CaveEntryStudy : MonoBehaviour
     readonly List<Object> owned = new List<Object>();
     float cameraHeight=1, waterTime;
 
+    // The view follows Mika continuously with a small dead zone, so ordinary hops do not move it
+    // and nothing ever snaps. Near the mouth it blends into the main route's fixed height.
+    public const float FollowAbove=.8f,DeadZone=1.1f;
     float GuideHeight(Vector2 position)
     {
-        if(Cat.Grounded) cameraHeight=position.y>-.5f?1:position.y+Mathf.Lerp(-.5f,2.1f,Mathf.InverseLerp(-1.6f,-9.5f,position.y));
-        else if(position.y<cameraHeight-2.5f) cameraHeight=position.y+1.8f;
-        return cameraHeight;
+        float desired=position.y+FollowAbove;
+        if(cameraHeight>desired+DeadZone)cameraHeight=desired+DeadZone;
+        else if(cameraHeight<desired-DeadZone)cameraHeight=desired-DeadZone;
+        return Mathf.Lerp(1,cameraHeight,Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.5f,-3,position.y)));
     }
     void Update()
     {

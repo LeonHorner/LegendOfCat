@@ -60,7 +60,13 @@ public sealed class CatCamera : MonoBehaviour
         var desired = new Vector3(Mathf.Clamp(target.position.x + lookAhead * scale, halfWidth + left, right - halfWidth),
             fixedHeight ? floor : Mathf.Clamp(target.position.y + 1.2f, 2.5f, 5), -10);
         var next = Vector3.Lerp(transform.position, desired, 1 - Mathf.Exp(-8 * deltaSeconds));
-        if (ascent || HeightGuide!=null || passage.HasValue) {
+        if (passage.HasValue) {
+            // The cave view glides instead of jumping, but never lets Mika leave the frame.
+            next.y = Mathf.SmoothDamp(transform.position.y, desired.y, ref verticalVelocity,
+                desired.y > transform.position.y ? 0.4f : 0.3f, 18 * scale, deltaSeconds);
+            float half = camera.orthographicSize;
+            next.y = Mathf.Clamp(next.y, target.position.y - half * .62f, target.position.y + half * .78f);
+        } else if (ascent || HeightGuide!=null) {
             float smoothTime = desired.y > transform.position.y ? 0.22f : 0.12f;
             next.y = Mathf.SmoothDamp(transform.position.y, desired.y, ref verticalVelocity,
                 smoothTime, 24 * scale, deltaSeconds);

@@ -27,17 +27,20 @@ public sealed partial class CaveEntryStudy
         Cat.RecoveryBoundary=CaveRoute.ShouldRecover;Cat.ReturnedToStart+=ResetLevelView;
         Follow.PassageHeightGuide=LevelHeight;
     }
-    void ResetLevelView(){travelling=false;cameraHeight=1;}
+    void ResetLevelView(){travelling=false;cameraHeight=1+FollowAbove;}
     float? LevelHeight(Vector2 coursePosition)
     {
         var p=CaveRoute.ToLocal(coursePosition);
-        if(!travelling&&p.y<-.5f&&CaveRoute.IsDry(coursePosition))travelling=true;
+        if(!travelling&&p.y<-.5f&&CaveRoute.IsDry(coursePosition)){travelling=true;cameraHeight=p.y+FollowAbove;}
         if(!travelling)return null;
         if(p.x<3.2f&&p.y>-.5f||p.x>235.69f&&p.y>4.9f||p.x>250){travelling=false;return null;}
-        float target=GuideHeight(p)+ShelfLookDown(p)+CaveRoute.VerticalOffset;
-        if(p.x>=14&&p.x<=203.5f)target=Mathf.Min(target,-10.15f);
-        else if(p.x>203.5f&&p.x<210)target=Mathf.Lerp(Mathf.Min(target,-10.15f),target,Mathf.SmoothStep(0,1,Mathf.InverseLerp(203.5f,210,p.x)));
-        return target;
+        // Over a jump section the floor below is framed from where Mika stands, whatever the dead zone holds.
+        float look=ShelfLookDown(p);
+        float target=Mathf.Min(GuideHeight(p)+look,look<0?p.y+FollowAbove+look:float.PositiveInfinity)+CaveRoute.VerticalOffset;
+        // Inside, the view stays below the main river: its top edge never rises past -3.3.
+        const float ceiling=-8.8f;
+        float inside=Mathf.SmoothStep(0,1,Mathf.InverseLerp(10,16,p.x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(203.5f,210,p.x)));
+        return Mathf.Lerp(target,Mathf.Min(target,ceiling),inside);
     }
     // Over a jump section, frame the floor a miss would land on before takeoff.
     // The offset fades once Mika drops into the catch, so the way back up stays in view.
@@ -47,7 +50,7 @@ public sealed partial class CaveEntryStudy
         waterfall*=Mathf.InverseLerp(-22.5f,-21.5f,p.y);
         float floor=CaveTerrainLayout.AlongFace(CaveTerrainLayout.SeepGully,p.x);
         float seep=Mathf.InverseLerp(146,149,p.x)*(1-Mathf.InverseLerp(184,186,p.x))*Mathf.InverseLerp(floor+1,floor+2,p.y);
-        return -5.2f*waterfall-2.2f*seep;
+        return -3.9f*waterfall-1.4f*seep;
     }
     void RegisterMaterial(Material material)
     {

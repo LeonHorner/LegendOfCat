@@ -55,23 +55,19 @@ public sealed class MikaSpritePresentation : MonoBehaviour
                     && contacts[i].distance < nearest) {
                     nearest = contacts[i].distance;
                     correction = offset;
-                    angle=centerOffset=0;
-                    var hit=contacts[i];
-                    if (hit.collider==RiverbankTerrain && hit.normal.y<.996f) {
-                        float grade=-hit.normal.x/hit.normal.y;
-                        float center=shape.bounds.center.x;
-                        float height=hit.point.y+(center-hit.point.x)*grade;
-                        float span=shape.bounds.extents.x*.8f;
-                        // Both sides must still be on this plane. Keep the neutral stance on a ledge lip.
-                        bool Supported(float side) {
-                            var sole=new Vector2(center+side,height+side*grade);
-                            return hit.collider.OverlapPoint(sole-Vector2.up*.045f) &&
-                                !hit.collider.OverlapPoint(sole+Vector2.up*.045f);
-                        }
-                        if(Supported(-span) && Supported(span)) {
-                            angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
-                            centerOffset=height-floor-offset;
-                        }
+                }
+            }
+            // On cave rock, tilt the stance to the ground under the front and back paws. Two
+            // short rays follow curved ramps and bumps, where one contact normal flickers.
+            if (RiverbankTerrain && !float.IsPositiveInfinity(nearest)) {
+                float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
+                float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
+                if (back.HasValue && front.HasValue && back.Value>floor-.45f && front.Value>floor-.45f) {
+                    float grade=(front.Value-back.Value)/(2*span);
+                    // A ledge lip or step under one paw keeps the neutral stance.
+                    if (Mathf.Abs(grade)<.84f) {
+                        angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
+                        centerOffset=(front.Value+back.Value)*.5f-floor-correction;
                     }
                 }
             }
@@ -80,11 +76,21 @@ public sealed class MikaSpritePresentation : MonoBehaviour
             0.4f * Mathf.Max(0, deltaTime));
         var position = transform.position;
         bool immediate=snap || deltaTime<=0;
-        gradeAngle=immediate?angle:Mathf.MoveTowards(gradeAngle,angle,260f*deltaTime);
+        gradeAngle=immediate?angle:Mathf.MoveTowards(gradeAngle,angle,140f*deltaTime);
         gradeOffset=immediate?centerOffset:Mathf.MoveTowards(gradeOffset,centerOffset,5f*deltaTime);
         if (RiverbankTerrain) transform.localRotation=Quaternion.Euler(0,0,gradeAngle);
         position.y = floor + groundCorrection + gradeOffset;
         transform.position = position;
+    }
+
+    readonly RaycastHit2D[] rays = new RaycastHit2D[4];
+    float? GroundAt(float x, float floor)
+    {
+        var physics = controller.gameObject.scene.GetPhysicsScene2D();
+        int count = physics.Raycast(new Vector2(x, floor + .5f), Vector2.down, 1.3f, rays);
+        for (int i = 0; i < count; i++)
+            if (rays[i].collider == RiverbankTerrain && rays[i].normal.y > .5f) return rays[i].point.y;
+        return null;
     }
 
     void LateUpdate() => RenderPose(Time.deltaTime);
