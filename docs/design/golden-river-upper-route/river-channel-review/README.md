@@ -32,4 +32,6 @@ The cave and its sunlit mouths are skinned with a modular kit instead of single 
 
 To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the kit follows without new artwork. Band sizes and the contour row of each band are in `CaveTerrainKit.cs`: the contour sits at the deepest gap between boulder tops or roof lobes, so the straight edge of a solid body never shows between them. New kit textures are generated with the prompts in `tools/cave-kit/` and made seamless with `tools/make-seamless-texture.py` (`--strip` for bands, `--both` for the tile). The fern grotto, root buttress, fountain ruin, spillway, plants and rooted shelves stay as single paintings.
 
+Plants, hanging roots and vines come from two kit sprite sheets and are scattered along the same contours from a fixed seed (`CaveDecorations.cs`), with a larger dimmed layer on the back wall. They sit just behind the rock, so the stone hides their bases, and never hang more than about half way down to the path. The waterfall lands in a shallow pool on the catch floor. It is scenery only: Mika walks through it.
+
 `CaveKitReview.Capture` (call it in play mode) renders stills along the whole cave for a visual check of seams and scale.
