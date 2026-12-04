@@ -19,7 +19,8 @@ public static class CaveKitReview
         System.IO.Directory.CreateDirectory(output);
         // A separate scene, so an open editor scene is left untouched.
         var previous=SceneManager.GetActiveScene();
-        var scene=SceneManager.CreateScene("Cave kit review",new CreateSceneParameters(LocalPhysicsMode.Physics2D));
+        var scene=Application.isPlaying?SceneManager.CreateScene("Cave kit review")
+            :EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         SceneManager.SetActiveScene(scene);
         var root=new GameObject("Cave kit review");root.SetActive(false);
         var course=root.AddComponent<MovementCourse>();course.LevelOne=true;root.SetActive(true);
