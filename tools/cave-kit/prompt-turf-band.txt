@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/sunlit-turf-band-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender/indigo stone palette with olive-gold moss accents.
+
+- Landscape 1536x1024, highest quality.
+- A single horizontal BAND of a sunlit grassy bank edge running across the full width, for a side-scrolling game. It must tile seamlessly left-to-right: left and right edges continue into each other, nothing cut off or ending at either side, no rounded ends. Strictly side-on orthographic view, no perspective.
+- Layout: the band sits in the vertical middle of the image and is about 35% of the image height. At its top, a level, thick mat of golden-yellow moss and small yellow-green leaves with scattered tiny white flowers (the walkable surface). Short ivy strands in dark green and gold hang down over ONE row of rounded, dark violet-blue boulders with warm sunlit highlights directly under the mat. The BOTTOM silhouette of the band is irregular, made by the lower curves of the boulders and the ends of a few ivy strands.
+- Everything above and below the band is plain flat solid pure magenta (#FF00FF), with no shadow, no ground, no rock face, nothing else.
+- Lighting: warm golden afternoon light from above, even across the width; no cast shadows. Uniform density, no focal point. No text, no border.

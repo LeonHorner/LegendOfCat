@@ -2,8 +2,8 @@ using UnityEngine;
 
 // The modular cave terrain kit. Every texture wraps seamlessly and is drawn at one texel
 // density (170 source pixels per metre), so contours can be moved, lengthened or added
-// without new artwork: the stone tile fills solid bodies in world space and each strip
-// follows a contour by arc length.
+// without new artwork: the stone tile fills solid bodies in world space and each band
+// follows a contour by arc length, laid over the stone as a cut-out.
 public static class CaveTerrainKit
 {
     public const string Folder="GoldenRiver/Descent/";
@@ -12,27 +12,27 @@ public static class CaveTerrainKit
     // The 1024 pixel stone tile.
     public const float StoneSize=1024/PixelsPerMetre;
 
-    public sealed class Strip
+    public sealed class Band
     {
         public readonly string Texture;
-        // Width and height in metres, the contour's v coordinate in the strip, and how far the
-        // painted silhouette reaches past the contour (above a floor, below a roof).
+        // Width and height in metres and the contour's v coordinate in the band.
         public readonly Vector4 Size;
-        // Depth into the rock, in metres, over which the strip hands over to the stone tile.
-        public readonly Vector2 Fade;
+        // How far the painted band reaches past the contour into the air, and into the rock.
+        public readonly float Outside,Inside;
         public readonly bool Hanging;
-        Strip(string texture,int width,int height,int contourRow,float outside,Vector2 fade,bool hanging)
+        Band(string texture,int width,int height,int contourRow,int outerRow,int innerRow,bool hanging)
         {
-            Texture=texture;Hanging=hanging;Fade=fade;
-            Size=new Vector4(width/PixelsPerMetre,height/PixelsPerMetre,1-contourRow/(float)height,outside);
+            Texture=texture;Hanging=hanging;
+            Size=new Vector4(width/PixelsPerMetre,height/PixelsPerMetre,1-contourRow/(float)height,0);
+            Outside=Mathf.Abs(contourRow-outerRow)/PixelsPerMetre;Inside=Mathf.Abs(innerRow-contourRow)/PixelsPerMetre;
         }
-        public float Outside=>Size.w;
-        // Contour rows are measured in the processed source: the boulder tops for floors,
-        // the mean underside for the roof, and the turf mat (below the flowers) for banks.
-        public static readonly Strip Ledge=new Strip("cave-kit-ledge",1344,824,95,.6f,new Vector2(1.4f,2.7f),false);
-        public static readonly Strip Ceiling=new Strip("cave-kit-ceiling",1344,820,650,1.05f,new Vector2(1.5f,2.8f),true);
-        public static readonly Strip Turf=new Strip("cave-kit-turf",1344,824,105,.65f,new Vector2(1.5f,2.8f),false);
+        // Rows are measured in the processed 1344 x 360 source. The contour sits at the deepest
+        // gap between boulder tops (or roof lobes), so the solid body's straight edge never
+        // shows between them; the turf contour is the top of its moss mat, below the flowers.
+        public static readonly Band Ledge=new Band("cave-kit-ledge",1344,360,60,26,334,false);
+        public static readonly Band Turf=new Band("cave-kit-turf",1344,360,80,30,304,false);
+        public static readonly Band Ceiling=new Band("cave-kit-ceiling",1344,360,225,326,36,true);
     }
-    public static readonly string[] Textures={StoneTexture,Strip.Ledge.Texture,Strip.Ceiling.Texture,Strip.Turf.Texture};
+    public static readonly string[] Textures={StoneTexture,Band.Ledge.Texture,Band.Ceiling.Texture,Band.Turf.Texture};
     public static Texture2D Load(string name)=>Resources.Load<Texture2D>(Folder+name);
 }

@@ -76,7 +76,7 @@ public static class CaveTerrainLayout
     }
     public static float RiverbedSurface(float x)=>-4.45f+.16f*Mathf.Sin(x*2.7f)+.07f*Mathf.Sin(x*5.9f);
     // Quadratic fillets preserve the authored endpoints and round changes of direction.
-    static Vector2[] RoundedEdge(Vector2[] knots, float radius)
+    public static Vector2[] RoundedEdge(Vector2[] knots, float radius)
     {
         var edge=new List<Vector2> { knots[0] };
         for (int i=1;i<knots.Length-1;i++) {

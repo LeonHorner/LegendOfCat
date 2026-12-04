@@ -36,7 +36,8 @@ public static class CaveKitReview
         } finally {
             Object.DestroyImmediate(root);
             if(previous.IsValid())SceneManager.SetActiveScene(previous);
-            EditorSceneManager.CloseScene(scene,true);
+            if(Application.isPlaying)SceneManager.UnloadSceneAsync(scene);
+            else EditorSceneManager.CloseScene(scene,true);
         }
         Debug.Log("Cave kit review stills written to "+output);
     }
