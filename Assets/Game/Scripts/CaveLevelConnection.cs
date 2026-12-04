@@ -111,7 +111,8 @@ public sealed partial class CaveEntryStudy
         var rear=new List<Vector2>{new Vector2(8,-42),new Vector2(205.45f,-42)};
         rear.AddRange(mouthEdge);
         rear.AddRange(new[]{new Vector2(34,-4.5f),
-            new Vector2(18,-8.4f),new Vector2(14,-6.8f),new Vector2(12.3f,-5.7f),new Vector2(11.8f,-6.1f),
+            // Kept above the roof's underside, so no sky shows between the roof lobes.
+            new Vector2(18,-7.2f),new Vector2(14,-6.8f),new Vector2(12.3f,-5.7f),new Vector2(11.8f,-6.1f),
             new Vector2(11.5f,-6.5f),new Vector2(11.1f,-6.4f),new Vector2(10.8f,-6.8f),new Vector2(10.2f,-7.2f),
             new Vector2(10.4f,-7.6f),new Vector2(10,-7.9f),new Vector2(9.7f,-8.2f),new Vector2(9.8f,-8.7f),
             new Vector2(9.4f,-8.9f),new Vector2(9,-9.1f),new Vector2(9.1f,-9.5f),new Vector2(8.8f,-9.7f),new Vector2(8.7f,-10.1f),new Vector2(8,-10.5f)});
