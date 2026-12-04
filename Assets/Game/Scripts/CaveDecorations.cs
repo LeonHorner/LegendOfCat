@@ -20,7 +20,7 @@ public sealed partial class CaveEntryStudy
         var floorSheet=new SpriteSheet(CaveTerrainKit.PropSheet);
         foreach(var line in floors){
             var along=ArcLengths(line);float length=along[line.Count-1];
-            for(float s=2.5f+3*Seed(line[0].x,1);s<length-1.5f;s+=3.5f+4.5f*Seed(s+line[0].x,2)){
+            for(float s=2.5f+3*Seed(line[0].x,1);s<length-1.5f;s+=2.4f+3.4f*Seed(s+line[0].x,2)){
                 var p=PointAlong(line,along,s);
                 var tangent=(PointAlong(line,along,s+.6f)-PointAlong(line,along,s-.6f)).normalized;
                 // Only on gentle floors inside the cave, never in front of a hand-placed painting.
@@ -39,7 +39,7 @@ public sealed partial class CaveEntryStudy
         }
         var hangingSheet=new SpriteSheet(CaveTerrainKit.PropSheet);
         var roofAlong=ArcLengths(roof);
-        for(float s=4;s<roofAlong[roof.Count-1];s+=3.5f+5.5f*Seed(s,6)){
+        for(float s=4;s<roofAlong[roof.Count-1];s+=2.2f+3.8f*Seed(s,6)){
             var p=PointAlong(roof,roofAlong,s);
             if(p.x<12||p.x>182||IsReserved(p.x))continue;
             // Never hang more than about half way down to the path below.

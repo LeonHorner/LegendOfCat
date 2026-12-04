@@ -9,7 +9,7 @@ public static class CaveKitReview
     static readonly Vector2[] Views={
         new Vector2(-3,-1),new Vector2(9,-5),new Vector2(24,-9.5f),new Vector2(46,-9.5f),new Vector2(68,-14),
         new Vector2(92,-21),new Vector2(116,-16),new Vector2(152,-12.5f),new Vector2(176,-11),new Vector2(192,-7),
-        new Vector2(202,-3.5f),new Vector2(216,-.5f),new Vector2(194,3.5f),new Vector2(231,3)};
+        new Vector2(202,-3.5f),new Vector2(216,-.5f),new Vector2(194,3.5f),new Vector2(231,3),new Vector2(98,-23.5f)};
     public static void Capture()
     {
         var args=System.Environment.GetCommandLineArgs();
