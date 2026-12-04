@@ -81,7 +81,7 @@ Shader "LegendOfCat/CaveRock"
                 fixed4 shelf=tex2D(_MainTex,i.uv);
                 clip(shelf.a-.55);
                 float daylight=smoothstep(-9,1,i.world.y);
-                return fixed4(shelf.rgb*lerp(float3(.67,.77,.81),1,daylight),1);
+                return fixed4(shelf.rgb*lerp(float3(.67,.77,.81),1,daylight)*_Shade,1);
             #elif defined(CAVE_RIM)
                 float inward=i.uv.y;
                 // Free ends taper to a rounded point over their last metre instead of a straight cut.

@@ -53,8 +53,29 @@ public sealed partial class CaveEntryStudy
                 break;
             }
         }
+        // A dimmer, larger layer on the back wall gives the chamber depth: roots and ivy run down
+        // from the roof line and ferns grow along the foot of the wall behind the paths.
+        var backSheet=new SpriteSheet(CaveTerrainKit.PropSheet);var backFloor=new SpriteSheet(CaveTerrainKit.PropSheet);
+        for(float s=1.5f;s<roofAlong[roof.Count-1];s+=2.6f+3.2f*Seed(s,10)){
+            var p=PointAlong(roof,roofAlong,s);
+            if(p.x<12||p.x>182||p.x>90&&p.x<102)continue;
+            float scale=(1.3f+.5f*Seed(p.x,11))/CaveTerrainKit.PropPixelsPerMetre;
+            int pick=new[]{0,1,3,5}[Mathf.FloorToInt(Seed(p.x,12)*4)%4];
+            backSheet.Add(CaveTerrainKit.HangingSprites[pick],new Vector2(p.x,p.y+.6f),scale,Seed(p.x,13)>.5f,true,1.95f);
+        }
+        foreach(var line in floors){
+            var along=ArcLengths(line);float length=along[line.Count-1];
+            for(float s=1+2*Seed(line[0].x,14);s<length-1;s+=2.8f+3*Seed(s+line[0].x,15)){
+                var p=PointAlong(line,along,s);
+                if(p.x<10||p.x>200||p.x>90&&p.x<102)continue;
+                var sprite=CaveTerrainKit.FloorSprites[new[]{0,3,5,7}[Mathf.FloorToInt(Seed(p.x,16)*4)%4]];
+                backFloor.Add(sprite,new Vector2(p.x,p.y-.4f),(1.2f+.5f*Seed(p.x,17))/CaveTerrainKit.PropPixelsPerMetre,Seed(p.x,18)>.5f,false,1.95f);
+            }
+        }
         DrawSheet("Cave floor plants",floorSheet,CaveTerrainKit.FloorProps);
         DrawSheet("Cave hanging roots",hangingSheet,CaveTerrainKit.HangingProps);
+        DrawSheet("Cave back wall roots",backSheet,CaveTerrainKit.HangingProps,.5f);
+        DrawSheet("Cave back wall plants",backFloor,CaveTerrainKit.FloorProps,.5f);
         // The waterfall lands in a shallow pool on the catch floor. It sits behind the floor's
         // front edge, like the river behind its banks: Mika wades through it, nothing changes.
         var pool=new SpriteSheet(CaveTerrainKit.PoolSheet);
@@ -62,10 +83,10 @@ public sealed partial class CaveEntryStudy
         pool.Add(CaveTerrainKit.Pool,new Vector2(96.3f,catchFloor.y-.06f),5.2f/CaveTerrainKit.Pool.width,false,false,-2.95f);
         DrawSheet("Waterfall plunge pool",pool,CaveTerrainKit.PlungePool);
     }
-    void DrawSheet(string name,SpriteSheet sheet,string texture)
+    void DrawSheet(string name,SpriteSheet sheet,string texture,float shade=1)
     {
         if(sheet.Vertices.Count==0)return;
-        var material=RockMaterial();
+        var material=RockMaterial(shade);
         material.mainTexture=CaveTerrainKit.Load(texture);
         material.EnableKeyword("CAVE_SHELF");
         var mesh=new Mesh{name=name};
