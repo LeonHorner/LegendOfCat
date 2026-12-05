@@ -12,7 +12,9 @@ public sealed partial class CaveEntryStudy : MonoBehaviour
 
     // The view follows Mika continuously with a small dead zone, so ordinary hops do not move it
     // and nothing ever snaps. Near the mouth it blends into the main route's fixed height.
-    public const float FollowAbove=.8f,DeadZone=.6f;
+    public const float FollowAbove=0,DeadZone=.4f;
+    // Inside the cave the view opens up, so the floors below the jumps show with Mika centred.
+    public const float CaveZoom=1.3f;
     float GuideHeight(Vector2 position)
     {
         float desired=position.y+FollowAbove;

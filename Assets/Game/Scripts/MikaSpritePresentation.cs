@@ -69,7 +69,8 @@ public sealed class MikaSpritePresentation : MonoBehaviour
                 float grade=(front.Value-back.Value)/(2*span);
                 float mid=(front.Value+back.Value)*.5f;
                 // A ledge lip or step under one paw keeps the neutral stance.
-                if (Mathf.Abs(grade)<.84f && mid>floor-span*Mathf.Abs(grade)-.12f) {
+                // Walking downhill Mika skips a little above the rock, so allow some air under her.
+                if (Mathf.Abs(grade)<.84f && mid>floor-shape.bounds.extents.x*Mathf.Abs(grade)-.4f) {
                     angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
                     if (controller.Grounded) centerOffset=mid-floor-correction;
                 }
@@ -86,11 +87,13 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         transform.position = position;
     }
 
-    readonly RaycastHit2D[] rays = new RaycastHit2D[4];
+    // Triggers (water, checkpoints) and Mika's own box can fill a small buffer before the rock.
+    readonly RaycastHit2D[] rays = new RaycastHit2D[12];
     float? GroundAt(float x, float floor)
     {
         var physics = controller.gameObject.scene.GetPhysicsScene2D();
-        int count = physics.Raycast(new Vector2(x, floor + .5f), Vector2.down, 1.3f, rays);
+        int count = physics.Raycast(new Vector2(x, floor + .5f), Vector2.down, 1.3f,
+            new ContactFilter2D { useTriggers = false }, rays);
         for (int i = 0; i < count; i++)
             if (rays[i].collider == RiverbankTerrain && rays[i].normal.y > .5f) return rays[i].point.y;
         return null;

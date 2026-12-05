@@ -14,6 +14,9 @@ public sealed class CatCamera : MonoBehaviour
     public Transform courseRoot;
     public System.Func<Vector2,float> HeightGuide;
     public System.Func<Vector2,float?> PassageHeightGuide;
+    // Optional zoom for a stretch of the level (1 is the normal view), eased in and out.
+    public System.Func<Vector2,float> PassageZoom;
+    float zoom = 1;
     bool snap = true;
     public void Snap() { snap = true; }
     void LateUpdate() => Follow(Time.deltaTime);
@@ -26,7 +29,9 @@ public sealed class CatCamera : MonoBehaviour
         if(!view) view=GetComponent<Camera>();
         var camera=view;
         float scale = courseRoot ? courseRoot.lossyScale.x : 1;
-        if (courseRoot) camera.orthographicSize = 5.5f * scale;
+        float zoomTarget = PassageZoom != null && courseRoot ? PassageZoom(courseRoot.InverseTransformPoint(target.position)) : 1;
+        zoom = snap ? zoomTarget : Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-2.5f * deltaSeconds));
+        if (courseRoot) camera.orthographicSize = 5.5f * zoom * scale;
         float halfWidth = camera.orthographicSize * (16f / 9f);
         float left = courseRoot ? courseRoot.TransformPoint(new Vector3(leftBoundary, 0)).x : leftBoundary;
         float right = courseRoot ? courseRoot.TransformPoint(new Vector3(rightBoundary, 0)).x : rightBoundary;

@@ -26,6 +26,7 @@ public sealed partial class CaveEntryStudy
         if (water) water.RiverContact = CaveRoute.TouchesRiver;
         Cat.RecoveryBoundary=CaveRoute.ShouldRecover;Cat.ReturnedToStart+=ResetLevelView;
         Follow.PassageHeightGuide=LevelHeight;
+        Follow.PassageZoom=LevelZoom;
     }
     void ResetLevelView(){travelling=false;cameraHeight=1+FollowAbove;}
     float? LevelHeight(Vector2 coursePosition)
@@ -38,9 +39,15 @@ public sealed partial class CaveEntryStudy
         float look=ShelfLookDown(p);
         float target=Mathf.Min(GuideHeight(p)+look,look<0?p.y+FollowAbove+look:float.PositiveInfinity)+CaveRoute.VerticalOffset;
         // Inside, the view stays below the main river: its top edge never rises past -3.3.
-        const float ceiling=-8.8f;
-        float inside=Mathf.SmoothStep(0,1,Mathf.InverseLerp(10,16,p.x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(203.5f,210,p.x)));
-        return Mathf.Lerp(target,Mathf.Min(target,ceiling),inside);
+        float ceiling=-3.3f-5.5f*CaveZoom;
+        return Mathf.Lerp(target,Mathf.Min(target,ceiling),Inside(p));
+    }
+    static float Inside(Vector2 p)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(10,16,p.x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(203.5f,210,p.x)));
+    float LevelZoom(Vector2 coursePosition)
+    {
+        if(!travelling)return 1;
+        var p=CaveRoute.ToLocal(coursePosition);
+        return Mathf.Lerp(1,CaveZoom,Inside(p)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.5f,-4,p.y)));
     }
     // Over a jump section, frame the floor a miss would land on before takeoff.
     // The offset fades once Mika drops into the catch, so the way back up stays in view.
@@ -51,7 +58,7 @@ public sealed partial class CaveEntryStudy
         waterfall*=Mathf.InverseLerp(-21f,-20.2f,p.y);
         float floor=CaveTerrainLayout.AlongFace(CaveTerrainLayout.SeepGully,p.x);
         float seep=Mathf.InverseLerp(146,149,p.x)*(1-Mathf.InverseLerp(184,186,p.x))*Mathf.InverseLerp(floor+1,floor+2,p.y);
-        return -3.9f*waterfall-1.4f*seep;
+        return -1.5f*waterfall-.8f*seep;
     }
     void RegisterMaterial(Material material)
     {
