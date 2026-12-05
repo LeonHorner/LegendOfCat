@@ -10,7 +10,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     // The long cave ramps allow a full paw stance on one continuous rock plane.
     public Collider2D RiverbankTerrain { private get; set; }
     SpriteRenderer target;
-    float gradeAngle, gradeOffset;
+    float gradeAngle, gradeOffset, heldFor;
     Vector3 previousPosition;
     BoxCollider2D shape;
     readonly RaycastHit2D[] contacts = new RaycastHit2D[8];
@@ -59,30 +59,37 @@ public sealed class MikaSpritePresentation : MonoBehaviour
             }
 
         }
-        // On cave rock, tilt the stance to the ground under the front and back paws. Two short
-        // rays follow curved ramps and bumps. They do not wait for the grounded flag, which
-        // flickers while walking down a ramp, but only count rock just under the paws.
-        if (RiverbankTerrain && (controller.Grounded || controller.Motion.Velocity.y <= 0)) {
+        // On cave rock, tilt the stance to the rock under the front and back paws. Two short rays
+        // follow curved ramps and bumps without waiting for the grounded flag, which flickers on
+        // ramps. Where the slope changes, a frame without a clean reading holds the last stance
+        // for a moment instead of snapping flat, and the stance eases rather than steps.
+        bool measured=false;
+        if (RiverbankTerrain) {
             float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
             float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
             if (back.HasValue && front.HasValue) {
                 float grade=(front.Value-back.Value)/(2*span);
                 float mid=(front.Value+back.Value)*.5f;
-                // A ledge lip or step under one paw keeps the neutral stance.
-                // Walking downhill Mika skips a little above the rock, so allow some air under her.
+                // A ledge lip or step under one paw keeps the neutral stance; so does a jump.
                 if (Mathf.Abs(grade)<.84f && mid>floor-shape.bounds.extents.x*Mathf.Abs(grade)-.4f) {
+                    measured=true;
                     angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
-                    if (controller.Grounded) centerOffset=mid-floor-correction;
+                    centerOffset=Mathf.Min(0,mid-floor-correction);
                 }
             }
         }
+        if (measured) heldFor=0;
+        else if (RiverbankTerrain && (heldFor+=Mathf.Max(0,deltaTime))<.2f) {
+            angle=gradeAngle;centerOffset=gradeOffset;
+        }
         groundCorrection = snap ? correction : Mathf.MoveTowards(groundCorrection, correction,
             0.4f * Mathf.Max(0, deltaTime));
-        var position = transform.position;
         bool immediate=snap || deltaTime<=0;
-        gradeAngle=immediate?angle:Mathf.MoveTowards(gradeAngle,angle,140f*deltaTime);
-        gradeOffset=immediate?centerOffset:Mathf.MoveTowards(gradeOffset,centerOffset,5f*deltaTime);
+        float ease=1-Mathf.Exp(-14*Mathf.Max(0,deltaTime));
+        gradeAngle=immediate?angle:Mathf.Lerp(gradeAngle,angle,ease);
+        gradeOffset=immediate?centerOffset:Mathf.Lerp(gradeOffset,centerOffset,ease);
         if (RiverbankTerrain) transform.localRotation=Quaternion.Euler(0,0,gradeAngle);
+        var position = transform.position;
         position.y = floor + groundCorrection + gradeOffset;
         transform.position = position;
     }
