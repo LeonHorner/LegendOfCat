@@ -357,3 +357,31 @@ test('the planned version is passed to Unity, launcher, Velopack and asset stagi
   assert.match(steps.find(s => s.name === 'Package installer and update feed').run, /--packVersion \$\{\{ needs\.plan\.outputs\.version \}\}/);
   assert.match(releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Stage clean player downloads and update packages').run, /\$\{\{ needs\.plan\.outputs\.version \}\}/);
 });
+
+test('planned release notes are bundled into both players, verified in packages and checked at publication', () => {
+  const plan = releaseWorkflow.jobs.plan;
+  assert.equal(plan.outputs.date, '${{ steps.plan.outputs.date }}');
+  const upload = plan.steps.find(s => s.name === 'Keep planned release notes for bundling');
+  assert.equal(upload.with.name, 'bundled-release-notes');
+  assert.equal(upload.with.path, 'artifacts/release-notes');
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  // The publish job merges release-* artifacts into the package folder; the notes must not match it.
+  assert.doesNotMatch(upload.with.name, /^release-/);
+
+  const buildSteps = releaseWorkflow.jobs.build.steps;
+  const fetchIndex = buildSteps.findIndex(s => s.uses?.startsWith('actions/download-artifact@') && s.with?.name === 'bundled-release-notes');
+  const unityIndex = buildSteps.findIndex(s => s.uses?.startsWith('game-ci/unity-builder@'));
+  assert.ok(fetchIndex >= 0 && fetchIndex < unityIndex);
+  assert.match(buildSteps[unityIndex].with.customParameters, new RegExp('-releaseNotes ' + buildSteps[fetchIndex].with.path + '/release-notes\.json'));
+
+  const packageSteps = releaseWorkflow.jobs.package.steps;
+  const verifyIndex = packageSteps.findIndex(s => s.name === 'Verify bundled installed-version release notes');
+  assert.ok(verifyIndex >= 0 && verifyIndex < packageSteps.findIndex(s => s.name === 'Package installer and update feed'));
+  assert.match(packageSteps[verifyIndex].run, /bundled-release-notes\.mjs verify publish\/Game\/\$\{\{ matrix\.data \}\}\/StreamingAssets\/release-notes\.json \$\{\{ needs\.plan\.outputs\.version \}\} artifacts\/release-notes\/release-notes\.json/);
+  for (const entry of releaseWorkflow.jobs.package.strategy.matrix.include) assert.equal(entry.data, 'LegendOfCat_Data');
+
+  const publish = releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit');
+  assert.equal(publish.env.RELEASE_DATE, '${{ needs.plan.outputs.date }}');
+  assert.equal(publish.env.PLANNED_NOTES, 'artifacts/release-notes/release-notes.json');
+  assert.ok(releaseWorkflow.jobs.publish.steps.some(s => s.with?.name === 'bundled-release-notes' && s.with?.path === 'artifacts/release-notes'));
+});

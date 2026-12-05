@@ -58,6 +58,8 @@ public static class BuildGame
         PlayerSettings.productName = "LegendOfCat";
         PlayerSettings.bundleVersion = Argument("-releaseVersion");
         var output = Argument("-releaseOutput");
+        // Release builds pass the planned notes; validation builds have no published notes.
+        var notes = ReadReleaseNotes(OptionalArgument("-releaseNotes"), PlayerSettings.bundleVersion);
         Directory.CreateDirectory(Path.GetDirectoryName(output));
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes = new[] { ScenePath },
@@ -69,6 +71,7 @@ public static class BuildGame
         if (report.summary.result != BuildResult.Succeeded)
             throw new BuildFailedException("Unity player build failed.");
         BuildScenery.ValidatePackedArt(report);
+        if (notes != null) BundleReleaseNotes(notes, output, PlayerSettings.bundleVersion);
         // GameCI CLI requires this exact success marker for custom build methods.
         // Report success only after Unity and the packed-asset audit have passed.
         Debug.Log("Build succeeded!");
@@ -113,6 +116,40 @@ public static class BuildGame
             PlayerSettings.defaultScreenWidth = width;
             PlayerSettings.defaultScreenHeight = height;
         }
+    }
+
+    // Fail before building when the planned notes describe another release.
+    static string ReadReleaseNotes(string path, string version)
+    {
+        if (path == null) return null;
+        try {
+            var json = File.ReadAllText(path);
+            ReleaseHistory.ParseBundled(json, version);
+            return json;
+        } catch (Exception error) {
+            throw new BuildFailedException("Release notes for " + version + " are missing or do not match: " + error.Message);
+        }
+    }
+
+    // <Player>_Data/StreamingAssets is read-only installed content on Windows and Linux.
+    static void BundleReleaseNotes(string json, string output, string version)
+    {
+        var directory = Path.Combine(Path.GetDirectoryName(output),
+            Path.GetFileNameWithoutExtension(output) + "_Data", "StreamingAssets");
+        Directory.CreateDirectory(directory);
+        var target = Path.Combine(directory, ReleaseHistory.BundledFileName);
+        File.WriteAllText(target, json, new System.Text.UTF8Encoding(false));
+        try { ReleaseHistory.ParseBundled(File.ReadAllText(target), version); }
+        catch (Exception error) { throw new BuildFailedException("Bundled release notes could not be verified: " + error.Message); }
+    }
+
+    static string OptionalArgument(string key)
+    {
+        var args = Environment.GetCommandLineArgs();
+        var index = Array.IndexOf(args, key);
+        if (index < 0) return null;
+        if (index + 1 >= args.Length) throw new BuildFailedException("Missing value for " + key);
+        return args[index + 1];
     }
 
     static string Argument(string key)
