@@ -30,9 +30,10 @@ test('both workflows package installers and desktop integration using original-d
 test('validation packaging uses a version accepted by Velopack without publishing', () => {
   assert.match(read('.github/workflows/pull-request.yml'), /--packVersion 0\.0\.1 /);
 });
-test('fixed history navigation precedes the scrolling content and uses unique release controls', () => {
+test('fixed history navigation precedes the scrolling content and uses one releases-page control', () => {
   const ui = read('Assets/Game/Scripts/StarterScreen.Presentation.cs');
   assert.ok(ui.indexOf('Button("Back to settings", fixedNavigation: true)') < ui.indexOf('scroll = GUILayout.BeginScrollView(scroll)'));
-  assert.match(ui, /"release-" \+ index/);
+  assert.match(ui, /Button\("View on GitHub", "releases-page"\)\) Application\.OpenURL\(UpdatePolicy\.ReleasesPageUrl\)/);
+  assert.doesNotMatch(ui, /"release-" \+ index/);
   assert.match(ui, /else if \(!fixedNavigation\) scroll.y/);
 });
