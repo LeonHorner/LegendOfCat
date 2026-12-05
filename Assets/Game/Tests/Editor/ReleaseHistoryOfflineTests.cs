@@ -202,16 +202,6 @@ public class ReleaseHistoryOfflineTests
     }
 
     [Test]
-    public void FreshnessDistinguishesLiveCachedBundledAndDevelopmentStates()
-    {
-        string Freshness(string source, long time) => (string)Call("Freshness", source, time);
-        Assert.That(Freshness("live", 0), Does.Contain("from GitHub during this session"));
-        Assert.That(Freshness("cached", 1764921600), Does.Contain("Offline copy").And.Contain("2025-12-05"));
-        Assert.That(Freshness("bundled", 0), Does.Contain("included with this version"));
-        Assert.That(Freshness("", 0), Does.Contain("development builds do not"));
-    }
-
-    [Test]
     public void MenuShowsCachedHistoryOfflineAndRefreshesItOnline()
     {
         var screenType = RuntimeType("StarterScreen");
@@ -232,22 +222,19 @@ public class ReleaseHistoryOfflineTests
         }
 
         var first = Screen();
-        Assert.That(Get(first, "historySource"), Is.EqualTo(""));
+        Assert.That(((Array)Get(first, "releases")).Length, Is.Zero);
         Receive(first, "{\"state\":\"history\",\"releases\":[" +
             "{\"version\":\"v1.0.0\",\"notes\":\"First\",\"url\":\"" + TagUrl + "v1.0.0\"}," +
             "{\"version\":\"v1.1.0\",\"notes\":\"Second\",\"url\":\"" + TagUrl + "v1.1.0\"}]}");
-        Assert.That(Get(first, "historySource"), Is.EqualTo("live"));
         Assert.That(Versions(Get(first, "releases")), Is.EqualTo(new[] { "v1.1.0", "v1.0.0" }));
         Assert.That(File.Exists(CachePath), Is.True);
 
         // An offline restart shows the saved list immediately; a failed refresh leaves it in place.
         var offline = Screen();
-        Assert.That(Get(offline, "historySource"), Is.EqualTo("cached"));
         Assert.That(Versions(Get(offline, "releases")), Is.EqualTo(new[] { "v1.1.0", "v1.0.0" }));
         var bytes = File.ReadAllBytes(CachePath);
         Receive(offline, "{\"state\":\"warning\",\"message\":\"Release history is temporarily unavailable. Update checking continues.\"}");
         Receive(offline, "{\"state\":\"history\",\"releases\":[]}");
-        Assert.That(Get(offline, "historySource"), Is.EqualTo("cached"));
         Assert.That(Versions(Get(offline, "releases")), Is.EqualTo(new[] { "v1.1.0", "v1.0.0" }));
         Assert.That(File.ReadAllBytes(CachePath), Is.EqualTo(bytes));
 
@@ -256,7 +243,7 @@ public class ReleaseHistoryOfflineTests
             "{\"version\":\"v1.2.0\",\"notes\":\"Third\",\"url\":\"" + TagUrl + "v1.2.0\"}," +
             "{\"version\":\"v1.1.0\",\"notes\":\"Second\",\"url\":\"" + TagUrl + "v1.1.0\"}," +
             "{\"version\":\"v1.0.0\",\"notes\":\"First\",\"url\":\"" + TagUrl + "v1.0.0\"}]}");
-        Assert.That(Get(offline, "historySource"), Is.EqualTo("live"));
+        Assert.That(Versions(Get(offline, "releases")), Is.EqualTo(new[] { "v1.2.0", "v1.1.0", "v1.0.0" }));
         Assert.That(Versions(LoadCache(CachePath, out _)), Is.EqualTo(new[] { "v1.2.0", "v1.1.0", "v1.0.0" }));
     }
 }

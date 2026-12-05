@@ -28,10 +28,8 @@ public sealed partial class StarterScreen : MonoBehaviour
     Preferences preferences = new Preferences();
     VersionedJsonFile settingsFile;
     Release[] releases = new Release[0];
-    // Installed-version notes from the package, plus where the shown list came from.
+    // Installed-version notes shipped in the package.
     Release bundledRelease;
-    string historySource = "";
-    long historyFetchedAt;
     string bundledNotesPath, historyCachePath;
     string page = "menu", state = "development", available = "", error = "", warning = "";
     string preferencesPath;
@@ -190,9 +188,7 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (Preview) return;
         bundledRelease = ReleaseHistory.LoadBundled(bundledNotesPath, Application.version);
-        var cached = ReleaseHistory.LoadCache(historyCachePath, out historyFetchedAt);
-        releases = ReleaseHistory.Merge(bundledRelease, cached);
-        historySource = cached.Length > 0 ? "cached" : bundledRelease != null ? "bundled" : "";
+        releases = ReleaseHistory.Merge(bundledRelease, ReleaseHistory.LoadCache(historyCachePath, out _));
     }
 
     void ReceiveReleaseHistory(Release[] incoming)
@@ -201,10 +197,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         var fresh = ReleaseHistory.Valid(incoming);
         // An empty or entirely invalid response is not a usable snapshot; keep what is shown and saved.
         if (fresh.Length == 0) return;
-        historyFetchedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         releases = ReleaseHistory.Merge(bundledRelease, fresh);
-        historySource = "live";
-        if (historyCachePath != null && !ReleaseHistory.SaveCache(historyCachePath, fresh, historyFetchedAt))
+        if (historyCachePath != null && !ReleaseHistory.SaveCache(historyCachePath, fresh, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
             Debug.LogWarning("The release history could not be saved for offline use. The previous copy was kept.");
     }
 

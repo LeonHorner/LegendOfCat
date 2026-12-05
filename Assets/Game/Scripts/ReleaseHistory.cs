@@ -151,20 +151,6 @@ public static class ReleaseHistory
         }
     }
 
-    // States where the list came from, so an offline copy is never presented as freshly verified.
-    public static string Freshness(string source, long fetchedAt)
-    {
-        switch (source) {
-            case "live": return "Loaded from GitHub during this session.";
-            case "cached":
-                return "Offline copy from the last successful check" +
-                    (fetchedAt > 0 ? " on " + DateTimeOffset.FromUnixTimeSeconds(fetchedAt).UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "") +
-                    ". Newer releases appear after the next successful check.";
-            case "bundled": return "Showing the notes included with this version. Check for updates while online to load the full history.";
-            default: return "No release history is available yet. Published builds include their own release notes; development builds do not.";
-        }
-    }
-
     // semantic-release adds linked closing issues after the subject and PR/commit references.
     // Only remove a complete trailing closure clause, never ordinary prose or breaking notes.
     static readonly System.Text.RegularExpressions.Regex ClosingIssueSuffix =
