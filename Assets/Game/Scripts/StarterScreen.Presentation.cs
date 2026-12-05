@@ -188,6 +188,7 @@ public sealed partial class StarterScreen
             GUI.enabled = !popup;
             GUILayout.Space(16);
             Label("Release history", headingStyle);
+            if (Button("View on GitHub", "releases-page")) Application.OpenURL(UpdatePolicy.ReleasesPageUrl);
             if (releases.Length == 0) Label("No release history loaded.", smallStyle);
             for (int index = 0; index < Mathf.Min(releases.Length, ReleaseHistory.MaxReleases); index++) {
                 var release = releases[index];
@@ -201,7 +202,6 @@ public sealed partial class StarterScreen
                     if (block.Heading && ReleaseHistory.IsVersionHeading(block.Text, release.version)) continue;
                     Label(block.Text, block.Heading ? headingStyle : textStyle);
                 }
-                if (Button("View full notes on GitHub", "release-" + index) && IsReleaseUrl(release.url)) Application.OpenURL(release.url);
                 GUILayout.EndVertical();
             }
             if (releases.Length > ReleaseHistory.MaxReleases) Label("More releases are available on GitHub.", smallStyle);

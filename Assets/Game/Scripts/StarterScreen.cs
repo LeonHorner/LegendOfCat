@@ -432,7 +432,6 @@ public sealed partial class StarterScreen : MonoBehaviour
     }
 #endif
     void OnApplicationQuit() { ObserveDisplay(true); platform?.Dispose(); }
-    public static bool IsReleaseUrl(string url) => UpdatePolicy.IsReleaseUrl(url);
     string StatusText()
     {
         switch (state) {
