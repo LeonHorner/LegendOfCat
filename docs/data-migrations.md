@@ -78,11 +78,12 @@ The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json
 
 `campaign-progress.json` is the player's permanent campaign record (`CampaignProgress`). It starts at its own schemaVersion **0** (unreleased; it may still evolve in place until it ships):
 
-`{ "schemaVersion": 0, "levels": { "golden-river": { "completed": true, "layout": 1, "bestSeconds": 182.5, "bestCleanSeconds": 190.25, "retiredRecords": [ { "layout": 0, "bestSeconds": 140 } ] } } }`
+`{ "schemaVersion": 0, "levels": { "golden-river": { "completed": true, "layout": 1, "bestSeconds": 182.5, "bestCleanSeconds": 190.25, "keepsakes": [ "river-feather" ], "retiredRecords": [ { "layout": 0, "bestSeconds": 140 } ] } } }`
 
 - Keys of `levels` are stable level IDs. `completed` is a boolean and `layout` the level's layout revision when its records were set.
 - `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry. Both are optional positive numbers; a clean record implies an overall record that is no slower.
 - When a level's route changes enough that times are no longer comparable, increase its entry in `CampaignProgress.CampaignLayouts`. This is not a schema change. On the next completion the old times move to `retiredRecords`; completion and unlocks are kept. Records from a newer layout than the running game knows are shown as no record and never overwritten.
+- `keepsakes` lists the permanently collected optional keepsakes (#15) by stable lowercase ID (`river-feather`), unique, at most 256 per level. Keepsake IDs never change once shipped. They are a collection, not a record, so they survive layout revisions. A find stays pending during the run (`KeepsakeRun`) and is added only by a saved level completion. A checkpoint retry keeps pending finds made before the active checkpoint was reached and discards later ones. A full restart discards all pending finds.
 - Levels unlock in `CampaignProgress.CampaignLevels` order: the first level is always available, each later level after the previous one is completed.
 - Only a successful level completion writes the file. Retry, restart and quitting a run never change it, and opening it never creates it.
 - Unknown levels and fields are preserved. An unreadable, invalid or newer file is never replaced or reset: the game warns, keeps the first level playable and saves no new results until the file is resolved.
