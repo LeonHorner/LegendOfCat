@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 // A deliberately small, bounded Markdown subset for compact release summaries.
 // Full Markdown (including tables, images and code) remains available on GitHub.
@@ -15,6 +19,151 @@ public static class ReleaseHistory
     public const int MaxReleases = 100;
     public const int MaxBlocks = 120;
     const int MaxCharacters = 32768;
+
+    // Installed-version notes, written by BuildGame into <Player>_Data/StreamingAssets.
+    public const string BundledFileName = "release-notes.json";
+    // Last successful GitHub history, under Application.persistentDataPath.
+    public const string CacheFileName = "release-history.json";
+    public const int CacheSchemaVersion = 0;
+    public const string ReleaseTagUrl = "https://github.com/LeonHorner/LegendOfCat/releases/tag/";
+    const int MaxStoredNotes = 256 * 1024;
+    static readonly System.Text.RegularExpressions.Regex StableVersion =
+        new System.Text.RegularExpressions.Regex(@"^v?[0-9]+\.[0-9]+\.[0-9]+$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // "v1.2.3" and "1.2.3" name the same release; previews and development builds have no stable version.
+    public static string NormalizeVersion(string version)
+    {
+        version = (version ?? "").Trim();
+        return StableVersion.IsMatch(version) ? (version[0] == 'v' ? version.Substring(1) : version) : null;
+    }
+
+    public static StarterScreen.Release ParseBundled(string json, string installedVersion)
+    {
+        string version = NormalizeVersion(installedVersion);
+        if (version == null || version != (installedVersion ?? "").Trim())
+            throw new InvalidDataException("This build has no published stable version.");
+        var data = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+        var schema = data["schemaVersion"];
+        if (schema == null || schema.Type != JTokenType.Integer || schema.Value<long>() != 0)
+            throw new InvalidDataException("Unsupported bundled release-notes format.");
+        string Field(string name) {
+            var token = data[name];
+            if (token == null || token.Type != JTokenType.String) throw new InvalidDataException(name + " must be a string.");
+            return token.Value<string>();
+        }
+        string tag = "v" + version;
+        if (Field("version") != version || Field("tag") != tag || Field("url") != ReleaseTagUrl + tag)
+            throw new InvalidDataException("Bundled release notes belong to a different release.");
+        string notes = Field("notes");
+        if (notes.Trim().Length == 0 || notes.Length > MaxStoredNotes)
+            throw new InvalidDataException("Bundled release notes are empty or too large.");
+        return new StarterScreen.Release { version = tag, notes = notes, url = ReleaseTagUrl + tag };
+    }
+
+    // Missing, mismatched or invalid files mean "no bundled notes", never a fabricated entry.
+    public static StarterScreen.Release LoadBundled(string path, string installedVersion)
+    {
+        try { return File.Exists(path) ? ParseBundled(File.ReadAllText(path), installedVersion) : null; }
+        catch (Exception) { return null; }
+    }
+
+    static bool IsValid(StarterScreen.Release release) => release != null &&
+        Version.TryParse(NormalizeVersion(release.version) ?? "", out _) &&
+        UpdatePolicy.IsReleaseUrl(release.url) && release.notes != null && release.notes.Length <= MaxStoredNotes;
+
+    // Valid stable releases only, one per version (the first occurrence wins), newest first, bounded.
+    public static StarterScreen.Release[] Valid(IEnumerable<StarterScreen.Release> releases)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return (releases ?? Enumerable.Empty<StarterScreen.Release>())
+            .Where(release => IsValid(release) && seen.Add(NormalizeVersion(release.version)))
+            .Select(release => new StarterScreen.Release { version = release.version.Trim(), notes = release.notes, url = release.url })
+            .OrderByDescending(release => Version.Parse(NormalizeVersion(release.version)))
+            .Take(MaxReleases)
+            .ToArray();
+    }
+
+    // GitHub's copy is preferred; the bundled installed version fills in when it is missing.
+    public static StarterScreen.Release[] Merge(StarterScreen.Release bundled, IEnumerable<StarterScreen.Release> history)
+        => Valid((history ?? Enumerable.Empty<StarterScreen.Release>()).Concat(new[] { bundled }));
+
+    static VersionedJsonFile OpenCache(string path) => new VersionedJsonFile(path, CacheSchemaVersion,
+        () => new JObject { ["fetchedAt"] = 0, ["releases"] = new JArray() },
+        data => {
+            var fetched = data["fetchedAt"];
+            if (fetched == null || fetched.Type != JTokenType.Integer || fetched.Value<long>() < 0)
+                throw new InvalidDataException("fetchedAt must be a non-negative Unix time in seconds.");
+            if (!(data["releases"] is JArray releases) || releases.Count > MaxReleases)
+                throw new InvalidDataException("releases must be a bounded array.");
+            foreach (var item in releases) {
+                var entry = item as JObject;
+                if (entry == null || entry["version"]?.Type != JTokenType.String ||
+                    entry["notes"]?.Type != JTokenType.String || entry["url"]?.Type != JTokenType.String ||
+                    !IsValid(ToRelease(entry)))
+                    throw new InvalidDataException("Invalid cached release entry.");
+            }
+        });
+
+    static StarterScreen.Release ToRelease(JObject entry) => new StarterScreen.Release {
+        version = entry.Value<string>("version"), notes = entry.Value<string>("notes"), url = entry.Value<string>("url")
+    };
+
+    // An absent, unreadable, invalid or newer cache yields no entries; the file itself is left untouched.
+    public static StarterScreen.Release[] LoadCache(string path, out long fetchedAt)
+    {
+        fetchedAt = 0;
+        try {
+            if (!File.Exists(path)) return new StarterScreen.Release[0];
+            var file = OpenCache(path);
+            if (!file.CanWrite) return new StarterScreen.Release[0];
+            fetchedAt = file.Data.Value<long>("fetchedAt");
+            return Valid(((JArray)file.Data["releases"]).Select(item => ToRelease((JObject)item)));
+        } catch (Exception) {
+            fetchedAt = 0;
+            return new StarterScreen.Release[0];
+        }
+    }
+
+    // Replaces the snapshot only with a non-empty validated history, atomically. Returns false
+    // and keeps the previous file when nothing valid arrived, the cache is from a newer game,
+    // or the write fails. An unreadable cache is kept as a backup and then replaced.
+    public static bool SaveCache(string path, IEnumerable<StarterScreen.Release> releases, long fetchedAt)
+    {
+        var valid = Valid(releases);
+        if (valid.Length == 0 || fetchedAt < 0) return false;
+        try {
+            var file = OpenCache(path);
+            if (!file.CanWrite) {
+                if (file.NewerFormat || !File.Exists(path)) return false;
+                File.Move(path, path + ".invalid." + Guid.NewGuid().ToString("N") + ".bak");
+                file = OpenCache(path);
+                if (!file.CanWrite) return false;
+            }
+            file.Data["fetchedAt"] = fetchedAt;
+            file.Data["releases"] = new JArray(valid.Select(release => new JObject {
+                ["version"] = release.version, ["notes"] = release.notes, ["url"] = release.url
+            }));
+            file.Save();
+            return true;
+        } catch (Exception) {
+            return false;
+        }
+    }
+
+    // States where the list came from, so an offline copy is never presented as freshly verified.
+    public static string Freshness(string source, long fetchedAt)
+    {
+        switch (source) {
+            case "live": return "Loaded from GitHub during this session.";
+            case "cached":
+                return "Offline copy from the last successful check" +
+                    (fetchedAt > 0 ? " on " + DateTimeOffset.FromUnixTimeSeconds(fetchedAt).UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "") +
+                    ". Newer releases appear after the next successful check.";
+            case "bundled": return "Showing the notes included with this version. Check for updates while online to load the full history.";
+            default: return "No release history is available yet. Published builds include their own release notes; development builds do not.";
+        }
+    }
 
     // semantic-release adds linked closing issues after the subject and PR/commit references.
     // Only remove a complete trailing closure clause, never ordinary prose or breaking notes.

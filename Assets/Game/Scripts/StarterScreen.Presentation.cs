@@ -188,7 +188,8 @@ public sealed partial class StarterScreen
             GUI.enabled = !popup;
             GUILayout.Space(16);
             Label("Release history", headingStyle);
-            if (releases.Length == 0) Label("No release history loaded.", smallStyle);
+            if (!Preview || releases.Length == 0)
+                Label(releases.Length == 0 ? ReleaseHistory.Freshness("", 0) : ReleaseHistory.Freshness(historySource, historyFetchedAt), smallStyle);
             for (int index = 0; index < Mathf.Min(releases.Length, ReleaseHistory.MaxReleases); index++) {
                 var release = releases[index];
                 if (release == null) continue;
