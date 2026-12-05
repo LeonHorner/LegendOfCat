@@ -28,6 +28,9 @@ public sealed partial class StarterScreen : MonoBehaviour
     Preferences preferences = new Preferences();
     VersionedJsonFile settingsFile;
     Release[] releases = new Release[0];
+    // Installed-version notes shipped in the package.
+    Release bundledRelease;
+    string bundledNotesPath, historyCachePath;
     string page = "menu", state = "development", available = "", error = "", warning = "";
     string preferencesPath;
     bool popup, applying;
@@ -35,6 +38,9 @@ public sealed partial class StarterScreen : MonoBehaviour
     long downloadedBytes, totalBytes;
     Vector2 scroll;
     MovementCourse course;
+    StompArena stompArena;
+    RangedArena rangedArena;
+    RunLifecycle ActiveRun => course != null ? course.Run : rangedArena != null ? rangedArena.Run : stompArena.Run;
     VersionedJsonFile displayFile;
     bool fullscreen;
     DisplayState display;
@@ -83,11 +89,65 @@ public sealed partial class StarterScreen : MonoBehaviour
             value ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
     }
 
-    void OpenCourse()
+    public bool ShowLevelProgress { get; private set; } = true;
+
+    void OpenCourse() => OpenLevel("movement-lab");
+    void OpenLevelOne() => OpenLevel("golden-river");
+
+    public void OpenLevel(string id)
     {
-        if (course != null || popup || applying) return;
-        course = Instantiate(Resources.Load<MovementCourse>("MovementCourse"));
+        if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
+        course = LevelRegistry.Create(id);
+        course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
+    }
+
+    void SetShowLevelProgress(bool visible)
+    {
+        ShowLevelProgress = visible;
+        if (course != null) course.Progress.Visible = visible;
+        try {
+            settingsFile.Data["showLevelProgress"] = visible;
+            settingsFile.Save();
+        } catch (Exception) {
+            warning = "The level progress preference could not be saved.";
+        }
+    }
+
+    void OpenRangedArena()
+    {
+        if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
+        rangedArena = new GameObject("Ranged combat lab").AddComponent<RangedArena>();
+        rangedArena.BackToMenu = CloseRangedArena;
+    }
+
+    void CloseRangedArena()
+    {
+        if (rangedArena == null) return;
+        rangedArena.gameObject.SetActive(false);
+        Destroy(rangedArena.gameObject);
+        rangedArena = null;
+        page = "menu";
+        lastPage = null;
+        previousFocus.Clear();
+    }
+
+    void OpenStompArena()
+    {
+        if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
+        stompArena = new GameObject("Simple combat lab").AddComponent<StompArena>();
+        stompArena.BackToMenu = CloseStompArena;
+    }
+
+    void CloseStompArena()
+    {
+        if (stompArena == null) return;
+        stompArena.gameObject.SetActive(false);
+        Destroy(stompArena.gameObject);
+        stompArena = null;
+        page = "menu";
+        lastPage = null;
+        previousFocus.Clear();
     }
 
     void CloseCourse()
@@ -110,6 +170,9 @@ public sealed partial class StarterScreen : MonoBehaviour
         if (Environment.GetCommandLineArgs().Contains("--smoke-test")) { Application.Quit(0); return; }
         preferencesPath = Path.Combine(Application.persistentDataPath, "menu-settings.json");
         LoadPreferences();
+        bundledNotesPath = Path.Combine(Application.streamingAssetsPath, ReleaseHistory.BundledFileName);
+        historyCachePath = Path.Combine(Application.persistentDataPath, ReleaseHistory.CacheFileName);
+        LoadReleaseHistory();
         if (!Application.isEditor) LoadDisplay();
 #if LEGEND_OF_CAT_PREVIEW
         messages.Enqueue("{\"state\":\"history\",\"releases\":[{\"version\":\"0.1.0 (preview example)\",\"notes\":\"Sample release notes for UI inspection. No release has been published.\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/\"}]}");
@@ -120,10 +183,30 @@ public sealed partial class StarterScreen : MonoBehaviour
         StartCoroutine(CapturePreview());
 #endif
     }
+    // Offline-first: show the last successful GitHub snapshot and the bundled notes before any request.
+    void LoadReleaseHistory()
+    {
+        if (Preview) return;
+        bundledRelease = ReleaseHistory.LoadBundled(bundledNotesPath, Application.version);
+        releases = ReleaseHistory.Merge(bundledRelease, ReleaseHistory.LoadCache(historyCachePath, out _));
+    }
+
+    void ReceiveReleaseHistory(Release[] incoming)
+    {
+        if (Preview) { releases = incoming ?? new Release[0]; return; }
+        var fresh = ReleaseHistory.Valid(incoming);
+        // An empty or entirely invalid response is not a usable snapshot; keep what is shown and saved.
+        if (fresh.Length == 0) return;
+        releases = ReleaseHistory.Merge(bundledRelease, fresh);
+        if (historyCachePath != null && !ReleaseHistory.SaveCache(historyCachePath, fresh, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
+            Debug.LogWarning("The release history could not be saved for offline use. The previous copy was kept.");
+    }
+
     void LoadPreferences()
     {
         settingsFile = MenuSettings.Open(preferencesPath);
         preferences.lastOfferedVersion = (string)settingsFile.Data["lastOfferedVersion"];
+        ShowLevelProgress = (bool)settingsFile.Data["showLevelProgress"];
         warning = settingsFile.Warning;
     }
     void Send(string command)
@@ -163,7 +246,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             Message message;
             try { message = JsonUtility.FromJson<Message>(line); } catch (Exception) { continue; }
             if (message == null || string.IsNullOrEmpty(message.state)) continue;
-            if (message.state == "history") { releases = message.releases ?? new Release[0]; continue; }
+            if (message.state == "history") { ReceiveReleaseHistory(message.releases); continue; }
             if (message.state == "warning") { warning = message.message; continue; }
             state = message.state;
             progress = Mathf.Clamp(message.progress, 0, 100);
@@ -245,7 +328,42 @@ public sealed partial class StarterScreen : MonoBehaviour
         }
         string view = Argument("--preview-view");
         yield return null;
-        if (view == "menu" || view == "settings" || view == "play") page = view;
+        if (view == "ranged" || view == "ranged-paused" || view == "ranged-controls") {
+            OpenRangedArena();
+            if (view != "ranged") {
+                yield return new WaitForSecondsRealtime(2);
+                bool compact = args.Contains("--ranged-compact");
+                Screen.SetResolution(compact ? 640 : 960, compact ? 360 : 540, FullScreenMode.Windowed);
+                rangedArena.TogglePause();
+            }
+            string recording = Argument("--ranged-record");
+            if (!string.IsNullOrEmpty(recording)) {
+                yield return RecordRangedPreview(recording);
+                Application.Quit();
+                yield break;
+            }
+        }
+        else if (view == "course" || view == "course-end" || view == "course-paused" || view == "course-transformed") {
+            page = "play";
+            OpenCourse();
+            if (view == "course-transformed") {
+                course.transform.position = new Vector3(40, 4);
+                course.transform.localScale = Vector3.one * 1.5f;
+                course.Cat.RespawnAt(course.transform.TransformPoint(new Vector2(-3, 0.48f)));
+            }
+            if (view == "course-end") course.Cat.RespawnAt(new Vector2(100, 0.52f));
+            if (view == "course-paused") {
+                yield return new WaitForSecondsRealtime(0.3f);
+                course.TogglePause();
+            }
+        }
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale") {
+            OpenLevelOne();
+            if (view == "level-one-finale") course.StartFinalePreview();
+            if (view == "level-one-ascent") course.StartAscentPreview();
+            if (view == "level-one-lift") course.StartVerticalLiftPreview();
+        }
+        else if (view == "menu" || view == "settings" || view == "play") page = view;
         else if (!string.IsNullOrEmpty(view)) {
             page = "updates";
             state = view;
@@ -266,6 +384,44 @@ public sealed partial class StarterScreen : MonoBehaviour
         yield return new WaitForSecondsRealtime(1);
         Application.Quit();
     }
+    System.Collections.IEnumerator RecordRangedPreview(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        Application.runInBackground = true;
+        yield return new WaitForSecondsRealtime(2);
+        bool compact = Environment.GetCommandLineArgs().Contains("--ranged-compact");
+        Screen.SetResolution(compact ? 640 : 960, compact ? 360 : 540, FullScreenMode.Windowed);
+        yield return new WaitForSecondsRealtime(1);
+        var input = rangedArena.Cat.GetComponent<CatInput>();
+        rangedArena.Retry();
+        rangedArena.Cat.RespawnAt(new Vector2(-3.05f, .5f));
+        StartCoroutine(HighThrow());
+        System.Collections.IEnumerator HighThrow()
+        {
+            yield return new WaitForSeconds(1.6f);
+            input.LobPressed();
+            yield return new WaitForSeconds(.56f);
+            input.LobReleased();
+        }
+        for (int frame = 0; frame < 100; frame++) {
+            if (frame == 0) input.PulsePressed();
+            if (frame == 36) { input.ReloadPressed(); }
+            if (frame == 42) { input.LobPressed(); }
+            if (frame >= 44 && frame <= 72 && frame % 2 == 0) input.PulsePressed();
+            if (frame == 76) input.LobPressed();
+            if (frame == 78) input.ReloadPressed();
+            if (frame == 30 || frame == 60) rangedArena.Cat.PressJump();
+            if (frame == 33 || frame == 63) rangedArena.Cat.Motion.ReleaseJump();
+            if (frame == 32) rangedArena.Cat.Motion.SetMove(1);
+            if (frame == 42) rangedArena.Cat.Motion.SetMove(0);
+            if (frame == 56) { rangedArena.Cat.Motion.SetMove(-1); input.FacingChanged(-1); }
+            if (frame == 62) { rangedArena.Cat.Motion.SetMove(0); input.FacingChanged(1); }
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(directory, frame.ToString("D3") + ".png"));
+            yield return new WaitForSecondsRealtime(.1f);
+        }
+        yield return new WaitForSecondsRealtime(1);
+    }
     System.Collections.IEnumerator PreviewDownload()
     {
         for (int value = 0; value <= 100; value += 5) {
@@ -276,7 +432,6 @@ public sealed partial class StarterScreen : MonoBehaviour
     }
 #endif
     void OnApplicationQuit() { ObserveDisplay(true); platform?.Dispose(); }
-    public static bool IsReleaseUrl(string url) => UpdatePolicy.IsReleaseUrl(url);
     string StatusText()
     {
         switch (state) {

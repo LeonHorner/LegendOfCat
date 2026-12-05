@@ -7,6 +7,12 @@ using Velopack.Sources;
 VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 if (args.Length == 5 && args[0] == "--update-service")
     return await UpdateService.Run(int.Parse(args[1]), int.Parse(args[2]), args[3], args[4]);
+if (OperatingSystem.IsLinux()) {
+    // Repair only a stale, generated KDE entry for this exact AppImage.
+    // A failure to access desktop integration must never prevent gameplay.
+    try { LinuxDesktopComment.RefreshCurrentInstallation(); }
+    catch (Exception) { /* Optional desktop integration. */ }
+}
 // One running game per installation prevents an update replacing another game's files.
 using var instance = new Mutex(false, "LegendOfCat-" + Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
@@ -14,17 +20,13 @@ using var instance = new Mutex(false, "LegendOfCat-" + Convert.ToHexString(
 try { if (!instance.WaitOne(0)) return 2; } catch (AbandonedMutexException) { }
 var game = Path.Combine(AppContext.BaseDirectory, "Game",
     OperatingSystem.IsWindows() ? "LegendOfCat.exe" : "LegendOfCat");
-if (!File.Exists(game)) return 1;
 var start = new ProcessStartInfo(game) {
     UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(game)!
 };
 foreach (var arg in args) start.ArgumentList.Add(arg);
 start.ArgumentList.Add("--launcher-pid");
 start.ArgumentList.Add(Environment.ProcessId.ToString());
-using var process = Process.Start(start);
-if (process == null) return 1;
-await process.WaitForExitAsync();
-return process.ExitCode;
+return StartupLaunch.Run(start, StartupTiming.Interactive(args));
 
 static class UpdateService
 {

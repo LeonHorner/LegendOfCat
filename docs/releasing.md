@@ -3,15 +3,27 @@
 Maintainer documentation. Do not trigger or publish a release without an explicit user request. See [Development](development.md) for merge preparation.
 
 ## Release
-Configure Actions secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD (GameCI activation).
-Run **Actions > Release** on main. No mode or version input is needed.
-Conventional Commits since the last release determine the version: fix/perf = patch, feat = minor, !/BREAKING CHANGE = major.
-Docs/chore/test alone produce no release. The first release is 0.1.0. Later releases follow Conventional Commits; a breaking change can promote 0.x to 1.0.0.
-After successful version planning, Unity EditMode tests and Windows/Linux player builds run in parallel. Platform packaging (including the self-contained launchers, startup smoke checks, installers and update feeds) may proceed after both player builds, but **publish** waits for all tests, both builds and both packages to succeed. Failed, skipped or cancelled required jobs cannot publish. The final release plan/version recheck still runs immediately before publication. GitHub Release dispatch remains manual and restricted to `main`; no PR event publishes a release.
-Linux startup checks use Xvfb: this Unity player still requires a valid window backend with
-`-batchmode -nographics`. Prepare merge also runs the Linux payload check. Both workflows retain
-startup logs as artifacts; a virtual-display smoke check does not verify a graphical installation.
-Git tags are the version source; no bot version commits. Builds remain unsigned until signing is configured.
+Configure GitHub Actions secrets `UNITY_EMAIL` and `UNITY_PASSWORD` for Unity Personal account activation in GameCI. No machine-bound `UNITY_LICENSE` file is required or passed to the workflows. GameCI uses account activation when only these credentials are provided. Ensure each CI job releases its temporary Unity activation normally; do not suppress activation or license return.
+Run **Actions > Release** manually on `main` only after explicit authorization. Each job checks out the dispatched commit. semantic-release calculates the version and release notes from Conventional Commits and tags reachable from the dispatched commit. A temporary local remote pins its main branch to that commit for planning and publication; the GitHub publisher uploads the staged assets. The `allow_minor` input defaults to true and `allow_major` defaults to false. Patch releases are always allowed; an unapproved minor or major fails before Unity tests and builds. Version input and automatic downgrades are not supported. Before publishing, the version and release commit are checked against the validated snapshot. Later merges to main do not change the release: builds, notes and the tag remain tied to the dispatched commit, and later commits remain eligible for a subsequent release. A narrow adapter atomically creates the version tag through GitHub and verifies its target before publication. An existing release or tag, changed version, failed verification or invalid approval stops the run. The adapter never overwrites an existing tag or release.
+
+Breaking headers such as `feat!:`, `fix!:`, and `fix(api)!:` or exact uppercase footers `BREAKING CHANGE:` and `BREAKING-CHANGE:` calculate a major release. Lowercase or mixed-case footer text does not. Inspect an unexpected major before authorizing it. Docs/chore/test alone produce no release. Tags are the version source; no bot version commits are made.
+
+Unity EditMode tests and Windows/Linux builds run after planning. Packaging retains the launcher, smoke checks, installers, feeds and Delta verification. Publication waits for all required jobs. Linux startup uses Xvfb; this is not a graphical installation test.
+
+### Bundled release notes
+
+Each package contains the installed version's own release notes, so Versions & Updates shows them on a first launch without internet access.
+
+1. **Plan.** `npm run release:plan` fixes the changelog date (`RELEASE_DATE`, UTC, exposed as the `date` output), runs the semantic-release dry run on the dispatched commit and writes the generated notes to `artifacts/release-notes/release-notes.json`. The workflow keeps them as the `bundled-release-notes` artifact. The format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on a non-stable version or empty notes.
+2. **Build.** Unity receives `-releaseNotes release-notes/release-notes.json`. `BuildGame.Build` rejects notes for another version, tag or URL before building and afterwards writes them to `<Player>_Data/StreamingAssets/release-notes.json`, read-only installed content. Pull-request validation builds pass no notes and therefore ship none.
+3. **Package.** Before Velopack packaging, `node tools/bundled-release-notes.mjs verify` checks that each player contains exactly the planned notes for the planned version.
+4. **Publish.** The publish job passes `RELEASE_DATE` and `PLANNED_NOTES`. The `tools/bundled-release-notes.mjs` semantic-release step runs after note generation and before the tag or GitHub Release exist. If the regenerated notes differ from the bundled notes in any way, publication stops untagged; inspect before recovery. The GitHub Release body, download links and metadata are unchanged.
+
+`tools/bundled-release-notes.test.mjs` and `tools/release-integration.test.mjs` cover the format, the package check and a real plan/publish cycle across a changed UTC day.
+
+### Interrupted release recovery
+
+semantic-release treats an existing reachable version tag as a release boundary, even if publication failed. Do not blindly rerun or move/delete a tag. Inspect the original run, tag target, GitHub Release, uploaded assets and feeds, and preserve the original artifacts. Determine a manual recovery with explicit authorization; do not publish incomplete assets or overwrite a release. A rerun uses the original workflow commit, not later fixes. Builds remain unsigned until signing is configured.
 
 ## Public download assets
 
@@ -98,7 +110,9 @@ The package entry opens the Unity start menu immediately without a launcher wind
 Play opens a test view; Settings contains the future Language option and Versions & Updates.
 The updater checks public stable GitHub Releases in the background. Each new available version
 prompts once with Update now / Later; Later persists across restarts and leaves a Settings badge.
-Versions & Updates shows stable release history and release notes. Older versions cannot be installed.
+Versions & Updates shows stable release history and release notes, with one View on GitHub button that opens https://github.com/LeonHorner/LegendOfCat/releases. Older versions cannot be installed.
+
+Release history is offline-first. At startup the game shows, without waiting for the network, the last successfully fetched GitHub history (`release-history.json`) merged with the installed version's bundled notes. Entries are deduplicated by version (`v1.2.3` equals `1.2.3`; GitHub's copy wins), sorted newest first and limited to 100. A successful **complete** paginated GitHub response replaces the snapshot atomically; the launcher sends nothing for timeouts, rate limits, malformed responses or failed pages, and an empty or invalid list never replaces the saved snapshot. The history is refreshed only by the launcher's existing update check: once at game start and when the player chooses Check for updates or Retry. Opening the page or a timer never triggers a request. The page does not label where entries came from; the newest successful fetch simply replaces the list. Editor, preview and development builds bundle no notes and show no invented entries. The update check and its warnings are independent of this history.
 Only the latest newer compatible stable version can be installed. Prereleases are excluded.
 Downloads show progress while Unity remains open. Once ready, Unity exits and the background
 helper waits for both game and package entry to exit, installs the update and restarts the game.
@@ -117,6 +131,8 @@ Current menu/update state is stored under `Application.persistentDataPath`:
   `$XDG_CONFIG_HOME/unity3d/LeonHorner/LegendOfCat/` when set)
 
 `menu-settings.json` stores versioned menu/update reminder settings.
+`release-history.json` caches the last successful stable release history for offline use
+(see [the cache format](data-migrations.md#release-history-cache)); it never touches settings or saves.
 `updates.log` and `update-pending.txt` support update diagnostics and recovery;
 versioned settings backups may also exist. Gameplay saves/editable levels are **not yet
 implemented**; when added, they must use this persistent-data directory and the
@@ -137,7 +153,7 @@ Actual installation and N -> N+1 updates on Windows/Linux still require verifica
 Follow [the first release test runbook](../RELEASE-TEST.md) and record both platforms' actual results.
 
 ## Setup status
-Unity activation secrets are configured. The setup PR tracks final Windows/Linux validation.
+Unity Personal account credentials (`UNITY_EMAIL`, `UNITY_PASSWORD`) are configured. The old `UNITY_LICENSE` secret is unused and may be removed after successful account-only CI validation. The setup PR tracks final Windows/Linux validation.
 Ready PRs automatically trigger Prepare merge checks; Draft PRs skip them. Release remains separately and manually triggered.
 Release tooling audit reports transitive braces/micromatch and npm/ip-address advisories even with current direct dependencies. Recheck before the first release.
 

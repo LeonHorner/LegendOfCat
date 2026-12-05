@@ -4,6 +4,8 @@ using UnityEngine;
 public sealed partial class StarterScreen
 {
     GUIStyle titleStyle, headingStyle, textStyle, smallStyle, buttonStyle, panelStyle;
+    GUIStyle runTimerStyle;
+    Texture2D runClockIcon, runClockHand;
     Texture2D backdrop, panelTexture, buttonTexture, hoverTexture, focusTexture;
     readonly List<string> focusable = new List<string>();
     readonly List<string> previousFocus = new List<string>();
@@ -14,6 +16,8 @@ public sealed partial class StarterScreen
     bool simulateCutout;
     float guiScale = 1;
     bool revealFocus;
+    bool gameplayMenuVisible;
+    Vector2 gameplayControlsScroll, gameplayMenuScroll;
     bool UpdatesSupported {
         get {
 #if LEGEND_OF_CAT_PREVIEW
@@ -64,14 +68,14 @@ public sealed partial class StarterScreen
         control = control ?? label;
         GUI.SetNextControlName(control);
         if (GUI.enabled) focusable.Add(control);
-        bool keyboard = GUI.enabled && !Event.current.alt && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
-            (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+        bool keyboard = GUI.enabled && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
+            MenuFocus.Activates(Event.current.keyCode, Event.current.alt);
         if (keyboard) Event.current.Use();
-        bool clicked = GUILayout.Button(label, buttonStyle, GUILayout.MinHeight(Mathf.Max(48, 48 / guiScale)));
+        bool clicked = GUILayout.Button(label, buttonStyle, GUILayout.MinHeight(gameplayMenuVisible ? 48 : Mathf.Max(48, 48 / guiScale)));
         if (revealFocus && Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == control) {
             var rect = GUILayoutUtility.GetLastRect();
-            if (popup) popupScroll.y = Mathf.Max(0, rect.y - 80);
-            else if (!fixedNavigation) scroll.y = Mathf.Max(0, rect.y - 80);
+            if (popup) popupScroll.y = MenuFocus.Reveal(popupScroll.y, rect.y, false);
+            else scroll.y = MenuFocus.Reveal(scroll.y, rect.y, fixedNavigation);
             revealFocus = false;
         }
         return clicked || keyboard;
@@ -79,12 +83,10 @@ public sealed partial class StarterScreen
     void NavigateFocus()
     {
         var e = Event.current;
-        if (e.type != EventType.KeyDown || previousFocus.Count == 0) return;
-        if (e.keyCode != KeyCode.Tab && e.keyCode != KeyCode.DownArrow && e.keyCode != KeyCode.UpArrow) return;
-        int index = previousFocus.IndexOf(GUI.GetNameOfFocusedControl());
-        int direction = e.shift || e.keyCode == KeyCode.UpArrow ? -1 : 1;
-        index = (index + direction + previousFocus.Count) % previousFocus.Count;
-        GUI.FocusControl(previousFocus[index]);
+        if (e.type != EventType.KeyDown) return;
+        var next = MenuFocus.Next(previousFocus, GUI.GetNameOfFocusedControl(), e.keyCode, e.shift);
+        if (next == null) return;
+        GUI.FocusControl(next);
         revealFocus = true;
         e.Use();
     }
@@ -92,7 +94,12 @@ public sealed partial class StarterScreen
 
     void OnGUI()
     {
-        if (course != null) return;
+        if (course != null || stompArena != null || rangedArena != null) {
+            DrawRunTimer(ActiveRun.ElapsedSeconds);
+            DrawGameplayMenu();
+            return;
+        }
+        gameplayMenuVisible = false;
         PrepareStyles();
         var oldColor = GUI.color;
         var oldMatrix = GUI.matrix;
@@ -130,12 +137,15 @@ public sealed partial class StarterScreen
             Label("The adventure is taking shape.", headingStyle);
             Label("Explore the current build and make yourself at home. Mika's campaign is still in development.");
             GUILayout.Space(18);
-            if (Button("Movement lab (prototype)")) page = "play";
+            if (Button("Golden River preview")) OpenLevelOne();
+            if (Button("Movement lab")) page = "play";
+            if (Button("Simple combat lab")) OpenStompArena();
+            if (Button("Ranged combat lab")) OpenRangedArena();
             if (Button(string.IsNullOrEmpty(available) ? "Settings" : "Settings - Update available")) page = "settings";
             if (Button("Quit")) Application.Quit();
         } else if (page == "play") {
             Label("Movement lab prototype", headingStyle);
-            Label("Try running and jumping through a temporary test course. Mika's campaign is still in development; this is a movement prototype with placeholder art.");
+            Label("Run and jump through a longer painted river course with four checkpoints. Mika's campaign is still in development; this is a movement prototype.");
             GUILayout.Space(16);
             if (Button("Enter movement lab")) OpenCourse();
             if (Button("Back to menu")) page = "menu";
@@ -154,6 +164,8 @@ public sealed partial class StarterScreen
                 GUI.enabled = !popup;
                 Label("Resize the window by dragging its borders. F11 or Alt+Enter toggles fullscreen.", smallStyle);
             }
+            if (Button(ShowLevelProgress ? "Level progress bar: On" : "Level progress bar: Off"))
+                SetShowLevelProgress(!ShowLevelProgress);
             if (Button(string.IsNullOrEmpty(available) ? "Versions & updates" : "Versions & updates - Available")) page = "updates";
             if (Button("Back to menu")) page = "menu";
         } else {
@@ -174,6 +186,7 @@ public sealed partial class StarterScreen
             GUI.enabled = !popup;
             GUILayout.Space(16);
             Label("Release history", headingStyle);
+            if (Button("View on GitHub", "releases-page")) Application.OpenURL(UpdatePolicy.ReleasesPageUrl);
             if (releases.Length == 0) Label("No release history loaded.", smallStyle);
             for (int index = 0; index < Mathf.Min(releases.Length, ReleaseHistory.MaxReleases); index++) {
                 var release = releases[index];
@@ -187,7 +200,6 @@ public sealed partial class StarterScreen
                     if (block.Heading && ReleaseHistory.IsVersionHeading(block.Text, release.version)) continue;
                     Label(block.Text, block.Heading ? headingStyle : textStyle);
                 }
-                if (Button("View full notes on GitHub", "release-" + index) && IsReleaseUrl(release.url)) Application.OpenURL(release.url);
                 GUILayout.EndVertical();
             }
             if (releases.Length > ReleaseHistory.MaxReleases) Label("More releases are available on GitHub.", smallStyle);
@@ -224,6 +236,179 @@ public sealed partial class StarterScreen
         if (Event.current.type == EventType.Repaint) { previousFocus.Clear(); previousFocus.AddRange(focusable); }
         GUI.color = oldColor;
         GUI.matrix = oldMatrix;
+        SignalLauncherAfterMenuRepaint();
+    }
+
+    void DrawRunTimer(float elapsedSeconds)
+    {
+        if (Event.current.type != EventType.Repaint) return;
+        if (runTimerStyle == null) {
+            runClockIcon = Resources.Load<Texture2D>("Menu/run-stopwatch");
+            runClockHand = CreateRunClockHand();
+            runTimerStyle = new GUIStyle(GUI.skin.label) {
+                alignment = TextAnchor.MiddleRight, fontSize = 25, fontStyle = FontStyle.Bold,
+                padding = new RectOffset()
+            };
+        }
+
+        var region = MenuLayout.ContentRegion(Screen.width, Screen.height, Screen.safeArea);
+        var viewport = MenuLayout.Letterbox16By9(Screen.width, Screen.height);
+        float right = Mathf.Min(region.xMax, viewport.xMax * Screen.width);
+        float top = Mathf.Max(region.y, (1 - viewport.yMax) * Screen.height);
+        int seconds = Mathf.FloorToInt(elapsedSeconds);
+        var label = new GUIContent($"{seconds / 60:00}:{seconds % 60:00}");
+        float width = Mathf.Ceil(runTimerStyle.CalcSize(label).x);
+        var digits = new Rect(right - width - 12, Mathf.Ceil(top) + 10, width, 36);
+        const float clockSize = 36;
+        if (runClockIcon != null) {
+            var clock = new Rect(digits.x - clockSize - 4, digits.center.y - clockSize / 2, clockSize, clockSize);
+            GUI.DrawTexture(clock, runClockIcon);
+
+            // The painted dial sits below the winding crown within the texture.
+            var pin = new Vector2(
+                Mathf.Floor(clock.x + clock.width * 0.510f) + 0.5f,
+                Mathf.Floor(clock.y + clock.height * 0.567f) + 0.5f);
+            var previousColor = GUI.color;
+            GUI.color = new Color(0.39f, 0.22f, 0.10f);
+            for (int mark = 1; mark < 12; mark++) {
+                if (mark % 3 == 0) continue;
+                float angle = mark * Mathf.PI / 6f;
+                var dot = pin + new Vector2(Mathf.Sin(angle), -Mathf.Cos(angle)) * 9f;
+                GUI.DrawTexture(new Rect(Mathf.Floor(dot.x), Mathf.Floor(dot.y), 1f, 1f), Texture2D.whiteTexture);
+            }
+            GUI.color = previousColor;
+
+            var matrix = GUI.matrix;
+            // The decorative hand makes one full turn every twelve elapsed seconds.
+            GUIUtility.RotateAroundPivot((seconds % 12) * 30f, pin);
+            GUI.DrawTexture(new Rect(pin.x - 2.5f, pin.y - 9, 5, 9), runClockHand);
+            GUI.matrix = matrix;
+        }
+        runTimerStyle.normal.textColor = new Color(0.13f, 0.09f, 0.17f);
+        for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+                if (x != 0 || y != 0)
+                    GUI.Label(new Rect(digits.x + x, digits.y + y, width, digits.height), label, runTimerStyle);
+        runTimerStyle.normal.textColor = Ink;
+        GUI.Label(digits, label, runTimerStyle);
+    }
+
+    static Texture2D CreateRunClockHand()
+    {
+        const int pixelsPerPoint = 8;
+        const int width = 5 * pixelsPerPoint + 1;
+        const int height = 9 * pixelsPerPoint;
+        var hand = new Texture2D(width, height, TextureFormat.RGBA32, false) {
+            hideFlags = HideFlags.HideAndDontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        var pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++) {
+            float distanceFromPin = (y + 0.5f) / pixelsPerPoint;
+            // Use a narrow stem at the hub, then flare into the blade.
+            float shoulder = Mathf.Lerp(0.4f, 1.1f, Mathf.InverseLerp(2f, 4f, distanceFromPin));
+            float halfWidth = Mathf.Min(shoulder, (8.2f - distanceFromPin) * 0.3f);
+            for (int x = 0; x < width; x++) {
+                float distanceFromCenter = Mathf.Abs(x - width / 2) * (5f / width);
+                float coverage = Mathf.Clamp01(0.5f + halfWidth - distanceFromCenter);
+                pixels[y * width + x] = new Color32(75, 42, 23, (byte)Mathf.RoundToInt(255 * coverage));
+            }
+        }
+        hand.SetPixels32(pixels);
+        hand.Apply(false, true);
+        return hand;
+    }
+
+    void DrawGameplayMenu()
+    {
+        bool finished = rangedArena != null ? rangedArena.Combat.Finished : stompArena != null && stompArena.Combat.Finished;
+        bool paused = ActiveRun?.Paused ?? false;
+        if (!paused && !finished) {
+            if (gameplayMenuVisible) {
+                previousFocus.Clear();
+                GUI.FocusControl(null);
+                revealFocus = false;
+                gameplayMenuVisible = false;
+            }
+            return;
+        }
+
+        PrepareStyles();
+        var region = MenuLayout.ContentRegion(Screen.width, Screen.height, Screen.safeArea);
+        var oldMatrix = GUI.matrix;
+        var oldColor = GUI.color;
+        int oldDepth = GUI.depth;
+        GUI.depth = -10;
+        guiScale = 1;
+        GUI.matrix = Matrix4x4.TRS(new Vector3(region.x, region.y), Quaternion.identity, Vector3.one);
+        GUI.color = Color.white;
+        float panelWidth = Mathf.Max(1, Mathf.Min(900, region.width - 24));
+        float panelHeight = Mathf.Max(1, Mathf.Min(620, region.height - 24));
+        bool wide = panelWidth >= 600;
+        if (!gameplayMenuVisible) {
+            previousFocus.Clear(); GUI.FocusControl(null); revealFocus = false;
+            gameplayMenuVisible = true;
+            gameplayMenuScroll = gameplayControlsScroll = Vector2.zero;
+        }
+        NavigateFocus(); focusable.Clear();
+        GUILayout.BeginArea(new Rect((region.width - panelWidth) / 2, (region.height - panelHeight) / 2, panelWidth, panelHeight), panelStyle);
+        Label(finished ? (rangedArena != null || stompArena.Combat.BossHealth == 0 ? "Target defeated" : "Try again") : "Paused", headingStyle);
+        GUILayout.Space(8);
+        if (wide) { GUILayout.BeginHorizontal(); GUILayout.BeginVertical(GUILayout.Width(220)); }
+        else gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
+        bool resume = !finished && Button("Resume", fixedNavigation: true);
+        bool retry = Button("Retry", fixedNavigation: true);
+        bool restart = Button("Restart", fixedNavigation: true);
+        bool menu = Button("Main menu", fixedNavigation: true);
+        if (wide) {
+            GUILayout.EndVertical(); GUILayout.Space(20); GUILayout.BeginVertical();
+            Label("Controls", textStyle);
+            gameplayControlsScroll = GUILayout.BeginScrollView(gameplayControlsScroll);
+        } else { GUILayout.Space(16); Label("Controls", textStyle); }
+        DrawGameplayControls();
+        if (wide) { GUILayout.EndScrollView(); GUILayout.EndVertical(); GUILayout.EndHorizontal(); }
+        else GUILayout.EndScrollView();
+        GUILayout.EndArea();
+        if (Event.current.type == EventType.Repaint) {
+            previousFocus.Clear();
+            previousFocus.AddRange(focusable);
+        }
+        GUI.matrix = oldMatrix;
+        GUI.color = oldColor;
+        GUI.depth = oldDepth;
+
+        if (course != null) {
+            if (resume) course.TogglePause();
+            else if (retry) course.RetryCheckpoint();
+            else if (restart) course.RestartRun();
+            else if (menu) CloseCourse();
+        } else if (rangedArena != null) {
+            if (resume) rangedArena.TogglePause();
+            else if (retry) rangedArena.Retry();
+            else if (restart) rangedArena.Restart();
+            else if (menu) CloseRangedArena();
+        } else {
+            if (resume) stompArena.TogglePause();
+            else if (retry) stompArena.Retry();
+            else if (restart) stompArena.Restart();
+            else if (menu) CloseStompArena();
+        }
+    }
+
+    void DrawGameplayControls()
+    {
+        Label("Keyboard / mouse", textStyle);
+        if (rangedArena != null)
+            Label("J / Left mouse: paw pulse\nK / Right mouse: hold to charge the light orb, release to throw\nR: reload the last-used attack\nUsing the other attack interrupts reload.", smallStyle);
+        Label("Move: A/D or Left/Right arrows\nJump: Space, W or Up arrow\nPause / resume: P\nMain menu: Esc\nRestart run: Backspace", smallStyle);
+        Label(rangedArena != null ? "Retry: choose Retry in this menu" : "Retry checkpoint: R", smallStyle);
+        GUILayout.Space(12);
+        Label("Controller", textStyle);
+        if (rangedArena != null)
+            Label("West button: paw pulse\nRT: hold / release light orb\nNorth button: reload last-used attack", smallStyle);
+        Label("Move: left stick or D-pad\nJump: South button\nPause / resume: RB\nMain menu: Start\nRestart run: LB", smallStyle);
+        if (rangedArena == null) Label("Retry checkpoint: Select", smallStyle);
     }
 
 #if LEGEND_OF_CAT_PREVIEW
@@ -256,7 +441,9 @@ public sealed partial class StarterScreen
     void OnDestroy()
     {
         if (course != null) { course.gameObject.SetActive(false); Destroy(course.gameObject); }
-        foreach (var texture in new[] { panelTexture, buttonTexture, hoverTexture, focusTexture })
+        if (stompArena != null) { stompArena.gameObject.SetActive(false); Destroy(stompArena.gameObject); }
+        if (rangedArena != null) { rangedArena.gameObject.SetActive(false); Destroy(rangedArena.gameObject); }
+        foreach (var texture in new[] { panelTexture, buttonTexture, hoverTexture, focusTexture, runClockHand })
             if (texture != null) Destroy(texture);
     }
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
@@ -6,6 +7,8 @@ import yaml from 'js-yaml';
 
 const prWorkflow = yaml.load(readFileSync(new URL('../.github/workflows/pull-request.yml', import.meta.url), 'utf8'));
 const releaseWorkflow = yaml.load(readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8'));
+const linuxUpdateWorkflow = yaml.load(readFileSync(new URL('../.github/workflows/linux-appimage-update.yml', import.meta.url), 'utf8'));
+const allWorkflows = [prWorkflow, releaseWorkflow, linuxUpdateWorkflow];
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 // Execute the actual github-script step from the parsed workflow, not a copied
@@ -182,7 +185,7 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.equal(prWorkflow.jobs.build.needs, 'preflight');
   assert.deepEqual(prWorkflow.jobs.package.needs, ['preflight', 'build']);
   assert.equal(prWorkflow.jobs['delta-integration'].needs, 'preflight');
-  assert.equal(prWorkflow.jobs.preflight.steps[0].uses, 'actions/github-script@v7');
+  assert.equal(prWorkflow.jobs.preflight.steps[0].uses, 'actions/github-script@v9');
   assert.deepEqual(prWorkflow.jobs.preflight.steps[0].env, {
     PR_NUMBER: '${{ inputs.pr_number }}'
   });
@@ -233,4 +236,152 @@ test('release checks and builds both platforms before publishing artifacts', () 
     'Baseline verification, packing and Delta reconstruction must precede artifact upload');
   assert.ok(releaseWorkflow.jobs.publish.steps.some(step =>
     step.name === 'Publish verified commit'));
+});
+
+test('all referenced GitHub and GameCI actions use reviewed Node.js 24-capable releases', () => {
+  const versions = new Map([
+    ['actions/checkout', 'v7'],
+    ['actions/cache', 'v6'],
+    ['actions/setup-node', 'v7'],
+    ['actions/setup-dotnet', 'v6'],
+    ['actions/upload-artifact', 'v7'],
+    ['actions/download-artifact', 'v8'],
+    ['actions/github-script', 'v9'],
+    ['game-ci/unity-builder', 'v6'],
+    ['game-ci/unity-test-runner', 'v4.4.0']
+  ]);
+  for (const workflow of allWorkflows) {
+    for (const [jobName, job] of Object.entries(workflow.jobs)) {
+      for (const step of job.steps) {
+        if (!step.uses) continue;
+        const action = step.uses.split('@')[0];
+        assert.ok(versions.has(action), `Unreviewed action ${step.uses} in ${jobName}`);
+        assert.equal(step.uses, `${action}@${versions.get(action)}`, `${jobName}: ${action}`);
+      }
+    }
+  }
+});
+
+test('GameCI actions activate Unity Personal using account secrets, never a machine-bound file', () => {
+  let count = 0;
+  for (const workflow of allWorkflows) {
+    for (const job of Object.values(workflow.jobs)) {
+      for (const step of job.steps) {
+        if (!step.uses?.startsWith('game-ci/')) continue;
+        count++;
+        assert.deepEqual(Object.keys(step.env).filter(key => key.startsWith('UNITY_')).sort(),
+          ['UNITY_EMAIL', 'UNITY_PASSWORD']);
+        assert.equal(step.env.UNITY_EMAIL, '${{ secrets.UNITY_EMAIL }}');
+        assert.equal(step.env.UNITY_PASSWORD, '${{ secrets.UNITY_PASSWORD }}');
+      }
+    }
+  }
+  assert.equal(count, 5, 'Expected test, PR builds, release builds and Linux AppImage update');
+});
+
+test('Unity credential preflights succeed without a license file and reject missing credentials', {
+  skip: process.platform === 'win32'
+}, () => {
+  const checks = [
+    prWorkflow.jobs.preflight.steps.find(step => step.name === 'Check Unity account credentials'),
+    releaseWorkflow.jobs.plan.steps.find(step => step.name === 'Check Unity account credentials')
+  ];
+  for (const step of checks) {
+    assert.ok(step, 'Unity credential guard must exist');
+    assert.deepEqual(Object.keys(step.env).sort(), ['UNITY_EMAIL', 'UNITY_PASSWORD']);
+    const environment = { ...process.env, UNITY_EMAIL: 'ci@example.invalid', UNITY_PASSWORD: 'test-password', UNITY_LICENSE: '' };
+    const run = env => spawnSync('bash', ['-e', '-c', step.run], { env, encoding: 'utf8' });
+    assert.equal(run(environment).status, 0, 'Account-only activation must be accepted');
+    for (const key of ['UNITY_EMAIL', 'UNITY_PASSWORD']) {
+      const result = run({ ...environment, [key]: '' });
+      assert.notEqual(result.status, 0, `Missing ${key} must be rejected`);
+    }
+  }
+});
+
+test('Linux AppImage validation remains manual and release dispatch is unchanged', () => {
+  assert.deepEqual(Object.keys(linuxUpdateWorkflow.on), ['workflow_dispatch']);
+  assert.deepEqual(Object.keys(releaseWorkflow.on), ['workflow_dispatch']);
+  assert.equal(prWorkflow.jobs.gate.needs.includes('package'), true);
+});
+
+test('release dispatch has independent minor and major approvals', () => {
+  const inputs = releaseWorkflow.on.workflow_dispatch.inputs;
+  assert.deepEqual(Object.keys(inputs), ['allow_minor', 'allow_major']);
+  assert.equal(inputs.allow_minor.type, 'boolean');
+  assert.equal(inputs.allow_minor.default, true);
+  assert.equal(inputs.allow_minor.required, false);
+  assert.equal(inputs.allow_major.type, 'boolean');
+  assert.equal(inputs.allow_major.default, false);
+  assert.equal(inputs.allow_major.required, false);
+  // Check gates at plan and final publish, without exposing a version field.
+  for (const step of [
+    releaseWorkflow.jobs.plan.steps.find(s => s.id === 'plan'),
+    releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit')
+  ]) {
+    assert.ok(step, 'Release authorization step missing');
+    assert.equal(step.env.ALLOW_MINOR, '${{ inputs.allow_minor }}');
+    assert.equal(step.env.ALLOW_MAJOR, '${{ inputs.allow_major }}');
+    assert.equal(step.env.EXPECTED_VERSION, undefined);
+  }
+  assert.ok(prWorkflow.jobs.preflight.steps.some(s =>
+    s.run?.includes('tools/release-analyzer.test.mjs')));
+  assert.ok(releaseWorkflow.jobs.publish.steps.some(s =>
+    s.run?.includes('tools/release-analyzer.test.mjs')));
+});
+
+test('release checkouts are pinned to workflow github.sha across all jobs', () => {
+  for (const [jobName, job] of Object.entries(releaseWorkflow.jobs)) {
+    const checkouts = job.steps.filter(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkouts.length, 1, 'Expected one checkout in ' + jobName);
+    assert.equal(checkouts[0].with?.ref, '${{ github.sha }}', 'Unpinned checkout in ' + jobName);
+  }
+  assert.equal(releaseWorkflow.jobs.plan.if, "github.ref == 'refs/heads/main'");
+  const plan = releaseWorkflow.jobs.plan.steps.find(s => s.id === 'plan');
+  const publish = releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit');
+  assert.equal(plan.run, 'npm run release:plan');
+  assert.ok(publish.run.includes('npm run release'));
+  assert.equal(publish.env.EXPECTED, '${{ needs.plan.outputs.version }}');
+  for (const step of [plan, publish]) {
+    assert.equal(step.env.ALLOW_MINOR, '${{ inputs.allow_minor }}');
+    assert.equal(step.env.ALLOW_MAJOR, '${{ inputs.allow_major }}');
+  }
+});
+
+test('the planned version is passed to Unity, launcher, Velopack and asset staging', () => {
+  const build = releaseWorkflow.jobs.build.steps.find(step => step.uses?.startsWith('game-ci/unity-builder@'));
+  assert.equal(build.with.version, '${{ needs.plan.outputs.version }}');
+  assert.match(build.with.customParameters, /-releaseVersion \$\{\{ needs\.plan\.outputs\.version \}\}/);
+  const steps = releaseWorkflow.jobs.package.steps;
+  assert.match(steps.find(s => s.name === 'Publish launcher').run, /-p:Version=\$\{\{ needs\.plan\.outputs\.version \}\}/);
+  assert.match(steps.find(s => s.name === 'Package installer and update feed').run, /--packVersion \$\{\{ needs\.plan\.outputs\.version \}\}/);
+  assert.match(releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Stage clean player downloads and update packages').run, /\$\{\{ needs\.plan\.outputs\.version \}\}/);
+});
+
+test('planned release notes are bundled into both players, verified in packages and checked at publication', () => {
+  const plan = releaseWorkflow.jobs.plan;
+  assert.equal(plan.outputs.date, '${{ steps.plan.outputs.date }}');
+  const upload = plan.steps.find(s => s.name === 'Keep planned release notes for bundling');
+  assert.equal(upload.with.name, 'bundled-release-notes');
+  assert.equal(upload.with.path, 'artifacts/release-notes');
+  assert.equal(upload.with['if-no-files-found'], 'error');
+  // The publish job merges release-* artifacts into the package folder; the notes must not match it.
+  assert.doesNotMatch(upload.with.name, /^release-/);
+
+  const buildSteps = releaseWorkflow.jobs.build.steps;
+  const fetchIndex = buildSteps.findIndex(s => s.uses?.startsWith('actions/download-artifact@') && s.with?.name === 'bundled-release-notes');
+  const unityIndex = buildSteps.findIndex(s => s.uses?.startsWith('game-ci/unity-builder@'));
+  assert.ok(fetchIndex >= 0 && fetchIndex < unityIndex);
+  assert.match(buildSteps[unityIndex].with.customParameters, new RegExp('-releaseNotes ' + buildSteps[fetchIndex].with.path + '/release-notes\.json'));
+
+  const packageSteps = releaseWorkflow.jobs.package.steps;
+  const verifyIndex = packageSteps.findIndex(s => s.name === 'Verify bundled installed-version release notes');
+  assert.ok(verifyIndex >= 0 && verifyIndex < packageSteps.findIndex(s => s.name === 'Package installer and update feed'));
+  assert.match(packageSteps[verifyIndex].run, /bundled-release-notes\.mjs verify publish\/Game\/\$\{\{ matrix\.data \}\}\/StreamingAssets\/release-notes\.json \$\{\{ needs\.plan\.outputs\.version \}\} artifacts\/release-notes\/release-notes\.json/);
+  for (const entry of releaseWorkflow.jobs.package.strategy.matrix.include) assert.equal(entry.data, 'LegendOfCat_Data');
+
+  const publish = releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit');
+  assert.equal(publish.env.RELEASE_DATE, '${{ needs.plan.outputs.date }}');
+  assert.equal(publish.env.PLANNED_NOTES, 'artifacts/release-notes/release-notes.json');
+  assert.ok(releaseWorkflow.jobs.publish.steps.some(s => s.with?.name === 'bundled-release-notes' && s.with?.path === 'artifacts/release-notes'));
 });

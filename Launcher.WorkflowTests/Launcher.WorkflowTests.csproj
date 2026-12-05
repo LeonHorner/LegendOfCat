@@ -7,6 +7,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Launcher/StartupTiming.cs" Link="StartupTiming.cs" />
+    <Compile Include="../Launcher/StartupSession.cs" Link="StartupSession.cs" />
     <Compile Include="../Launcher/UpdateWorkflow.cs" Link="UpdateWorkflow.cs" />
+    <Compile Include="../Launcher/LinuxDesktopComment.cs" Link="LinuxDesktopComment.cs" />
   </ItemGroup>
 </Project>

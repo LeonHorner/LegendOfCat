@@ -15,6 +15,49 @@ public class DesktopBehaviorTests : InputTestFixture
     static object State() => Activator.CreateInstance(Runtime("DisplayState"), 1280, 720, false);
 
     [Test]
+    public void KeyboardTakeoffFeedbackIsImmediateAndReleaseReachesTheNextPhysicsStep()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var host = new GameObject("Keyboard takeoff fixture");
+        var controller = host.AddComponent(Runtime("CatController"));
+        var input = host.AddComponent(Runtime("CatInput"));
+        var body = host.GetComponent<Rigidbody2D>();
+        InputActionMap actions = null;
+        PhysicsMaterial2D material = null;
+        void Lifecycle(Component target, string name, params object[] args) => target.GetType()
+            .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
+        try {
+            Lifecycle(controller, "Awake");
+            material = host.GetComponent<BoxCollider2D>().sharedMaterial;
+            // The real course/physics fixture separately establishes grounded contact.
+            controller.GetType().GetProperty("Grounded").SetValue(controller, true);
+            input.GetType().GetField("controller").SetValue(input, controller);
+            Lifecycle(input, "Awake"); Lifecycle(input, "OnApplicationFocus", true);
+            actions = (InputActionMap)Property(input, "Actions");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D, Key.Space));
+            InputSystem.Update();
+            Assert.That(Property(controller, "Grounded"), Is.False);
+            Assert.That(Property(controller, "Pose"), Is.EqualTo("Jump"));
+            Assert.That(body.linearVelocity.y, Is.EqualTo(12), "Takeoff state must be visible before FixedUpdate.");
+            Assert.That(body.position, Is.EqualTo(Vector2.zero), "Input must not advance physics or teleport the body.");
+            Lifecycle(controller, "FixedUpdate");
+            Assert.That(body.linearVelocity.x, Is.GreaterThan(1));
+            Assert.That(body.linearVelocity.y, Is.EqualTo(11.4f).Within(0.001f));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update(); Lifecycle(controller, "FixedUpdate");
+            Assert.That(body.linearVelocity.x, Is.Zero);
+            Assert.That(body.linearVelocity.y, Is.LessThan(5));
+        } finally {
+            actions?.Dispose();
+            host.GetComponent<BoxCollider2D>().sharedMaterial = null;
+            controller.GetType().GetField("material", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(controller, null);
+            UnityEngine.Object.DestroyImmediate(host);
+            if (material) UnityEngine.Object.DestroyImmediate(material);
+            InputSystem.RemoveDevice(keyboard);
+        }
+    }
+
+    [Test]
     public void ResizeDebouncesAndFlushesTheLastWindowSize()
     {
         var state = State();
@@ -94,6 +137,32 @@ public class DesktopBehaviorTests : InputTestFixture
     {
         var blocks = Parse(markdown);
         Assert.That(blocks.Length == 0 ? "" : Text(blocks.GetValue(0)), Is.EqualTo(expected));
+    }
+
+    [TestCase(
+        "* integrate selected Golden River scenery into movement prototype ([#54](https://github.com/LeonHorner/LegendOfCat/issues/54)) ([7706517](https://github.com/LeonHorner/LegendOfCat/commit/7706517fd1b79802a4e29d825f0fb758b7c06163)), closes [#51](https://github.com/LeonHorner/LegendOfCat/issues/51) [#53](https://github.com/LeonHorner/LegendOfCat/issues/53) [#50](https://github.com/LeonHorner/LegendOfCat/issues/50) [#16](https://github.com/LeonHorner/LegendOfCat/issues/16) [#16](https://github.com/LeonHorner/LegendOfCat/issues/16)",
+        "• integrate selected Golden River scenery into movement prototype")]
+    [TestCase(
+        "* complete Mika's grounded character animation ([#45](https://github.com/LeonHorner/LegendOfCat/issues/45)) ([d01d470](https://github.com/LeonHorner/LegendOfCat/commit/d01d470ff75714101e2a94808d715f71e414692b)), closes [#10](https://github.com/LeonHorner/LegendOfCat/issues/10) [#10](https://github.com/LeonHorner/LegendOfCat/issues/10) [#41](https://github.com/LeonHorner/LegendOfCat/issues/41)",
+        "• complete Mika's grounded character animation")]
+    [TestCase("* **linux:** preserve AppImage update handoff ([#42](https://github.com/LeonHorner/LegendOfCat/issues/42)) ([e1f088c](https://github.com/LeonHorner/LegendOfCat/commit/e1f088c5bb0ffd14da451d87b67e315eec2001e2)), closes [#40](https://github.com/LeonHorner/LegendOfCat/issues/40)",
+        "• linux: preserve AppImage update handoff")]
+    [TestCase("- Fix checkpoint retry, closes #31 #31, #42", "• Fix checkpoint retry")]
+    [TestCase("- Fix checkpoint retry, ReSoLvEs [#31](https://github.com/issues/31)", "• Fix checkpoint retry")]
+    [TestCase("- Fix checkpoint retry, fixes #42", "• Fix checkpoint retry")]
+    [TestCase("- Fix checkpoint retry, closes the settings window", "• Fix checkpoint retry, closes the settings window")]
+    [TestCase("- The door closes #51 when the player leaves the room", "• The door closes #51 when the player leaves the room")]
+    [TestCase("- The player closes a door", "• The player closes a door")]
+    [TestCase("- Fix start, closes [#10](https://github.com/issues/10) in the next version", "• Fix start, closes in the next version")]
+    [TestCase("- Internal **rendering** work ([abcdef123](https://github.com/example/commit/abcdef123))", "• Internal rendering work")]
+    [TestCase("### ⚠ BREAKING CHANGES", "⚠ BREAKING CHANGES")]
+    [TestCase("- **save:** old files require manual migration", "• save: old files require manual migration")]
+    [TestCase("> BREAKING CHANGE: Older saves cannot load this version.", "BREAKING CHANGE: Older saves cannot load this version.")]
+    public void IngameHistoryHidesOnlyTrailingGitHubMetadata(string markdown, string expected)
+    {
+        var blocks = Parse(markdown);
+        Assert.That(blocks.Length, Is.EqualTo(1), markdown);
+        Assert.That(Text(blocks.GetValue(0)), Is.EqualTo(expected));
     }
 
     [Test]
