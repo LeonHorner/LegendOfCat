@@ -18,15 +18,15 @@ public class MikaAnimationTests
         animation = Activator.CreateInstance(type);
     }
 
-    [TestCase("Idle", 0, 0f, "IdleRelaxed")]
+    [TestCase("Idle", 0, 0f, "SpriteIdle")]
     [TestCase("Run", 4, 1f, "Walk")]
-    [TestCase("Run", 4, 7f, "Run")]
-    [TestCase("Turn", 8, 7f, "Stop")]
-    [TestCase("Jump", 10, 7f, "Takeoff")]
-    [TestCase("Jump", 17, 7f, "Airborne")]
-    [TestCase("Fall", 16, 7f, "Airborne")]
-    [TestCase("Fall", 19, 7f, "Fall")]
-    [TestCase("Landing", 12, 7f, "Land")]
+    [TestCase("Run", 4, 7f, "SpriteRun")]
+    [TestCase("Turn", 8, 7f, "SpriteTurn")]
+    [TestCase("Jump", 10, 7f, "SpriteFlight")]
+    [TestCase("Jump", 17, 7f, "SpriteFlight")]
+    [TestCase("Fall", 16, 7f, "SpriteFlight")]
+    [TestCase("Fall", 19, 7f, "SpriteFlight")]
+    [TestCase("Landing", 12, 7f, "SpriteLanding")]
     public void ModelMapsSpriteStatesToImportedClips(string pose, int frame, float speed, string expected)
     {
         var model = type.Assembly.GetType("MikaModelPreview");

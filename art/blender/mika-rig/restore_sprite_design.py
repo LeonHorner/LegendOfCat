@@ -1,6 +1,6 @@
 """Bake the original Mika sprite's sampled palette and restyle the rigged mesh."""
 from pathlib import Path
-from math import sin
+from math import sin, sqrt
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -22,6 +22,18 @@ def swatch(x, y):
     return np.where(srgb <= .04045, srgb / 12.92, ((srgb + .055) / 1.055)**2.4)
 stripe, gold, cream, paw, ear = [swatch(*xy) for xy in
     [(170,140), (177,145), (273,149), (243,245), (269,79)]]
+
+muzzle_cream = swatch(307, 108)
+eyeliner = swatch(298, 91)
+eye_rim = swatch(287, 99)
+iris = swatch(290, 95)
+pupil = swatch(295, 94)
+glint = swatch(291, 93)
+nose_color = swatch(314, 103)
+ear_pink = swatch(267, 68)
+face_gold = swatch(285, 89)
+cheek_stripe = swatch(283, 108)
+toe_shadow = swatch(305, 113)
 
 def smooth(low, high, value):
     t = min(1, max(0, (value-low)/(high-low)))
@@ -49,29 +61,35 @@ for vertex in skin.data.vertices:
     leg_band = (fore_band*front + hind_band*hind)/max(.001, leg)
     pattern = band*(1-leg) + leg_band*leg
     orange = stripe + (gold-stripe)*smooth(-.42,.62,pattern)
-    bib = smooth(.065,.145,x)*smooth(.32,.17,z)*(1-smooth(.05,.09,abs(y)))
-    belly = smooth(.245,.16,z)*(1-leg)*(1-tail)
+    # Continue the cream bib around the front of the chest into the
+    # throat. Its edge follows the shoulder rather than a side projection.
+    bib = smooth(.069,.136,x) * smooth(.359,.286,z)
+    bib *= 1 - smooth(.044,.085,abs(y)) * (1 - smooth(.109,.176,x))
+    belly = smooth(.239,.174,z)*(1-leg)*(1-tail)
+    belly *= 1 - .35*smooth(.050,.092,abs(y))*smooth(.164,.227,z)
     muzzle = smooth(.16,.68,head)*smooth(.362,.321,z)*smooth(.167,.222,x)
-    # Long cream gradients end in rounded paws with fine toe divisions.
-    socks = front*smooth(.123,.032,z) + hind*smooth(.139,.039,z)
-    toe_color = paw
-    for name,w in legs:
+    # Define the ankles and toes in each paw's own rest-space coordinates.
+    socks = front*smooth(.129,.043,z) + hind*smooth(.128,.046,z)
+    toe_color = paw.copy()
+    for name, weight in legs:
         if not name.endswith("Paw"):
             continue
         joint = rig.data.bones[name].head_local
-        forward = smooth(.018,.036,x-joint.x)
-        lateral = abs(y-joint.y)
-        seam = (1-smooth(.0007,.0025,abs(lateral-.012))) * forward
-        toe_color = paw*(1-.20*seam*w*smooth(.028,.009,z))
+        toe_x = x - joint.x
+        toe_y = y - joint.y
+        tip = smooth(.015,.036,toe_x)
+        seam = (1-smooth(.0009,.003,abs(abs(toe_y)-.0075))) * tip
+        sole = smooth(.021,.006,z)
+        toe_color += (toe_shadow-paw)*weight*(.47*seam+.48*sole)
+        # Round the pad behind the toe tips and leave a narrow ankle above it.
+        pad = smooth(.045,.013,z)*smooth(-.008,.018,toe_x)
+        vertex.co.y += .13*toe_y*pad*weight
+        vertex.co.x += .003*tip*weight
     light = max(bib, belly, muzzle)
+    back = smooth(.255,.321,z)*(1-head)*(1-ears)*(1-tail)*(1-leg)
+    orange = orange*(1-.18*back) + stripe*.18*back
     color = orange*(1-light) + cream*light
-    # The sprite has a pale, rounded whisker pad and a small terracotta nose.
-    whisker_pad = muzzle * smooth(.016,.049,abs(y))
-    color = color*(1-whisker_pad) + swatch(305,113)*whisker_pad
-    nose = smooth(.224,.241,x)*smooth(.318,.343,z)*smooth(.364,.350,z)*smooth(.042,.014,abs(y-.025))
-    color = color*(1-nose) + swatch(314,103)*nose
     color = color*(1-socks)+toe_color*socks
-    color = color*(1-.52*ears)+ear*.52*ears
     # Three pale rings follow the curved tail. The cap is solid orange.
     along_tail = tail_t/max(.001, tail) - 1
     ring = max(1-smooth(width, width+.19, abs(along_tail-center))
@@ -92,33 +110,81 @@ for vertex in skin.data.vertices:
             flank = smooth(.20, .72, trunk_weight) * smooth(.028, .062, abs(y))
             flank *= smooth(118, 138, trunk_y) * smooth(188, 174, trunk_y)
             color = color*(1-flank) + sampled*flank
-    # Register the idle sprite's profile against the nose, chin and ear tip.
-    # Fade the side-view artwork across the forehead and muzzle centerline.
-    px = round(315 + (x - .245) * 540)
-    py = round(54 + (.470 - z) * 420)
-    profile = 0
-    if 241 <= px < 318 and 53 <= py <= 123 and reference_rgba[py, px, 3] > .96:
-        profile = smooth(.015, .045, abs(y)) * smooth(.18, .64, head + ears)
-        # Keep the mesh's eye texture registered to the eye socket.
-        eye_radius = ((px - 293)/13)**2 + ((py - 95)/10)**2
-        profile *= smooth(.8, 1.8, eye_radius)
-        color = color*(1-profile) + swatch(px, py)*profile
+    # Paint markings in the head's diagonal bind-space frame so the two
+    # cheek and eye masks wrap around the skull through the three-quarter view.
+    forward = (x+y-.210)/sqrt(2)
+    lateral = (x-y-.130)/sqrt(2)
+    across = abs(lateral)
+    head_mask = smooth(.12,.58,head+ears)*smooth(.290,.342,z)
+    cheek_line = z - (.330 + .47*(across-.032) - .12*(forward-.046))
+    cheek_bands = max(1-smooth(.002,.008,abs(cheek_line)),
+                      .76*(1-smooth(.002,.007,abs(cheek_line+.014))))
+    cheek_bands *= smooth(.009,.029,across)*smooth(.074,.057,across)
+    crown_band = (1-smooth(.003,.009,abs(across-.018)))
+    crown_band *= smooth(.369,.396,z)*smooth(.430,.404,z)
+    stripe_amount = max(cheek_bands,crown_band)
+    face = face_gold*(1-stripe_amount) + cheek_stripe*stripe_amount
+    whisker_pad = smooth(.028,.056,forward)*smooth(.359,.332,z)
+    whisker_pad *= smooth(.079,.041,across)
+    face = face*(1-whisker_pad)+muzzle_cream*whisker_pad
+    nose = smooth(.052,.065,forward)*smooth(.300,.313,z)*smooth(.336,.326,z)
+    nose *= smooth(.020,.009,abs((x-y-.130)/sqrt(2)))
+    face = face*(1-nose)+nose_color*nose
+    ear_front = smooth(-.06,.49,(vertex.normal.x+vertex.normal.y)/sqrt(2))
+    ear_inner = smooth(.395,.421,z)*smooth(.04,.48,ears)*ear_front
+    face = face*(1-ear_inner) + ear_pink*ear_inner
+
+    # A narrow painted lid and cream rim keep both eyes legible under flat light.
+    # The inherited sculpt has a small left/right offset between sockets.
+    eye_center = .035 if lateral >= 0 else .024
+    eye_x = across-eye_center
+    eye_z = z-.351
+    lid_u = eye_x/.016
+    lid_v = (eye_z-.16*eye_x)/.012
+    lid = lid_u**2+lid_v**2
+    eye_surface = smooth(.019,.038,forward)
+    rim_mask = (1-smooth(1.0,1.52,lid))*eye_surface
+    lid_mask = (1-smooth(.78,1.15,lid))*eye_surface
+    face = face*(1-rim_mask)+eye_rim*rim_mask
+    face = face*(1-lid_mask)+eyeliner*lid_mask
+
+    iris_shape = ((eye_x+.001)/.010)**2+(eye_z/.010)**2
+    iris_mask = (1-smooth(.60,.94,iris_shape))*eye_surface*lid_mask
+    pupil_mask = (1-smooth(.47,1,((eye_x+.001)/.0046)**2+(eye_z/.0076)**2))*iris_mask
+    glint_mask = (1-smooth(.18,1,((eye_x+.003)/.0027)**2+((eye_z-.004)/.0029)**2))*iris_mask
+    face = face*(1-iris_mask)+iris*iris_mask
+    face = face*(1-pupil_mask)+pupil*pupil_mask
+    face = face*(1-glint_mask)+glint*glint_mask
+    color = color*(1-head_mask) + face*head_mask
+
+    # Broad painted shade gives cream and toes shape in Unity's unlit material.
+    # Soft highlights and the fine-frequency fur bake remain independent.
+    up = vertex.normal.z
+    shade = 1 - .17*smooth(.05,-.85,up)
+    inside = smooth(.002,.027,-vertex.normal.y*y)*smooth(.20,.045,z)*leg
+    shade *= 1-.21*inside
+    color *= shade
     coat.data[vertex.index].color = (*color,1)
-    # Retain the iris, nose and fine face features from the underlying rig.
-    face = smooth(.05,.32,head) * smooth(.27,.32,z) * (1 - smooth(.10,.45,ears))
-    # The upper forward face contains the original UV-painted eyes.
-    eye_guard = smooth(.144,.177,x)*smooth(.315,.342,z)*smooth(.445,.366,z)
-    # Fade fine forehead texture gradually into the sprite-sampled ear color.
-    eye_guard *= 1-smooth(.10,.65,ears)*smooth(.374,.414,z)
-    face_mix = max(face*(1-profile)*(1-.65*whisker_pad)*(1-nose), eye_guard)
-    detail.data[vertex.index].color = (face_mix,face_mix,face_mix,1)
+
+    # Preserve fine source shading in the iris and the folded inner ear.
+    retained_detail = .13*iris_mask + .22*ear_inner
+    detail.data[vertex.index].color = (retained_detail,retained_detail,retained_detail,1)
 
     delta = vertex.co-rig.data.bones["Head"].head_local
-    vertex.co += Vector((delta.x*.13,delta.y*.14,delta.z*.18))*(head+ears)
+    vertex.co += Vector((delta.x*.10,delta.y*.16,delta.z*.20))*min(1, head+ears)
+    # The sprite's cheeks are full immediately behind its short muzzle.
+    cheek = smooth(.13,.40,head)*smooth(.304,.345,z)*smooth(.391,.365,z)
+    vertex.co.y += y*.09*cheek
+    # The near eye should read as a rounded shape in profile as well as head-on.
+    eye_shape = smooth(.155,.178,x) * smooth(.316,.343,z) * smooth(.402,.371,z)
+    vertex.co.z += (z-.350)*.14*eye_shape
+    vertex.co.y += y*.045*eye_shape
     vertex.co.z += .017*smooth(.20,.32,z)*(head+ears) + .018*ears*smooth(.37,.46,z)
     # Shorten the protruding muzzle and round the whisker pads.
-    vertex.co.x -= .009*muzzle*smooth(.196,.245,x)
-    vertex.co.y += y*.12*whisker_pad
+    vertex.co.x -= .006*muzzle*smooth(.196,.245,x)
+    vertex.co.y += y*.12*whisker_pad*head_mask
+    vertex.co.z += .011*ears*smooth(.385,.430,z)
+    vertex.co.x += .010*head*smooth(.344,.400,z)
     vertex.co.z += .018*belly
     for name,w in legs:
         bone = rig.data.bones.get(name)
@@ -143,25 +209,54 @@ for name in ("Sprite Coat","Face Detail"):
 mix = nodes.new("ShaderNodeMixRGB")
 links.new(attrs[1].outputs["Color"],mix.inputs[0])
 links.new(attrs[0].outputs["Color"],mix.inputs[1])
-links.new(old,mix.inputs[2])
+# Lift the existing facial texture toward the warm sprite palette while
+# retaining its iris, eyelid and fine fur variation.
+face_color = nodes.new("ShaderNodeMixRGB")
+face_color.blend_type = "SCREEN"
+face_color.inputs[0].default_value = .18
+face_color.inputs[2].default_value = (.45, .19, .06, 1)
+links.new(old, face_color.inputs[1])
+links.new(face_color.outputs[0], mix.inputs[2])
 emission = nodes.new("ShaderNodeEmission")
-# Carry fine fur relief into the color bake for Unity's unlit material.
-# The normal map's red channel supplies signed tangent-space relief.
-normal = next(node for node in nodes if node.type == "NORMAL_MAP")
-normal_texture = normal.inputs["Color"].links[0].from_socket
-channels = nodes.new("ShaderNodeSeparateColor")
-links.new(normal_texture, channels.inputs[0])
+# Recover the source coat's small-scale texture without importing its
+# broad dark stripes into the sprite's orange and cream markings.
+source = old.node.image
+source_width, source_height = source.size
+source_pixels = np.empty(source_width * source_height * 4, dtype=np.float32)
+source.pixels.foreach_get(source_pixels)
+source_rgba = source_pixels.reshape(source_height, source_width, 4)
+srgb = source_rgba[:, :, :3]
+linear = np.where(srgb <= .04045, srgb / 12.92, ((srgb + .055) / 1.055)**2.4)
+luma = linear @ np.array([.2126, .7152, .0722], dtype=np.float32)
+# Ignore empty UV pixels when estimating the local coat value.
+valid = (luma > .004).astype(np.float32)
+average = luma * valid
+coverage = valid
+for axis in (0, 1):
+    average = sum(np.roll(average, offset, axis=axis) for offset in range(-6, 7)) / 13
+    coverage = sum(np.roll(coverage, offset, axis=axis) for offset in range(-6, 7)) / 13
+average /= np.maximum(coverage, .01)
+factor = np.clip(1 + .38*(luma-average)/np.maximum(average, .05), .84, 1.16)
+factor = np.where(valid > 0, factor, 1)
+fur = bpy.data.images.new("Mika Fur Variation", source_width, source_height, float_buffer=True)
+fur.colorspace_settings.name = "Non-Color"
+fur_pixels = np.ones_like(source_rgba)
+fur_pixels[:, :, :3] = (factor * .5)[:, :, None]
+fur.pixels.foreach_set(fur_pixels.ravel())
+fur.pack()
+fur_node = nodes.new("ShaderNodeTexImage")
+fur_node.image = fur
 relief = nodes.new("ShaderNodeMath")
-relief.operation = "MULTIPLY_ADD"
-links.new(channels.outputs["Red"], relief.inputs[0])
-relief.inputs[1].default_value = .48
-relief.inputs[2].default_value = .76
+relief.operation = "MULTIPLY"
+links.new(fur_node.outputs["Color"], relief.inputs[0])
+relief.inputs[1].default_value = 2
 textured = nodes.new("ShaderNodeMixRGB")
 textured.blend_type = "MULTIPLY"
 textured.inputs[0].default_value = 1
-links.new(mix.outputs[0], textured.inputs[1])
+links.new(attrs[0].outputs["Color"], textured.inputs[1])
 links.new(relief.outputs[0], textured.inputs[2])
-links.new(textured.outputs[0], emission.inputs["Color"])
+links.new(textured.outputs[0], mix.inputs[1])
+links.new(mix.outputs[0], emission.inputs["Color"])
 links.new(emission.outputs[0],output.inputs["Surface"])
 image = bpy.data.images.new("Mika_SpritePalette",2048,2048,alpha=True)
 target = nodes.new("ShaderNodeTexImage")
@@ -186,16 +281,6 @@ links.new(base.outputs[0],output.inputs["Surface"])
 links.new(target.outputs["Color"],base.inputs["Base Color"])
 for node in nodes:
     if node.type == "NORMAL_MAP":
-        node.inputs["Strength"].default_value = .32
+        node.inputs["Strength"].default_value = .18
 
 bpy.ops.wm.save_as_mainfile(filepath=str(folder/"mika-rig.blend"))
-rig.animation_data.action = bpy.data.actions["IdleRelaxed"]
-scene.frame_set(1)
-scene.camera.location = (.55,2,.34)
-scene.camera.rotation_euler = (Vector((-.07,0,.22))-scene.camera.location).to_track_quat("-Z","Y").to_euler()
-scene.camera.data.ortho_scale = .92
-scene.render.resolution_percentage = 75
-scene.render.filepath = "/tmp/mika-fur-detail.png"
-scene.view_settings.view_transform = "Standard"
-scene.cycles.samples = 12
-bpy.ops.render.render(write_still=True)

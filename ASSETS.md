@@ -826,3 +826,27 @@ The detail pass restores fine fur relief from the existing tangent-space
 normal bake. Blender uses the normal map for surface lighting, and the color
 bake includes a restrained relief modulation for Unity's unlit material.
 The user directed preserving detail while matching the original sprite.
+
+## Mika sprite pose reconstruction — 2026-11-14
+
+The existing original Mika sheet and jump transition sprites are the pose
+references for all 21 indexed keys in `SpriteReferenceKeys`. Codex authored
+the rig poses in Blender 5.2.3 LTS and added clamped interpolation after
+comparing the indexed renders. User direction was to reconstruct each source
+frame first and fill the gaps afterward. The existing CC0-derived mesh and
+its documented texture sources remain the asset basis. No new external
+imagery or generative model was used.
+
+The multi-angle refinement extends the cream bib around the chest and throat,
+warms the back, and rounds the cheeks and eye silhouette. Codex compared fixed
+orthographic views in Blender 5.2.3 LTS. The sprite remains the design reference
+and the same CC0-derived skin and fur texture supply detail. User direction
+was to carry the original painted style around the whole character while
+retaining fine detail. Front and rear details are interpreted from the sprite.
+
+The close-up revision paints each eye against its own socket and wraps cheek
+markings and inner-ear color around the head. Broad painted shadows define the
+chest and toes in the unlit presentation, with retained fine fur variation.
+The sprite run and turn use separately authored bends along the tail. Codex
+used Blender 5.2.3 LTS and the existing Mika source drawings and CC0-derived rig.
+User direction was to check individual body regions and the in-between frames.

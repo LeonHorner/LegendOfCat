@@ -8,6 +8,7 @@ public sealed class MikaAnimation
     public int Facing { get; private set; } = 1;
     public int Frame { get; private set; }
     public float PoseElapsed => elapsed;
+    public float StridePhase => distance / StrideLength;
     public const int FrameCount = 21;
     public const float StrideLength = 2.4f;
     public const float LandingDuration = 0.20f;

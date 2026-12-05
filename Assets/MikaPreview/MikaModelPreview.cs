@@ -12,7 +12,7 @@ public sealed class MikaModelPreview : MonoBehaviour
     AnimationPlayableOutput output;
     AnimationClipPlayable playing;
     string current;
-    int previousFrame;
+    float flightPhase;
     int facing = 1;
     int turnFrom = 1;
     float scale;
@@ -47,41 +47,53 @@ public sealed class MikaModelPreview : MonoBehaviour
         model.transform.localRotation = Quaternion.Euler(0, yaw, 0);
 
         string pose = SelectClip(state.Current, state.Frame, Mathf.Abs(velocity.x));
-        if (current != pose || previousFrame == 16 && state.Frame != 16)
+        if (current != pose)
         {
             if (playing.IsValid()) playing.Destroy();
             playing = AnimationClipPlayable.Create(graph, clips[pose]);
             output.SetSourcePlayable(playing);
             current = pose;
+            flightPhase = FlightKey(state.Frame);
         }
-        previousFrame = state.Frame;
         float duration = playing.GetAnimationClip().length;
-        double? sample = state.Frame switch
+        float? phase = pose switch
         {
-            16 => duration * .5,
-            19 => duration,
-            _ when state.Current == MikaAnimation.Pose.Turn => duration * Mathf.Clamp01(state.PoseElapsed / .10f),
-            _ when state.Current == MikaAnimation.Pose.Landing => duration * Mathf.Clamp01(state.PoseElapsed / MikaAnimation.LandingDuration),
+            "SpriteRun" => state.StridePhase,
+            "SpriteTurn" => Mathf.Clamp01(state.PoseElapsed / .05f),
+            "SpriteLanding" => Mathf.Clamp01(state.PoseElapsed / .18f),
             _ => null
         };
-        bool loop = state.Current == MikaAnimation.Pose.Run || state.Current == MikaAnimation.Pose.Idle;
-        playing.SetSpeed(cat.Paused || sample.HasValue ? 0 : 1);
-        if (sample.HasValue) playing.SetTime(sample.Value);
+        if (pose == "SpriteFlight")
+        {
+            if (!cat.Paused)
+                flightPhase = Mathf.MoveTowards(flightPhase, FlightKey(state.Frame), Time.deltaTime * 18f);
+            phase = flightPhase / 5f;
+        }
+        playing.SetSpeed(cat.Paused || phase.HasValue ? 0 : pose == "SpriteIdle" ? .35f : 1);
+        if (phase.HasValue) playing.SetTime(phase.Value * duration);
         else if (playing.GetTime() >= duration)
-            playing.SetTime(loop ? playing.GetTime() % duration : duration);
+            playing.SetTime(playing.GetTime() % duration);
     }
+
+    static float FlightKey(int frame) => frame switch
+    {
+        17 => 1,
+        16 => 2,
+        18 => 3,
+        11 => 4,
+        19 => 5,
+        _ => 0
+    };
 
     public static string SelectClip(MikaAnimation.Pose pose, int frame, float speed)
     {
-        if (frame == 16) return "Airborne";
         return pose switch
         {
-            MikaAnimation.Pose.Run => speed < 2.5f ? "Walk" : "Run",
-            MikaAnimation.Pose.Turn => "Stop",
-            MikaAnimation.Pose.Jump => frame == 10 ? "Takeoff" : "Airborne",
-            MikaAnimation.Pose.Fall => "Fall",
-            MikaAnimation.Pose.Landing => "Land",
-            _ => "IdleRelaxed"
+            MikaAnimation.Pose.Run => speed < 2.5f ? "Walk" : "SpriteRun",
+            MikaAnimation.Pose.Turn => "SpriteTurn",
+            MikaAnimation.Pose.Jump or MikaAnimation.Pose.Fall => "SpriteFlight",
+            MikaAnimation.Pose.Landing => "SpriteLanding",
+            _ => "SpriteIdle"
         };
     }
 
@@ -94,7 +106,7 @@ public sealed class MikaModelPreview : MonoBehaviour
             var name = clip.name;
             clips[name.Substring(name.LastIndexOf('|') + 1)] = clip;
         }
-        string[] required = { "IdleRelaxed", "Walk", "Run", "Stop", "Takeoff", "Airborne", "Fall", "Land" };
+        string[] required = { "SpriteIdle", "Walk", "SpriteRun", "SpriteTurn", "SpriteFlight", "SpriteLanding" };
         if (System.Array.Exists(required, name => !clips.ContainsKey(name)))
         {
             Debug.LogError("Mika preview clips missing: " + string.Join(", ", clips.Keys));

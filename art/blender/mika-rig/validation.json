@@ -14,6 +14,12 @@
     "Mika_Rig|Mika_Rig|Listen",
     "Mika_Rig|Mika_Rig|LookBack",
     "Mika_Rig|Mika_Rig|Run",
+    "Mika_Rig|Mika_Rig|SpriteFlight",
+    "Mika_Rig|Mika_Rig|SpriteIdle",
+    "Mika_Rig|Mika_Rig|SpriteLanding",
+    "Mika_Rig|Mika_Rig|SpriteReferenceKeys",
+    "Mika_Rig|Mika_Rig|SpriteRun",
+    "Mika_Rig|Mika_Rig|SpriteTurn",
     "Mika_Rig|Mika_Rig|Stop",
     "Mika_Rig|Mika_Rig|Stretch",
     "Mika_Rig|Mika_Rig|TailTwitch",
@@ -23,44 +29,44 @@
   "native_motion_metrics": {
     "Idle": {
       "max_ik_target_error_m": 0.0015690742538877602,
-      "support_sole_min_m": -9.164889343082905e-05,
-      "support_sole_max_m": 0.0014650765806436539,
+      "support_sole_min_m": -9.39744058996439e-05,
+      "support_sole_max_m": 0.0014625181211158633,
       "max_stance_displacement_per_frame_m": null
     },
     "LookBack": {
       "max_ik_target_error_m": 0.0005711221845465769,
-      "support_sole_min_m": -1.6105594113469124e-05,
-      "support_sole_max_m": 0.0004688240587711334,
+      "support_sole_min_m": -1.6308738850057125e-05,
+      "support_sole_max_m": 0.00046623661182820797,
       "max_stance_displacement_per_frame_m": null
     },
     "Listen": {
       "max_ik_target_error_m": 0.0005711221845465769,
-      "support_sole_min_m": -1.6105594113469124e-05,
-      "support_sole_max_m": 0.0004688240587711334,
+      "support_sole_min_m": -1.6308738850057125e-05,
+      "support_sole_max_m": 0.00046623661182820797,
       "max_stance_displacement_per_frame_m": null
     },
     "TailTwitch": {
       "max_ik_target_error_m": 0.0005711221845465769,
-      "support_sole_min_m": -1.6105594113469124e-05,
-      "support_sole_max_m": 0.0004688240587711334,
+      "support_sole_min_m": -1.6308738850057125e-05,
+      "support_sole_max_m": 0.00046623661182820797,
       "max_stance_displacement_per_frame_m": null
     },
     "Groom": {
       "max_ik_target_error_m": 0.0005711221845465769,
-      "support_sole_min_m": -1.5700621247560775e-08,
-      "support_sole_max_m": 0.0004688240587711334,
+      "support_sole_min_m": -1.576413666271037e-08,
+      "support_sole_max_m": 0.00046623661182820797,
       "max_stance_displacement_per_frame_m": null
     },
     "Stretch": {
       "max_ik_target_error_m": 0.0005711221845465769,
       "support_sole_min_m": -0.0001344133634120226,
-      "support_sole_max_m": 0.0004688240587711334,
+      "support_sole_max_m": 0.00046623661182820797,
       "max_stance_displacement_per_frame_m": null
     },
     "Run": {
       "max_ik_target_error_m": 2.4845545971809866e-05,
       "support_sole_min_m": -0.0001425251830369234,
-      "support_sole_max_m": 0.00030159461311995983,
+      "support_sole_max_m": 0.0003015948459506035,
       "max_stance_displacement_per_frame_m": 6.691460343439821e-07,
       "loop_seam_matrix_error": 0.0
     },
@@ -111,9 +117,45 @@
       "support_sole_min_m": null,
       "support_sole_max_m": null,
       "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteReferenceKeys": {
+      "max_ik_target_error_m": 2.367375674552633e-05,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteIdle": {
+      "max_ik_target_error_m": 1.3411096814506118e-06,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteRun": {
+      "max_ik_target_error_m": 2.6507071644998404e-05,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteTurn": {
+      "max_ik_target_error_m": 1.1006073716784258e-05,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteFlight": {
+      "max_ik_target_error_m": 2.367375674552633e-05,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
+    },
+    "SpriteLanding": {
+      "max_ik_target_error_m": 1.8095081483527752e-05,
+      "support_sole_min_m": null,
+      "support_sole_max_m": null,
+      "max_stance_displacement_per_frame_m": null
     }
   },
-  "max_fbx_sample_position_error_m": 4.4990110538197815e-07,
+  "max_fbx_sample_position_error_m": 4.881205459107417e-07,
   "unity_import_tested": false,
   "visual_acceptance": false
 }
