@@ -1,8 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Diagnostics;
+
+if (args is ["--wait-for-cancel"]) { await Task.Delay(TimeSpan.FromMinutes(1)); return 0; }
 
 var cases = new (string Name, Func<Task> Run)[] {
+    ("menu handoff respects the first visible frame and fades once", StartupHandoff),
+    ("slow or missing menu signal offers recovery and waits", SlowStartup),
+    ("only desktop player starts get a splash", StartupModes),
+    ("closing the splash stops its player and cleans partial signals", CancelStartup),
     ("history success runs check after history", HistorySuccess),
     ("HTTP 403 on history still runs update check", RateLimitedHistory),
     ("HTTP 429 on history still runs update check", TooManyRequests),
@@ -36,6 +43,60 @@ foreach (var (name, run) in cases) {
 }
 Console.WriteLine($"{cases.Length - failed}/{cases.Length} updater behavior tests passed");
 return failed == 0 ? 0 : 1;
+
+static Task StartupHandoff()
+{
+    var timing = new StartupTiming();
+    Check(timing.Opacity(0, true) == 1 && !timing.Fading, "Earlier readiness skipped first frame");
+    Check(timing.Opacity(2.499, true) == 1 && !timing.Finishing, "Splash completed early");
+    Check(timing.Opacity(2.5, true) == 1 && timing.Finishing && !timing.Fading, "Final run skipped");
+    Check(timing.FinishProgress(2.5) == 0 && Math.Abs(timing.FinishProgress(3.15) - 1) < 0.001, "Final run duration");
+    Check(timing.Opacity(3.2, true) == 1 && !timing.Fading, "Endpoint was not visible");
+    Check(timing.Opacity(3.27, true) == 1 && timing.Fading, "Fade did not follow final run");
+    Check(Math.Abs(timing.Opacity(3.395, true) - 0.5) < 0.001 && timing.Opacity(3.52, false) == 0, "Fade restarted");
+    return Task.CompletedTask;
+}
+
+static Task SlowStartup()
+{
+    var timing = new StartupTiming();
+    Check(!timing.ShowActions(29.99) && timing.ShowActions(30), "Recovery prompt timing");
+    timing.KeepWaiting(30);
+    Check(!timing.ShowActions(59.9) && timing.ShowActions(60), "Keep waiting timing");
+    Check(timing.Opacity(600, false) == 1 && !timing.Fading, "Timeout claimed readiness");
+    Check(timing.Opacity(601, true) == 1 && timing.Finishing && !timing.Fading, "Slow readiness skipped final run");
+    Check(timing.Opacity(601.77, true) == 1 && timing.Fading, "Slow readiness ignored");
+    return Task.CompletedTask;
+}
+
+static Task StartupModes()
+{
+    Check(StartupTiming.IncludesSplash([], true, false), "Desktop start excluded");
+    Check(StartupTiming.IncludesSplash(["-screen-fullscreen", "1"], true, false), "Fullscreen excluded");
+    Check(!StartupTiming.IncludesSplash([], false, false) && !StartupTiming.IncludesSplash([], true, true), "Headless/CI start included");
+    foreach (string mode in new[] { "--update-service", "--smoke-test", "-batchmode", "-nographics", "--preview-capture", "--unknown-tool" })
+        Check(!StartupTiming.IncludesSplash([mode], true, false), mode);
+    return Task.CompletedTask;
+}
+
+static Task CancelStartup()
+{
+    var directory = Directory.CreateTempSubdirectory("LegendOfCat-test-");
+    var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+    if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
+        start.ArgumentList.Add(typeof(Program).Assembly.Location);
+    start.ArgumentList.Add("--wait-for-cancel");
+    using var player = Process.Start(start)!;
+    try {
+        File.WriteAllText(Path.Combine(directory.FullName, "runtime.ready"), "ready");
+        File.WriteAllText(Path.Combine(directory.FullName, "menu.tmp"), "");
+        StartupSession.Cancel(player);
+        Check(player.HasExited, "Canceled player is still running");
+        StartupSession.Cancel(player); // Crash/exit racing with Cancel.
+    } finally { StartupSession.Clean(directory); }
+    Check(!Directory.Exists(directory.FullName), "Temporary readiness directory survived cancellation");
+    return Task.CompletedTask;
+}
 
 static async Task HistorySuccess()
 {

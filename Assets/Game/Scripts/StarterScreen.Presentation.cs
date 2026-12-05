@@ -249,6 +249,7 @@ public sealed partial class StarterScreen
         if (Event.current.type == EventType.Repaint) { previousFocus.Clear(); previousFocus.AddRange(focusable); }
         GUI.color = oldColor;
         GUI.matrix = oldMatrix;
+        SignalLauncherAfterMenuRepaint();
     }
 
     void DrawRunTimer(float elapsedSeconds)

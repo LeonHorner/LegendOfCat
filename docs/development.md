@@ -218,3 +218,56 @@ The native downloader integration checks run on Windows and Linux in Prepare mer
 They drive the actual pinned downloader override with in-memory HTTP responses
 without Content-Length, concurrent Delta files, full fallback and repeated attempts;
 no installation or live update is performed.
+
+## Packaged startup splash
+
+The self-contained launcher presents a software-rendered SDL2 loading surface at the game window size
+after Velopack startup and installation locking. SDL2-CS and the RID-specific
+native library ship beside the launcher, along with SDL-NOTICES.txt. The painted
+artwork is embedded in the launcher assembly. The landscape retains its original
+1536 × 1024 resolution and crops smoothly to the window aspect ratio. The track is
+centered near the bottom. Startup reads schema-0 display settings without writing
+them so the saved window size or borderless mode applies before the first frame. The splash uses no network or audio.
+Tool arguments, the update service, headless starts and CI skip it. A direct Unity
+or Editor launch needs no launcher.
+
+Each interactive launch creates a private temporary directory and passes its path
+to Unity through `LEGENDOFCAT_STARTUP_DIRECTORY`. The startup component atomically
+publishes `runtime.ready` in Awake and `menu.ready` after the first main-menu
+repaint reaches end of frame. Mika runs between marks when the events arrive.
+Her paws keep moving while the runtime works. The initial pose stays at the start
+for 550 ms. After menu readiness and 2.5 seconds of visible loading, Mika runs
+to the endpoint in 650 ms, holds for 120 ms and then the surface fades over 250 ms.
+Update availability is independent of these events.
+
+Escape or the desktop close command cancels startup. After 30 seconds a recovery
+panel offers Keep waiting (W), Show game (S), and Cancel (Escape). Show game
+explicitly hands the existing player to the user. A failed start or early player
+exit records an error. If splash initialization fails the player starts normally.
+
+Set `LEGENDOFCAT_STARTUP_TRACE=1` for timing and handoff diagnostics. Look for
+`LeonHorner/LegendOfCat/startup.log` under Windows Local AppData or Linux
+`XDG_DATA_HOME` (normally `~/.local/share`). Unity's Player.log contains the
+player-side details. Restore both SDL libraries from the package if the splash
+fails to initialize. Normal game shutdown returns the player's exit code.
+
+### Visual checks for startup changes
+
+- Launch through the installed Windows shortcut, the portable root executable
+  and the mounted Linux AppImage. Check X11 and a Wayland desktop running the
+  default XWayland player. Repeat with saved windowed and borderless modes.
+- Record cold and warm startup. Check that the first visible frame is painted,
+  the paws stay aligned with the track, and the ready menu accepts keyboard and
+  mouse after the fade. Check for black frames, duplicate windows and cursor
+  flicker. Switch to another application during loading and check focus.
+- Try a second launch, cancel during startup, normal quit and update/restart.
+  With an isolated test copy try a missing player and a player that never signals.
+  Verify each recovery action and check process and temporary-directory cleanup.
+
+On Windows, Unity runs as an independent desktop player. The loading window is
+excluded from the taskbar from creation, so the player supplies the sole game
+entry. The launcher temporarily clips the player's surface while loading, then
+removes the clip for the fade. No embedding or reparenting is used. The Windows
+package job counts taskbar-eligible windows throughout startup and requires the
+player to respond to its ordinary close-window command. Manual input validation
+also clicks Settings, Back to menu and Quit in the actual player.

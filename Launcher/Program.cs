@@ -20,17 +20,13 @@ using var instance = new Mutex(false, "LegendOfCat-" + Convert.ToHexString(
 try { if (!instance.WaitOne(0)) return 2; } catch (AbandonedMutexException) { }
 var game = Path.Combine(AppContext.BaseDirectory, "Game",
     OperatingSystem.IsWindows() ? "LegendOfCat.exe" : "LegendOfCat");
-if (!File.Exists(game)) return 1;
 var start = new ProcessStartInfo(game) {
     UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(game)!
 };
 foreach (var arg in args) start.ArgumentList.Add(arg);
 start.ArgumentList.Add("--launcher-pid");
 start.ArgumentList.Add(Environment.ProcessId.ToString());
-using var process = Process.Start(start);
-if (process == null) return 1;
-await process.WaitForExitAsync();
-return process.ExitCode;
+return StartupLaunch.Run(start, StartupTiming.Interactive(args));
 
 static class UpdateService
 {
