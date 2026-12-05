@@ -880,3 +880,11 @@ tail shape and stripe palette intact.
 A second low angle guided the transition into the ginger fur under the tail.
 The inner thigh shadow was also softened into the cream underside, retaining
 the nearby leg stripes and small fur strokes.
+The tail bands use the existing atlas colors with fine hair strokes following
+the tail curve and subtle variation along the band edges.
+A localized taper rounds the cross section near the upper curl. Matched
+side and end-on renders confirm the tail base, curl and markings remain
+consistent with the prior silhouette.
+Low front and three-quarter views guided a small paint correction to the
+front toe grooves. The correction softens dark marks without moving the
+toes or changing the pink paw pads.
