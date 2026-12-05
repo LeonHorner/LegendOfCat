@@ -18,6 +18,13 @@ them to the saved collection. Previously saved keepsakes remain collected across
 retries, full-run restarts and application restarts. Do not save new pickups
 permanently at pickup time or erase saved collection entries on a later run.
 
+On 2026-12-05 the user decided the checkpoint retry rule for pending pickups
+(recorded in #15): a pending keepsake survives a checkpoint retry when it was
+found before the active checkpoint was reached. A keepsake found after the
+active checkpoint is discarded on retry, its object returns and it can be found
+again. A full-run restart discards all pending pickups and restores their
+objects; it never clears the saved collection.
+
 The collection menu must distinguish saved collected entries from missing
 entries, with a preview for each missing keepsake. Exact artwork and preview
 presentation remain visual design work. Pending pickups must not be presented
@@ -35,29 +42,28 @@ at small window sizes and in grayscale. Keep landing edges and hazard warnings
 visible. Reaching the object must require only already taught movement, and the
 detour must rejoin the main route safely.
 
-Proposed session rules for the demonstration:
+Session rules for the demonstration:
 
-- A keepsake can be collected only once during a run.
-- Checkpoint retries retain collected keepsakes and their collected appearance.
-- A full-run restart clears pending pickups and restores their objects; it does
-  not clear the saved collection.
+- A keepsake can be collected only once during a run, and a saved keepsake is
+  never awarded again.
+- Checkpoint retry and full-run restart follow the decision above.
 - Pause prevents collection; pickup feedback cannot delay movement or respawn.
+  This remains a proposal to verify in play.
 
-These retry rules are a prototype proposal, not an additional recorded user
-decision. Verify them against the completed combat prototypes before integration.
-Permanent collection persistence must integrate with the existing versioned save
-storage and the campaign-progress feature, following docs/data-migrations.md.
-Use stable keepsake identifiers and preserve existing and unknown future data.
-This design document introduces no serialized format. The playable feature must
-include the level-completion save boundary and collection menu rather than claim
-completion with session-only pickups.
+Permanent keepsakes are stored per level in the campaign progress file
+(`campaign-progress.json`, #17) by stable lowercase identifier, not in a second
+save. The format and its protection of existing and unknown data follow
+[data migrations](../data-migrations.md); the store (#94) and the pending-pickup
+logic `KeepsakeRun` (#95) document it there when they land. The playable feature must include the level-completion
+save boundary and collection menu rather than claim completion with
+session-only pickups.
 
 ## Completion evidence still required
 
-- Implement reachable pickup, duplicate prevention and lifecycle integration.
-- Add behavioral coverage for collection, pause, retry and full restart.
-- Implement and test level-completion persistence, application restart retention,
-  and preservation of saved entries when an unfinished run is restarted.
+- Implement the reachable pickup and connect it to the run lifecycle. The
+  pending-pickup rules and level-completion persistence, with their tests, are in
+  progress separately (#94, #95).
+- Add behavioral coverage for pickup in play, pause and the connected lifecycle.
 - Implement the collection menu with collected entries and missing-item previews.
 - Review the real demonstration in motion, at a small size and in grayscale;
   preserve a screenshot or short recording and asset provenance.
