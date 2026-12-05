@@ -868,3 +868,15 @@ tones to soften the painted crease at the back of the neck. Codex compared
 three revisions in Blender 5.3.0 across six matched views, following the
 user's marked rear-neck reference. The mesh, UVs and surrounding tabby
 markings are retained. The export embeds the revised coat.
+
+The next angle review blends dark painted creases on the backs of the heels,
+retaining the paw pads and toe definition. A second pass shortens and softens
+the ends of the ear tips while preserving the cupped inner ears. Codex used
+matched Blender 5.3.0 screenshots from randomized and fixed cameras to review
+the details and check the full model against the previous revision.
+A low rear angle exposed a hard painted triangle under the tail root. The
+localized coat adjustment blends it into the nearby ginger fur and leaves the
+tail shape and stripe palette intact.
+A second low angle guided the transition into the ginger fur under the tail.
+The inner thigh shadow was also softened into the cream underside, retaining
+the nearby leg stripes and small fur strokes.
