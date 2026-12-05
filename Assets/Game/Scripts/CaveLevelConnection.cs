@@ -47,7 +47,8 @@ public sealed partial class CaveEntryStudy
     static float ShelfLookDown(Vector2 p)
     {
         float waterfall=Mathf.InverseLerp(74,78,p.x)*(1-Mathf.InverseLerp(108,112,p.x));
-        waterfall*=Mathf.InverseLerp(-22.5f,-21.5f,p.y);
+        // Only once Mika is up on the shelves: climbing the catch steps the view follows her up.
+        waterfall*=Mathf.InverseLerp(-21f,-20.2f,p.y);
         float floor=CaveTerrainLayout.AlongFace(CaveTerrainLayout.SeepGully,p.x);
         float seep=Mathf.InverseLerp(146,149,p.x)*(1-Mathf.InverseLerp(184,186,p.x))*Mathf.InverseLerp(floor+1,floor+2,p.y);
         return -3.9f*waterfall-1.4f*seep;

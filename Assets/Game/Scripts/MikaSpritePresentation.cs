@@ -57,18 +57,21 @@ public sealed class MikaSpritePresentation : MonoBehaviour
                     correction = offset;
                 }
             }
-            // On cave rock, tilt the stance to the ground under the front and back paws. Two
-            // short rays follow curved ramps and bumps, where one contact normal flickers.
-            if (RiverbankTerrain && !float.IsPositiveInfinity(nearest)) {
-                float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
-                float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
-                if (back.HasValue && front.HasValue) {
-                    float grade=(front.Value-back.Value)/(2*span);
-                    // A ledge lip or step under one paw keeps the neutral stance.
-                    if (Mathf.Abs(grade)<.84f) {
-                        angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
-                        centerOffset=(front.Value+back.Value)*.5f-floor-correction;
-                    }
+
+        }
+        // On cave rock, tilt the stance to the ground under the front and back paws. Two short
+        // rays follow curved ramps and bumps. They do not wait for the grounded flag, which
+        // flickers while walking down a ramp, but only count rock just under the paws.
+        if (RiverbankTerrain && (controller.Grounded || controller.Motion.Velocity.y <= 0)) {
+            float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
+            float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
+            if (back.HasValue && front.HasValue) {
+                float grade=(front.Value-back.Value)/(2*span);
+                float mid=(front.Value+back.Value)*.5f;
+                // A ledge lip or step under one paw keeps the neutral stance.
+                if (Mathf.Abs(grade)<.84f && mid>floor-span*Mathf.Abs(grade)-.12f) {
+                    angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
+                    if (controller.Grounded) centerOffset=mid-floor-correction;
                 }
             }
         }
