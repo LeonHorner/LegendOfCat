@@ -850,3 +850,15 @@ chest and toes in the unlit presentation, with retained fine fur variation.
 The sprite run and turn use separately authored bends along the tail. Codex
 used Blender 5.2.3 LTS and the existing Mika source drawings and CC0-derived rig.
 User direction was to check individual body regions and the in-between frames.
+
+## Mika sculpt checkpoint, rear silhouette — 2026-11-27
+
+`art/blender/mika-sculpt/Mika.blend` contains the editable appearance study,
+packed coat and reference views. `Mika.glb` is the corresponding static export.
+The original generated Mika movement sprite supplies the profile and coat
+palette. OpenAI ImageGen turnaround studies inform the front, back and
+intermediate views. Codex refined the mesh and UV-painted coat in Blender.
+The user directed the hollow ear shape, flatter facial surfaces, continuous
+neck silhouette and preservation of the original warm tabby markings.
+The project artwork and these derivative studies follow the repository
+asset license.
