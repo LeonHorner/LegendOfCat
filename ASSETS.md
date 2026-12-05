@@ -862,3 +862,9 @@ The user directed the hollow ear shape, flatter facial surfaces, continuous
 neck silhouette and preservation of the original warm tabby markings.
 The project artwork and these derivative studies follow the repository
 asset license.
+
+The 2026-12-05 coat pass uses the existing UV atlas and neighboring orange
+tones to soften the painted crease at the back of the neck. Codex compared
+three revisions in Blender 5.3.0 across six matched views, following the
+user's marked rear-neck reference. The mesh, UVs and surrounding tabby
+markings are retained. The export embeds the revised coat.
