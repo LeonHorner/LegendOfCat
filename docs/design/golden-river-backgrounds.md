@@ -1,5 +1,15 @@
 # Golden River background improvement proposal
 
+## Superseded scope — whole-level plan now authoritative
+
+The owner approved a unified whole-level background art pass on 2026-12-06,
+retaining the ideas and special places while rebuilding their background
+presentation in the new style. The [full-level plan](golden-river-backgrounds/full-level-plan.md)
+and [agent handoff](golden-river-backgrounds/handoff.md) now govern implementation.
+The earlier spot-repair recommendations below are historical context. PR #97
+owns this feature on `feat/golden-river-backgrounds`; the current work is no
+longer limited to repairing a few ridges or leaving the introduction unchanged.
+
 ## Connected checkpoint preview — 2026-12-06
 
 The owner accepted the initial actual Unity appearance after playing it and
@@ -77,7 +87,7 @@ Branch: `feat/golden-river-backgrounds`, based on current `origin/main`
 `7abd3fbd406d45615bb189c6f1311e26cc5eefcc`. The old local
 `feat/level-one-background-study` branch contains historical prototype work;
 its selected scenery was integrated through #54 and the standalone study retired
-through #63. No open PR currently owns #73.
+through #63. PR #97 now owns #73.
 
 Preserve the accepted platforms, collisions, route, checkpoints, moving supports,
 camera gameplay behavior, Mika presentation and foreground water. Retain the
