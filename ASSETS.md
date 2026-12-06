@@ -943,3 +943,29 @@ and two adjacent regions of each continuous source sharing the exact same UV
 boundary. This proves an internal panel join; transitions from this bounded
 trial to the existing whole-level artwork remain future work. New paintings
 and their actual Unity appearance still require review.
+
+## Golden River checkpoint connection - 2026-12-06
+
+The owner approved the first actual Unity trial and requested expansion to the
+second checkpoint. New original paintings wooded-valley-continuation-v1.png and
+distant-ridges-continuation-v1.png use the corresponding first trial layers as
+style and spatial references. Generator: built-in OpenAI image generation tool;
+exact underlying model identifier not exposed. Exact prompts and human direction
+are in docs/design/golden-river-backgrounds/continuation-generation.json.
+No external references or new third-party licenses were introduced. These assets
+follow ASSET-LICENSE.md to the extent applicable rights exist.
+
+Human direction continues the existing landforms through a shared 384-pixel
+context, retaining gold/teal/violet brushwork, native detail and transparent sky.
+PhotoCraft CLI 0.24.1 (0cae04336, 2026-12-05) places each new 2172x724 painting at
+(1788,0) alongside its original, at 100 percent scale, yielding 3960x724.
+The hand-positioned overlap is joined using PhotoCraft's panorama Auto-Blend
+with seamless tones and haloControl 1; the source layers, masks and result are
+retained in sources/near-connection-v1.pcraft and far-connection-v1.pcraft.
+A simple hard mask showed a color break and was superseded. No source stretching,
+perspective warp, mirrored tiling or runtime crossfade is used. The reproducible
+native composition command is tools/prepare-background-ascent-connection.ps1.
+
+The connected exports and source paintings remain Editor-only review assets.
+Their actual Unity connection and coverage are subject to review; this is not
+whole-level acceptance or final release validation.

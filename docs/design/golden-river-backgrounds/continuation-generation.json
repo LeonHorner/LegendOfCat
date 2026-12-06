@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-06",
+  "generator": "Built-in OpenAI image generation tool; exact model identifier not exposed",
+  "license": "ASSET-LICENSE.md, to the extent applicable rights exist",
+  "humanDecisions": "Approved first Unity trial; extend to checkpoint 2 with matching overlap, constant 100 texels/unit and no geometry rescaling. Generated references are the corresponding existing landscape planes, not third-party artwork.",
+  "prompts": [
+    {
+      "key": "near",
+      "source": "wooded-valley-v1",
+      "prompt": "Create the NEXT landscape immediately to the RIGHT of the attached transparent panorama for Golden River 2D game. This is a continuation asset, NOT a new version of the full reference. Same 3:1 aspect ratio, same native height and scale of brushwork. The LEFTMOST approximately 18 percent must reproduce the reference's RIGHTMOST approximately 18 percent as overlapping shared context: its rising irregular violet distant hill, dark teal conifers, golden crowns, broad violet rock cluster and lower forest, with matching vertical registration, tree size and exactly matching light/colors. After this shared left strip, continue into a gently descending wooded saddle and a distinct sheltered forested valley opening, then a low golden wooded ridge. Do not copy the full old landscape. No new major landmarks or buildings. Continuous opaque wooded ground reaches the bottom and side edges, transparent sky above natural irregular skyline; no baked sky, clouds, haze rectangle, floating island, straight polygon cut, disconnected pixels, characters, platforms, text or borders. Match beautiful approved hand-painted 2D Golden River style, gold/teal/blue-violet palette, soft atmospheric depth but crisp painted detail without blur. One full-width continuous painting. This must connect spatially with the old right edge, not reset the horizon or change lighting abruptly."
+    },
+    {
+      "key": "far",
+      "source": "distant-ridges-v1",
+      "prompt": "Create the NEXT distant landscape immediately to the RIGHT of the attached transparent Golden River panorama, NOT a remake of the full reference. Same 3:1 shape, same native height, painting scale, afternoon light, muted lavender/teal and gold palette. LEFTMOST approximately 18 percent repeats the reference's RIGHTMOST approximately 18 percent as overlap: the gently rising lavender wooded ridge at about 45 percent from top, muted teal conifers and small golden foliage, matching vertical heights and color exactly. Continue beyond that into a quiet, irregular low wooded saddle and several receding distant lavender ridges; let the terrain gradually open toward the right while keeping the bottom continuously opaque. Beautiful restrained hand-painted 2D game landscape, lower contrast than near forest, no global blur. Transparent sky above natural skyline with clean alpha. Never include sky, clouds, white fringe, haze rectangle, floating ground, new buildings, cliffs, platforms, characters, labels or borders. No ruler-straight skyline. Shared left edge should continue existing landforms, never jump in horizon, scale, hue or brightness."
+    }
+  ]
+}

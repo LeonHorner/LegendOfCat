@@ -1,5 +1,18 @@
 # Golden River background improvement proposal
 
+## Connected checkpoint preview — 2026-12-06
+
+The owner accepted the initial actual Unity appearance after playing it and
+authorized extension through checkpoint 2. Two independently generated next
+paintings now extend the original layers via a 384-pixel shared context. Native
+PhotoCraft documents preserve editable source layers and overlap masks; the
+3960 x 724 exports retain 100 texels/unit and the original source registration.
+See [checkpoint connection review](golden-river-backgrounds/checkpoint-connection-review/README.md).
+Five actual route views and a full forward/reverse camera sweep check source
+coverage and panel sampling through the checkpoint. The authored connection is
+a new visual-review candidate; the earlier route, later finale and whole-level
+integration remain open. No player-facing level replacement is shipped yet.
+
 ## First implementation trial — 2026-12-06
 
 The owner authorized starting the first section. An Editor-only trial now renders
