@@ -898,3 +898,48 @@ The December 2 startup refinement uses the original 1536 by 1024 menu painting
 in a separate embedded compressed pixel resource. It avoids enlarging the small
 UI atlas as scenery. The title is centered and the running track sits near the
 bottom edge. No new external artwork or generator was used.
+
+## Golden River background review concepts - 2026-12-06
+
+Two original generated paintovers for issue #73 are stored in
+docs/design/golden-river-backgrounds/examples/: a-wooded-ridges.png and
+b-open-ruins.png. Generator: built-in OpenAI image generation tool; the exact
+underlying model identifier was not exposed. Inputs are the owner's attached
+gameplay screenshot and the project's existing finale-16-960.png capture.
+No external stock images, characters, fonts or third-party references were
+introduced. These project-owned generated derivatives follow ASSET-LICENSE.md;
+existing input asset notices remain applicable.
+
+Human direction preserves the painted gold/violet/teal world, replaces angular
+ridge contours with irregular forested hills, and creates breathing room and
+layered valley depth around later ruins. Exact prompts, input roles and review
+limits are recorded in the examples README. These are unapproved background
+direction concepts, outside Unity's Assets directory. Generated changes to the
+cat or playable platforms are not accepted replacements or layout requirements.
+No runtime assets have been changed; still-image review does not satisfy the
+subsequent in-game motion, small-window, grayscale or performance review gates.
+
+Owner review update (2026-12-06): both background concept directions and their
+visual quality are approved. Preserve that quality without visible pixelation or
+stretched artwork. Additional generated paintings are permitted where useful;
+adjacent edges must match without sudden changes. This supersedes the pending
+concept approval above. Actual Unity integration and in-motion acceptance remain
+outstanding; no generated cat/platform changes are approved.
+
+## Golden River ascent trial paintings - 2026-12-06
+
+Assets/Game/Editor/BackgroundAscentArt/wooded-valley-v1.png and
+distant-ridges-v1.png are original generated transparent paintings. Source:
+built-in OpenAI image generation tool; exact model identifier not exposed.
+Style input: the approved project concept a-wooded-ridges.png. No third-party
+references introduced; ASSET-LICENSE.md applies to the extent applicable rights
+exist. Human direction selects forested gold/teal/violet terrain, irregular
+skyline contours, separate near/far depth planes and no gameplay objects.
+Exact prompts are in docs/design/golden-river-backgrounds/ascent-generation.json.
+
+These are Editor-only trial assets, not replacements in player packages. The
+review uses native 100 texels per course unit, uniform aspect-preserving scale,
+and two adjacent regions of each continuous source sharing the exact same UV
+boundary. This proves an internal panel join; transitions from this bounded
+trial to the existing whole-level artwork remain future work. New paintings
+and their actual Unity appearance still require review.
