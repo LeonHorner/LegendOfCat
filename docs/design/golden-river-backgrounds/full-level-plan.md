@@ -35,6 +35,10 @@ Easter Eggs, their unique placement and behavior; introduce no new jokes or lore
 No new rendering framework, gameplay ability, scene-wide geometry redesign or
 persistent-data format is needed.
 
+The stone cat king is baked into the existing valley panorama; its GameObject
+is only a non-rendering review anchor. Inventory it as an embedded motif and
+preserve both the statue and its supporting castle when replacing that panorama.
+
 ## Visual standard
 
 The approved reference set is `examples/a-wooded-ridges.png`,
@@ -212,6 +216,11 @@ own cave geometry/local artwork; #89 owns audio/pause/finish and its clocks;
 #94/#95 own campaign/results and keepsakes. Recheck current heads and native
 relationships before editing shared files. The last planning audit found no
 blocked-by relationships for #73 and main at `7abd3fb`.
+
+The receiving audit confirmed that PR #90 also changes SceneryRenderer and
+MovementCourse; PR #89 changes those files, CatCamera and scene regression tests.
+Compare their current heads and reconcile these integration points before runtime
+background work.
 
 Sequence shared SceneryRenderer, ASSETS.md, scenes, packages, project settings,
 prefabs and metadata. Use an isolated worktree and Unity Library. Do not introduce

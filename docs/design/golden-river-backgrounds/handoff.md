@@ -9,23 +9,36 @@ scenic landmark artwork, preserving every special place and all accepted
 platforms/gameplay. The previous narrow forest trial is a reference, not the
 finished runtime implementation.
 
+This handoff is self-contained for an independent AI environment. It requires no
+access to the originating conversation, model memory or internal sub-agent. No
+internal agent is continuing implementation. The user clarified that the next
+implementation owner will be an independent agent selected by them.
+
 Start with [the authoritative full-level plan](full-level-plan.md). It contains
 the complete section/landmark map, style standard, native-density and connection
 contracts, integration boundaries, milestones, review gates and acceptance matrix.
 Do not treat historical pending/finished statements elsewhere as overriding it.
 
-## Checkout and ownership transfer
+## Portable checkout and local worktree option
+
+Repository: https://github.com/LeonHorner/LegendOfCat
+
+Fetch and check out the existing remote branch `feat/golden-river-backgrounds`.
+Read this file and full-level-plan.md from the latest pushed branch revision,
+then inspect issue #73 and draft PR #97. Use an isolated clone/worktree with its
+own Unity Library. Local Windows paths below are optional conveniences on the
+original machine; they are not required on another machine or cloud environment.
 
 The original checkout is `D:/Codex/worktrees/03e1/LegendOfCat`. A Unity preview
 may remain open there; do not close it, reuse its Library, or start a second
 Editor against that project. The previous owner leaves that checkout detached at
 the handoff revision after saving/pushing the planning documents.
 
-The receiving checkout is
+An already prepared local receiving checkout is
 `D:/Codex/worktrees/background-handoff/LegendOfCat`, on the existing feature
-branch. Use it explicitly as the work directory for every repository command.
-It has its own Unity import/cache. The receiving agent is the sole background
-integration owner; the previous owner stops feature edits after transfer.
+branch. On this machine use it explicitly as the work directory. On another
+machine use your own isolated checkout. The previous internal agent was stopped;
+the next independently selected agent takes background integration ownership.
 
 Before writing, verify git status, branch/HEAD, origin tracking, open PRs and
 native blocked-by relationships. Preserve unexpected local changes. Read
@@ -63,24 +76,28 @@ The last scene-save guard compiled in a live Editor after the test run.
 The Editor trial follows camera y fully, whereas production background coupling
 changes after x=425. Do not silently port the trial model over production. Existing
 mill/willow shader masks, gate/checkpoint/counterweight registration and footprint
-support need explicit attention when their source artwork changes.
+support need explicit attention when their source artwork changes. The stone cat
+king is baked into the old valley panorama; its GameObject is only a non-rendering
+review anchor. Record it as an embedded motif in the inventory and preserve both
+the statue and its supporting castle when replacing that panorama.
 
 Large old scenic paintings (30–70 units wide) are below the trial's native detail
 budget if reused as small textures. Plan enough native artwork/pieces rather than
 scaling them up. The full-level plan explains resolution and memory constraints.
 
-## First receiving turn
+## First implementation steps
 
 1. Acknowledge branch/PR ownership and inspect the complete plan plus approved
    images/evidence in the receiving checkout.
 2. Audit the plan for omissions or contradictions using current source and open
    PR boundaries. Report concrete corrections before modifying its requirements.
-3. Identify the first executable milestone: a whole-route asset/camera inventory
+3. Execute the first milestone: a whole-route asset/camera inventory
    and composition map, followed by one supported background ruin joined to the
    new forest for owner review. Do not mass-generate the entire level immediately.
-4. Report handoff readiness and the immediate next action. This receiving turn
-   is a transfer/readiness check; do not start an unbounded production run during
-   it. Continue implementation against the same plan/PR when the task proceeds.
+4. Report the inventory/map and prepare the bounded forest-plus-architecture
+   Unity sample. Request owner visual review at that gate before mass production.
+   You may work autonomously within the approved plan; you do not need the
+   original agent to explain or authorize routine implementation choices.
 
 After the landscape-plus-architecture sample is accepted, execute milestones
 2–4 from the full-level plan. Keep PR #97 draft until implementation and visual
@@ -92,14 +109,24 @@ exact-head Unity, Windows/Linux player/launcher/package and merge-ready gates.
 #72 / PRs #79 and #90 own cave layout and local art; #89 owns audio/pause/finish
 and pause-aware clocks; #94/#95 own campaign/results and keepsakes. Recheck their
 current heads before shared-file edits. Native blocked-by relationships are the
-only dependency graph; none existed for #73 at the planning audit.
+only dependency graph; none existed for #73 at the planning audit. The receiving
+audit confirmed that PR #90 also changes SceneryRenderer and MovementCourse;
+PR #89 changes those files, CatCamera and scene regression tests. Compare their
+current heads and reconcile these integration points before runtime background
+work.
 
 The user stopped Computer Use with physical Escape. No fresh desktop input is
 authorized merely by this handoff. Leave the old preview alone and request fresh
 desktop interaction only when needed. Use CLI/Editor batch tooling in the new
-isolated project where possible. Built-in ImageGen remains available for new art;
-its exact model identifier was not exposed. PhotoCraft's connected-app bridge was
-unavailable; installed `C:/Program Files/PhotoCraft/photocraft-cli.exe` worked for
-native layer composition. Do not search/read authentication tokens to reconnect it.
+isolated project where possible. The previous work used built-in OpenAI ImageGen
+(exact model identifier unavailable) and PhotoCraft CLI 0.24.1 for native layer
+composition. The connected PhotoCraft bridge was unavailable; the installed CLI
+worked at `C:/Program Files/PhotoCraft/photocraft-cli.exe`. An independent agent
+needs its own authorized image-generation and composition capabilities, the pinned
+Unity 6000.3.27f2 and GitHub access for PR work. It may inspect all committed PNGs,
+prompts and evidence without those authoring tools. Record any new tools/models
+and provenance; do not assume access to this chat's tools or credentials. Do not
+search/read authentication tokens to reconnect a tool. Other operating systems
+must adapt the reproduction commands and accurately report unavailable checks.
 
 No merge or release authorization exists. Keep issue #73 and parent #16 open.
