@@ -145,7 +145,7 @@ integration after comparing animated loops. `Assets/Game/Art/Mika/Original/`
 contains Editor-created sprite metadata referencing the unchanged original
 `mika-movement-candidate.png`; `Assets/Game/Resources/MikaOriginal.prefab` is
 the corresponding cosmetic presentation. No new generated artwork is involved.
-Human decisions: preserve original run poses 4–7 and substantial paws, remove
+Human decisions: preserve original run poses 4â7 and substantial paws, remove
 inbetweens, register visible sole pivots and retain physics/input timing.
 Other original poses remain temporary; this does not accept the full movement set.
 The apex transition reuses original tucked pose 6 as sprite slot 16 with the
@@ -193,7 +193,7 @@ Generation prompt (built-in tool):
 
 > Use case: stylized-concept. Asset type: original 2D game main-menu background, landscape 1536x1024. A charming hand-painted forest river valley at warm golden hour, soft atmospheric blue-green distant hills and old mossy stone ruins, amber foliage framing the far edges, winding glimmering stream toward the distance. Painterly gouache brushwork, entirely 2D, warm adventure mood. Composition: left half tranquil low-detail deep teal woodland shadow to support a separate opaque UI panel, right half luminous misty valley vista; no sharp foreground platforms or apparent gameplay routes. Natural lighting, restrained contrast, soft edges. No characters, animals, text, logos, UI, buttons, buildings with recognizable brands, or watermark. This is decorative menu scenery, not a level layout.
 
-## Mika apex atlas-edge correction — 2026-10-24
+## Mika apex atlas-edge correction â 2026-10-24
 
 `Assets/Game/Art/Mika/Original/original-apex-isolated.png` is a local Unity
 Editor-derived copy of the existing apex atlas cell with a two-pixel transparent
@@ -204,7 +204,7 @@ neighboring atlas speck and retain the accepted apex alignment (-2, -14 source
 pixels). The user accepted the in-game result after playtesting. Original visible
 RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
 
-## Mika natural look study, revision 3 — 2026-10-24
+## Mika natural look study, revision 3 â 2026-10-24
 
 - Files: `art/blender/mika-v3/`, including the original source GLB, native Blender
   look study, editable material authoring script and actual Blender review renders.
@@ -229,7 +229,7 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
   only. Production topology, skeleton, animation, Unity validation and gameplay
   integration remain unfinished. Previous Blender models remain rejected.
 
-## Mika Blender rig and motion candidates — 2026-10-31
+## Mika Blender rig and motion candidates â 2026-10-31
 
 - Files: `art/blender/mika-rig/`, including the native rig, baked FBX, texture
   maps, authoring/verification scripts and actual Blender motion review renders.
@@ -279,7 +279,7 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
   The user reviewed the actual Blender previews and approved adding the tail
   refinement to the original PR on 2026-11-02.
 
-## Golden River background study — 2026-10-24
+## Golden River background study â 2026-10-24
 
 `Assets/Game/Resources/BackgroundStudy/painted-atlas.png` is original generated
 prototype scenery, made with the built-in OpenAI image generation tool. Exact
@@ -296,7 +296,7 @@ Built-in generation prompt:
 
 > Use case: stylized-concept. Create a single 1536x1024 background layer ATLAS for a warm hand-painted 2D side-scrolling Golden River Path game prototype. Reference image is STYLE AND PALETTE ONLY. No cat, owl, characters, gameplay platforms, foreground, text or borders. Atlas has precisely THREE equal horizontal strips stacked vertically, each its own very wide panoramic landscape, no margin. TOP third: ONLY warm pale golden sunset sky, soft clouds and extremely distant lavender hills, no trees/buildings. MIDDLE third: atmospheric blue sage distant riverside forest, small recessed ruined tower silhouettes, river mist; fill entire strip with pale atmospheric sky above and soft river below. BOTTOM third: closer soft sage and muted ochre riverside trees and vegetation with open gaps, fill strip with pale atmospheric sky above and mist below. All three strips low contrast, painterly brush texture, no dark outlines, no horizontal walkable ledges or bridges. In EACH strip left and right edges have identical low-detail mist colors and landscape heights for horizontal reuse; broad subtle forms rather than obvious repeating landmarks. The result must be beautiful painted scenery, separated into the specified three strip regions for runtime composition, not a screenshot of a game.
 
-## Golden River transparent replacement layers — 2026-10-25
+## Golden River transparent replacement layers â 2026-10-25
 
 `Assets/Game/Art/BackgroundStudyArchive/middle-cutout.png` and `near-cutout.png`
 are original RGBA paintings generated with the built-in OpenAI image tool; exact
@@ -311,7 +311,7 @@ strip crossfades, retain image proportions, reject low-alpha halos at runtime an
 place smaller near vegetation below the gameplay plane. This feedback does not
 select A/B/C or approve final production backgrounds.
 
-## Golden River painted terrain and corner framing — 2026-10-25
+## Golden River painted terrain and corner framing â 2026-10-25
 
 `Assets/Game/Art/BackgroundStudyArchive/painted-terrain.png` and
 `foreground-corners.png` were generated with the built-in OpenAI image tool;
@@ -328,7 +328,7 @@ flat collision-aligned grass tops, and sparse dark lower-corner foliage outside
 the landing plane. This remains prototype art and does not approve a final
 background concept, level layout or campaign expansion.
 
-## Golden River painted depth and hanging foliage — 2026-10-25
+## Golden River painted depth and hanging foliage â 2026-10-25
 
 `Assets/Game/Resources/BackgroundStudy/foreground-river.png`, `meadow-surface.png`
 and `hanging-foliage.png` are original generations from the built-in OpenAI image
@@ -345,7 +345,7 @@ sides, and a separate foreground river overlaps the lower cliff bases. This is
 painted depth within the 2D prototype, with no new swimming, moving-platform or
 3D gameplay behavior. No final production art or A/B/C selection is implied.
 
-## Golden River composition refinement — 2026-10-27
+## Golden River composition refinement â 2026-10-27
 
 No new images or generators were used. Existing documented PNGs remain unchanged.
 Human feedback rejected the high water, exaggerated platform perspective and
@@ -356,7 +356,7 @@ line, restrained side shading, larger rock motifs and mipmapped ground textures.
 The original movement/collision geometry and Mika artwork are preserved. This
 records a revision target, not user acceptance of final artwork or an A/B/C choice.
 
-## Connected Golden River painting — 2026-10-27
+## Connected Golden River painting â 2026-10-27
 
 `Assets/Game/Art/BackgroundStudyArchive/connected-river.png` is an original RGBA
 painting generated with the built-in OpenAI image tool; exact model ID was not
@@ -371,7 +371,7 @@ registered background/foreground quads, with shared tint, scale and movement. Sk
 terrain remain separate. Superseded paintings are retained but not loaded by
 this lab. No final production or A/B/C selection is implied.
 
-## River composition correction — 2026-10-28
+## River composition correction â 2026-10-28
 
 User review showed floating-looking cliff bases and missing foreground water.
 No new pixels or external assets were introduced. The same river painting now
@@ -381,7 +381,7 @@ feet, and this bounded course keeps camera height fixed during jumps to retain
 the water. Collision contacts and the four intentional suspended rocks are
 unchanged. These are human-directed prototype refinements, pending visual review.
 
-## Painted terrain modules — 2026-10-28
+## Painted terrain modules â 2026-10-28
 
 Sources: painted-pillar-v2.png and painted-bank-v2.png under
 Assets/Game/Resources/BackgroundStudy/. Original generated PNG pixels are
@@ -399,7 +399,7 @@ body height. No change to Mika, collision layout or physics. Shader alpha clippi
 rejects generated outer haze; pixels remain unmodified. Two-source reuse and body
 stretching remain prototype limitations, with visual acceptance pending.
 
-## Terrain integration grading — 2026-10-28
+## Terrain integration grading â 2026-10-28
 
 No new generated assets. The original pillar/bank PNGs are unchanged. In response
 to feedback about detached-looking platforms, shader grading reduces yellow
@@ -409,7 +409,7 @@ silhouettes. No painted fake foam or independent water texture was introduced.
 Human direction: connect platform lighting and shore contact to the environment;
 final visual acceptance is pending.
 
-## Shore connection and grass registration — 2026-10-28
+## Shore connection and grass registration â 2026-10-28
 
 painted-shore-v2.png under Assets/Game/Resources/BackgroundStudy/ is an original
 transparent painting generated with the built-in OpenAI image tool; exact model
@@ -425,7 +425,7 @@ load-bearing grass rows (pillar 0.748, bank 0.587), rather than brighter leaf ti
 Mika's prefab, presentation and collision physics remain unchanged. Final visual
 acceptance remains pending.
 
-## World-space shore and distant parallax — 2026-10-29
+## World-space shore and distant parallax â 2026-10-29
 
 The user rejected the moving shore contact and clipped middle/near trees, and
 requested a more reliable layered composition. The lab now keeps connected river
@@ -450,7 +450,7 @@ replace cut trees, keep suspended bodies shallow without changing collision tops
 Two-point contact registration, existing paw alignment and separate shore
 buttresses remain; no Mika source or movement physics changes were introduced.
 
-## Separated valley and foreground test — 2026-10-29
+## Separated valley and foreground test â 2026-10-29
 
 New original source: Assets/Game/Resources/BackgroundStudy/recessed-valley-v4.png.
 Built-in OpenAI image generation with transparent output; exact model ID not
@@ -469,7 +469,7 @@ applied only in the shader. The connected-river painting and StudyRiver pass are
 archived and no longer loaded. Existing shelf/pillar/bank art, Mika and physics
 remain unchanged. This is an experimental composition pending visual acceptance.
 
-## Foreground water motion — 2026-10-30
+## Foreground water motion â 2026-10-30
 
 No new bitmap assets or image generation. Existing foreground-river.png pixels
 remain unchanged. Human direction selected Subtle distance, removed comparison
@@ -480,7 +480,7 @@ world-space and driven by explicit time for reproducible captures. Source,
 generator and license records for the painting remain above. The selected
 background factors are sky 0.05, valley 0.14 and canopy 0.08.
 
-## Visible water flow revision — 2026-10-30
+## Visible water flow revision â 2026-10-30
 
 No new source artwork or generation. In response to invisible-looking motion,
 StudyWater increases water/neutral-foam refraction and adds moving light streaks.
@@ -489,7 +489,7 @@ Normal animation uses the shader game clock; explicit time is opt-in for capture
 Original source pixels, warm/dark rocks, alpha wave contour and terrain are
 unchanged. Previous subpixel shimmer is superseded.
 
-## Running water activity — 2026-10-30
+## Running water activity â 2026-10-30
 
 No source pixels or generator changes. Human direction requested stronger water
 motion and more waves during running. Grounded body speed drives a smoothly
@@ -669,31 +669,31 @@ The standalone cat rock was archived with its Unity metadata. The statue was com
 
 2026-11-03. far-valley-panorama-v4.png is an original built-in Imagegen edit of canopy-panorama-v3. Human direction sets three skyline shapes and valley fog, with the former canopy archived. The game positions the new painting higher behind the near valley, and cools its atmospheric color. Exact prompt:
 
-> Edit this transparent 3:1 painted game panorama into a distant atmospheric landscape layer with fully transparent sky above the silhouette. Preserve canvas and opaque coverage at bottom. Shift the main skyline upward into the middle third so distant ridges remain visible behind a nearer forest. At 25–37% across, a densely forested tall ridge with irregular treetops and warm golden rim. At 40–54% across, a broad open valley notch framed by a pair of receding blue-violet ridges, the biggest open distant vista. At 55–70% across, overlapping lower rounded hills with alternating woodland and open slopes. Smoothly connect the three views, soft broad color masses and varied silhouettes, cool blue lavender distance, warm subtle sunset light, mist collected low in valleys, distinct crisp ridge contours, original storybook brushwork. No buildings, no repeated mountains, no white or black sky fill, no frames or text.
+> Edit this transparent 3:1 painted game panorama into a distant atmospheric landscape layer with fully transparent sky above the silhouette. Preserve canvas and opaque coverage at bottom. Shift the main skyline upward into the middle third so distant ridges remain visible behind a nearer forest. At 25â37% across, a densely forested tall ridge with irregular treetops and warm golden rim. At 40â54% across, a broad open valley notch framed by a pair of receding blue-violet ridges, the biggest open distant vista. At 55â70% across, overlapping lower rounded hills with alternating woodland and open slopes. Smoothly connect the three views, soft broad color masses and varied silhouettes, cool blue lavender distance, warm subtle sunset light, mist collected low in valleys, distinct crisp ridge contours, original storybook brushwork. No buildings, no repeated mountains, no white or black sky fill, no frames or text.
 
-## Golden River ascent — 2026-11-04
+## Golden River ascent â 2026-11-04
 Two original PNGs, landmark-hillside-fortress-v1 and shelf-ascent-masonry-v1, generated with the built-in OpenAI image generation tool. Exact model identifier was not exposed. No third-party artwork was used. License follows ASSET-LICENSE.md and its original/generated-art rights caveat. Human direction approved the original painted blue-violet rock, golden foliage and teal ivy style, unique supported ruins and varied platform shapes. The fortress has a continuous opaque hillside below its ruins. The shelf uses a cropped left UV margin to exclude the raised buttress from its standable silhouette. Exact prompts are in docs/design/golden-river-main-route/ascent-prompts.md. Original code supplies platform guides and deterministic motion. Existing source provenance remains applicable. Visual acceptance and human timing remain pending.
 
 The fortress received one additional built-in image edit to fit its entire silhouette inside the canvas and remove the clipped left boundary. The final PNG replaces the intermediate at the same path; its Unity GUID is preserved.
 
-## Ascent preview corrections — 2026-11-04
+## Ascent preview corrections â 2026-11-04
 The user rejected clipped shelf ends, bare guides and stretched cliff banks. The built-in OpenAI image generation tool edited the original generated masonry shelf to create a complete broken end without the raised buttress. A new original tall cliff source was generated for high banks. Exact model identifier is not exposed. Existing ASSET-LICENSE.md original/generated-art policy applies. Human direction preserves golden foliage, blue-violet rock and teal ivy. Full prompts are appended to ascent-prompts.md. Shader grading retains more aqueduct/willow color without brightening the willow. Physics changes and removal of debug-like guides introduce no external asset or dependency.
 
 Final tall-bank source bank-tall-ascent-v1.png is 1060x1484. The renderer retains its native aspect ratio and anchors the authored grass row to the collision surface; the full rocky foot remains below the foreground river. It is used only for high banks after the intro. One late narrow high bank was widened to preserve a submerged base at native proportions. The corrected shelf uses full UVs; the earlier cropped-left treatment is superseded. Bare platform guide lines are removed following user rejection.
 
-## Continuous ascent landscape and matching cliff rim — 2026-11-04
+## Continuous ascent landscape and matching cliff rim â 2026-11-04
 Five built-in OpenAI image-generation edits (model identifier not exposed): two extended landscape compositions, two localized join repairs and one tall-bank vegetation correction. Only original project images were supplied. PhotoCraft 0.19.0 resized the extension studies, masked their generated left halves, preserved the original intro layers, aligned copied layers, and evaluated localized painted join studies. The final two-layer composite keeps the original intro over the continuous extension study with a narrow 32-source-pixel edge transition beyond the intro framing; the localized patch studies were excluded after render review. Layered sources are near-extended-panorama.pcraft and far-extended-panorama.pcraft under docs/design/golden-river-main-route/sources. Final PNGs are near-extended-panorama-v1 (8688x1448) and far-extended-panorama-v1 (4344x724). Unity imports the wider panorama with an 8192 cap; landscape height and original intro texel density are retained. Original source panoramas remain preserved. The tall rim edit uses bank-wide-v3 as the grass/ivy style reference, with detached upper paint specks masked in PhotoCraft. Exact prompts are in ascent-prompts.md. Existing ASSET-LICENSE.md original/generated-art rights caveat applies; no external licensed asset was introduced. Human decisions require continuous background motion, solid platforms, a matching leafy rim and removal of the easy crossing's catch shelf.
 
-## Shelf collision contours — 2026-11-04
+## Shelf collision contours â 2026-11-04
 Codex authored original native polygon geometry against the five existing root/masonry shelf paintings. Contours follow the load-bearing stone body, excluding hanging foliage and roots, and share the exact rendered source registration. No bitmap pixels, character drawings, third-party asset or image-generation request were introduced. Human direction requested silhouette-matched hitboxes, smoother camera motion and correction of an edge-induced airborne hold. Geometry/code follow the repository code license; existing painting provenance remains applicable.
-# Golden River checkpoint landmarks — 2026-11-05
+# Golden River checkpoint landmarks â 2026-11-05
 
 Original generated artwork: `Assets/Game/Resources/GoldenRiver/checkpoint-states-v1.png`, `checkpoint-tree-v1.png`, and `checkpoint-arch-v1.png`. Created with the built-in image generation tool; underlying model identifier not exposed. No external asset/license dependency; generated for this repository and public redistribution. Human decisions: distinct tree/ruin checkpoint settings, clean transparent cutouts, complete grounded feet, blue-violet stone and golden foliage; dark unvisited paw, warm glowing current paw, dark burnt-orange passed paw without emission. The user rejected the initial pale passed state. Final sprite atlas removes the intermediate white halo. Runtime shader adds restrained engraving-only pulsing, no external bloom. Prompt specifications and generation/edit decisions: [checkpoint authoring](docs/design/golden-river-main-route/checkpoints-and-pacing.md).
 
 2026-11-05 checkpoint grounding correction: original code-authored, UV-registered grass overlap meshes reuse the corresponding existing platform painting/material without editing bitmap pixels. Stone, tree roots and arch feet are embedded 0.08 world units. No new generator, third-party asset or license dependency. Human direction: visible contact should activate the checkpoint, with vegetation hiding the pasted-looking bottom seams.
 
 2026-11-05 checkpoint activation presentation: original code-authored shader interpolation and fourteen procedural soft radial spark quads reuse the existing checkpoint atlas. Human direction: gradually brighten only the touched checkpoint and release warm rising sparks; keep the distant passed marker change immediate. The fixed stone silhouette is preserved while engraving colors blend. No new bitmap generation or third-party asset/license dependency.
-# Golden River finale paintings — 2026-11-08
+# Golden River finale paintings â 2026-11-08
 
 Original generated project artwork made with the built-in OpenAI image generation tool (exact underlying model ID not exposed), with no third-party sources or additional third-party redistribution restriction. Files in `Assets/Game/Resources/GoldenRiver`: `finale-wall-v1.png`, `finale-pier-v1.png`, `finale-garden-v1.png`, `finale-hillside-v1.png`, `finale-gate-v1.png`, `finale-guide-v1.png` and `finale-vertical-guide-v1.png`. Two additional original generated landscape strips extend the existing near/far panoramas through PhotoCraft native compositions in `docs/design/golden-river-main-route/sources/finale-{near,far}-panorama.pcraft`.
 
@@ -702,13 +702,13 @@ Human decisions: retain painted golden grass/daisies, violet stone and deep teal
 Follow-up on 2026-11-08: `finale-rubble-v1.png` is an additional original built-in OpenAI image generation asset (exact model not exposed), with no third-party source or additional third-party redistribution restriction. Human direction rejected a floating grass-topped shelf on top of a terrace and instead selected a low, flat-based stack of blue-violet fallen masonry, small teal moss and warm edges, without a lawn, hanging underside, scenery or halo. It is integrated with a stepped solid contour and registered grass at its base. The full final prompt specification is in the linked Finale art record.
 
 
-## Golden River watchtower detour � 2026-11-08
+## Golden River watchtower detour  2026-11-08
 
 `Assets/Game/Resources/GoldenRiver/finale-watchtower-v1.png` is an original generated transparent painting made with the built-in OpenAI image generation tool (exact model identifier not exposed). Source output: `exec-c32edae8-5c5e-4fbe-9ab3-f8a6619a7ad6.png`. Existing `ASSET-LICENSE.md` generated-art policy applies; no external asset or licensed reference was supplied. Human creative direction: lengthen the measured 100-second finale through a collapsed tower with a short reversal, varied landings and local recovery, preserving golden vegetation, violet masonry and teal ivy. Full prompt and integration decisions are recorded in `docs/design/golden-river-main-route/finale-art.md`.
 
-The existing near panorama is extended to 14332�1448 using an original generated right-hand continuation (`exec-85ff45e6-365c-4214-ace3-bd4154ece0d6.png`, built-in image generation, exact model not exposed) and PhotoCraft composition. The original project's terminal edge was the only reference; the original intro/ascent mapping is preserved. Editable source: `docs/design/golden-river-main-route/sources/watchtower-near-panorama.pcraft`. The generated-art policy above applies. Prompt, rejected low-ridge study and contour/ground decisions are documented in `finale-art.md`.
+The existing near panorama is extended to 14332×1448 using an original generated right-hand continuation (`exec-85ff45e6-365c-4214-ace3-bd4154ece0d6.png`, built-in image generation, exact model not exposed) and PhotoCraft composition. The original project's terminal edge was the only reference; the original intro/ascent mapping is preserved. Editable source: `docs/design/golden-river-main-route/sources/watchtower-near-panorama.pcraft`. The generated-art policy above applies. Prompt, rejected low-ridge study and contour/ground decisions are documented in `finale-art.md`.
 
-## Mika water-recovery prototype — 2026-10-31
+## Mika water-recovery prototype â 2026-10-31
 
 - Asset: `Assets/Game/Resources/WaterRecovery/reactions.png`, four complete-character
   reaction drawings in a horizontal atlas. Original generated artwork from the
@@ -731,7 +731,7 @@ The existing near panorama is extended to 14332�1448 using an original generated
   cutout rig or whole-body deformation. Editor import preserves native proportions
   without mipmaps or compression. Visual acceptance remains pending under #60.
 
-## Mika storyboard water-entry revision — 2026-10-31
+## Mika storyboard water-entry revision â 2026-10-31
 
 - Active asset: `Assets/Game/Resources/WaterRecovery/turn-reactions.png`, eight
   connected head-and-neck drawings in a four-column/two-row atlas. Original
@@ -757,25 +757,25 @@ The existing near panorama is extended to 14332�1448 using an original generated
 - Concept approval permits implementation; final in-game visual acceptance
   remains pending.
 
-## Golden River shark — 2026-11-13
+## Golden River shark â 2026-11-13
 
 - Water recovery shark frames at `Assets/Game/Resources/WaterRecovery/shark-frames.png`.
 - Original artwork drawn and exported through PhotoCraft 0.23.1 MCP using manually specified filled curves and ellipses. The four registered poses cover approach, opening jaws, full gape and closing jaws. No external source artwork or generative model was used.
 - The requested creative direction was a rare shark encounter. The artwork uses a stylized blue-gray silhouette and a bloodless bite followed by checkpoint recovery. License is the repository license.
 
-## Golden River shark breach — 2026-11-13
+## Golden River shark breach â 2026-11-13
 
 - Runtime atlas: `Assets/Game/Resources/WaterRecovery/shark-breach-frames.png`.
 - Original OpenAI ImageGen artwork, exact model ID unavailable. PhotoCraft 0.23.1 MCP cropped and exported the registered transparent atlas. The earlier PhotoCraft drawing remains archived in Git history.
 - Human direction: realistic great white anatomy and muted shading, high breach, downward catch and larger water impacts. Repository asset terms apply. See [artwork and prompt](docs/design/water-recovery/shark-breach-art.md).
 
-## Golden River shark splash — 2026-11-13
+## Golden River shark splash â 2026-11-13
 
 - Runtime atlas at `Assets/Game/Resources/WaterRecovery/shark-splash-frames.png`.
 - Original OpenAI ImageGen artwork, exact model ID unavailable. PhotoCraft 0.23.1 MCP resized and exported the alpha atlas. Repository asset terms apply.
 - Human direction used irregular water sheets, foam and receding surface ripples to match the painted river. See [artwork and prompt](docs/design/water-recovery/shark-breach-art.md).
 
-## Golden River camera-facing shark — 2026-11-13
+## Golden River camera-facing shark â 2026-11-13
 
 - Runtime atlas at `Assets/Game/Resources/WaterRecovery/shark-lunge-frames.png`.
 - Original OpenAI ImageGen artwork, exact model ID unavailable. PhotoCraft 0.23.1 MCP resized and exported the alpha atlas. Repository asset terms apply.
@@ -886,7 +886,7 @@ external artwork or image generator is involved; the owner accepted this initial
 ## Launcher splash
 
 On 2026-11-27, the launcher reused the original painted menu valley, Golden River
-HUD paint and Mika's four selected gameplay run drawings (poses 4–7 with their
+HUD paint and Mika's four selected gameplay run drawings (poses 4â7 with their
 existing sole pivots). Source and generator records appear in the corresponding
 art entries above. No new image model was used. The artwork remains under
 ASSET-LICENSE.md. Human direction placed Mika on a brass-edged painted loading
@@ -969,3 +969,29 @@ native composition command is tools/prepare-background-ascent-connection.ps1.
 The connected exports and source paintings remain Editor-only review assets.
 Their actual Unity connection and coverage are subject to review; this is not
 whole-level acceptance or final release validation.
+
+## Golden River Milestone 1 courtyard forest-plus-ruin sample - 2026-12-07
+
+`Assets/Game/Editor/BackgroundCourtyardArt/courtyard-ruin-magenta-v1.png`
+(`1376x768`), `courtyard-flank-left-v1.png`, and `courtyard-taper-right-v1.png`
+are original generated paintings produced on 2026-12-06/07 using the built-in
+Antigravity `image-generator` tool (exact underlying image model identifier not
+exposed), anchored on the owner-approved project references
+`examples/b-open-ruins.png`, `examples/a-wooded-ridges.png`, and
+`BackgroundAscentArt/wooded-valley-v1.png`. No external third-party stock or
+licensed references were introduced. Terms: `ASSET-LICENSE.md` to the extent
+applicable rights exist.
+
+Owner review identified white edge specks and inverted sharpness on earlier
+white-background (`#FFFFFF`) iterations and established the production workflow:
+single-attempt generation on flat chroma magenta (`#FF00FF`) extracted with
+`tools/extract-chroma-alpha.ps1` (spill suppression and edge decontamination).
+PhotoCraft CLI 0.24.1 (`tools/prepare-courtyard-sample.ps1`) composes the final
+`courtyard-ruin-connected-v1.png` (`2220x768`, placed at `108 tx/u` ahead of
+receding `wooded-valley-connected-v1.png` at `_Fog=0.34` and
+`distant-ridges-connected-v1.png` at `_Fog=0.45`), preserving editable PhotoCraft
+sources in `docs/design/golden-river-backgrounds/sources/`.
+
+Accepted by the owner on 2026-12-07 as the Milestone 1 baseline before batched
+Milestone 2 production. All artwork and `BackgroundCourtyardReview.cs` remain
+Editor-only and outside player packages.

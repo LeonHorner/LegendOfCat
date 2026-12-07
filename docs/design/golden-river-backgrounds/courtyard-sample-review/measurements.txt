@@ -1,0 +1,10 @@
+Unity 6000.3.27f2
+Ruin texture: 2220x768 (22,20x7,68 units @ 100 tx/u)
+Near forest: 3960x724, Far ridges: 3960x724
+1080p demand: 98,182 tx/u. Travel: 0.22 (ruin) / 0.14 (near) / 0.08 (far).
+Shot 01-forest-approach: platform[19] cam=(1378,60, 8,26)
+Shot 02-courtyard-base: platform[20] cam=(1390,60, 7,86)
+Shot 03-courtyard-switchback: platform[22] cam=(1396,60, 10,87)
+Shot 04-courtyard-terrace: platform[26] cam=(1415,60, 13,97)
+Shot 05-courtyard-exit: platform[30] cam=(1449,20, 13,56)
+Max split-vs-continuous mean RGB error (0-255): 0,011664
