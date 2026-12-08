@@ -10,6 +10,17 @@ Breaking headers such as `feat!:`, `fix!:`, and `fix(api)!:` or exact uppercase 
 
 Unity EditMode tests and Windows/Linux builds run after planning. Packaging retains the launcher, smoke checks, installers, feeds and Delta verification. Publication waits for all required jobs. Linux startup uses Xvfb; this is not a graphical installation test.
 
+### Bundled release notes
+
+Each package contains the installed version's own release notes, so Versions & Updates shows them on a first launch without internet access.
+
+1. **Plan.** `npm run release:plan` fixes the changelog date (`RELEASE_DATE`, UTC, exposed as the `date` output), runs the semantic-release dry run on the dispatched commit and writes the generated notes to `artifacts/release-notes/release-notes.json`. The workflow keeps them as the `bundled-release-notes` artifact. The format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on a non-stable version or empty notes.
+2. **Build.** Unity receives `-releaseNotes release-notes/release-notes.json`. `BuildGame.Build` rejects notes for another version, tag or URL before building and afterwards writes them to `<Player>_Data/StreamingAssets/release-notes.json`, read-only installed content. Pull-request validation builds pass no notes and therefore ship none.
+3. **Package.** Before Velopack packaging, `node tools/bundled-release-notes.mjs verify` checks that each player contains exactly the planned notes for the planned version.
+4. **Publish.** The publish job passes `RELEASE_DATE` and `PLANNED_NOTES`. The `tools/bundled-release-notes.mjs` semantic-release step runs after note generation and before the tag or GitHub Release exist. If the regenerated notes differ from the bundled notes in any way, publication stops untagged; inspect before recovery. The GitHub Release body, download links and metadata are unchanged.
+
+`tools/bundled-release-notes.test.mjs` and `tools/release-integration.test.mjs` cover the format, the package check and a real plan/publish cycle across a changed UTC day.
+
 ### Interrupted release recovery
 
 semantic-release treats an existing reachable version tag as a release boundary, even if publication failed. Do not blindly rerun or move/delete a tag. Inspect the original run, tag target, GitHub Release, uploaded assets and feeds, and preserve the original artifacts. Determine a manual recovery with explicit authorization; do not publish incomplete assets or overwrite a release. A rerun uses the original workflow commit, not later fixes. Builds remain unsigned until signing is configured.
@@ -99,7 +110,9 @@ The package entry opens the Unity start menu immediately without a launcher wind
 Play opens a test view; Settings contains the future Language option and Versions & Updates.
 The updater checks public stable GitHub Releases in the background. Each new available version
 prompts once with Update now / Later; Later persists across restarts and leaves a Settings badge.
-Versions & Updates shows stable release history and release notes. Older versions cannot be installed.
+Versions & Updates shows stable release history and release notes, with one View on GitHub button that opens https://github.com/LeonHorner/LegendOfCat/releases. Older versions cannot be installed.
+
+Release history is offline-first. At startup the game shows, without waiting for the network, the last successfully fetched GitHub history (`release-history.json`) merged with the installed version's bundled notes. Entries are deduplicated by version (`v1.2.3` equals `1.2.3`; GitHub's copy wins), sorted newest first and limited to 100. A successful **complete** paginated GitHub response replaces the snapshot atomically; the launcher sends nothing for timeouts, rate limits, malformed responses or failed pages, and an empty or invalid list never replaces the saved snapshot. The history is refreshed only by the launcher's existing update check: once at game start and when the player chooses Check for updates or Retry. Opening the page or a timer never triggers a request. The page does not label where entries came from; the newest successful fetch simply replaces the list. Editor, preview and development builds bundle no notes and show no invented entries. The update check and its warnings are independent of this history.
 Only the latest newer compatible stable version can be installed. Prereleases are excluded.
 Downloads show progress while Unity remains open. Once ready, Unity exits and the background
 helper waits for both game and package entry to exit, installs the update and restarts the game.
@@ -118,6 +131,8 @@ Current menu/update state is stored under `Application.persistentDataPath`:
   `$XDG_CONFIG_HOME/unity3d/LeonHorner/LegendOfCat/` when set)
 
 `menu-settings.json` stores versioned menu/update reminder settings.
+`release-history.json` caches the last successful stable release history for offline use
+(see [the cache format](data-migrations.md#release-history-cache)); it never touches settings or saves.
 `updates.log` and `update-pending.txt` support update diagnostics and recovery;
 versioned settings backups may also exist. Gameplay saves/editable levels are **not yet
 implemented**; when added, they must use this persistent-data directory and the

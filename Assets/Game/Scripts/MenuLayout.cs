@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class MenuLayout
@@ -24,4 +25,32 @@ public static class MenuLayout
 
     public static float Scale(Rect region)
         => Mathf.Clamp(Mathf.Min(region.width / 420f, region.height / 600f), 0.85f, 1.2f);
+}
+
+// Keyboard focus rules for the IMGUI menus, kept free of GUI calls so they can be tested.
+public static class MenuFocus
+{
+    // Space kept above a focused control when the content scrolls to reveal it.
+    public const float RevealMargin = 80;
+
+    // Tab/Down move forward, Shift+Tab/Up backward, wrapping around. Without a focused
+    // control, forward starts at the first control and backward at the last.
+    // Returns null when the key does not navigate or there is nothing to focus.
+    public static string Next(IList<string> controls, string focused, KeyCode key, bool shift)
+    {
+        if (controls == null || controls.Count == 0) return null;
+        if (key != KeyCode.Tab && key != KeyCode.DownArrow && key != KeyCode.UpArrow) return null;
+        bool backward = shift || key == KeyCode.UpArrow;
+        int index = controls.IndexOf(focused);
+        if (index < 0) return controls[backward ? controls.Count - 1 : 0];
+        return controls[(index + (backward ? -1 : 1) + controls.Count) % controls.Count];
+    }
+
+    // Enter activates the focused control; Alt+Enter is reserved for fullscreen.
+    public static bool Activates(KeyCode key, bool alt) => !alt && (key == KeyCode.Return || key == KeyCode.KeypadEnter);
+
+    // Scroll position that reveals a newly focused control. Pinned controls sit outside the
+    // scrolling content (for example Back to settings), so focusing them keeps the content in place.
+    public static float Reveal(float currentScroll, float controlTop, bool pinned)
+        => pinned ? currentScroll : Mathf.Max(0, controlTop - RevealMargin);
 }

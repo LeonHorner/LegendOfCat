@@ -28,6 +28,9 @@ public sealed partial class StarterScreen : MonoBehaviour
     Preferences preferences = new Preferences();
     VersionedJsonFile settingsFile;
     Release[] releases = new Release[0];
+    // Installed-version notes shipped in the package.
+    Release bundledRelease;
+    string bundledNotesPath, historyCachePath;
     string page = "menu", state = "development", available = "", error = "", warning = "";
     string preferencesPath;
     bool popup, applying;
@@ -197,6 +200,9 @@ public sealed partial class StarterScreen : MonoBehaviour
         if (Environment.GetCommandLineArgs().Contains("--smoke-test")) { Application.Quit(0); return; }
         preferencesPath = Path.Combine(Application.persistentDataPath, "menu-settings.json");
         LoadPreferences();
+        bundledNotesPath = Path.Combine(Application.streamingAssetsPath, ReleaseHistory.BundledFileName);
+        historyCachePath = Path.Combine(Application.persistentDataPath, ReleaseHistory.CacheFileName);
+        LoadReleaseHistory();
         if (!Application.isEditor) LoadDisplay();
 #if LEGEND_OF_CAT_PREVIEW
         messages.Enqueue("{\"state\":\"history\",\"releases\":[{\"version\":\"0.1.0 (preview example)\",\"notes\":\"Sample release notes for UI inspection. No release has been published.\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/\"}]}");
@@ -207,6 +213,25 @@ public sealed partial class StarterScreen : MonoBehaviour
         StartCoroutine(CapturePreview());
 #endif
     }
+    // Offline-first: show the last successful GitHub snapshot and the bundled notes before any request.
+    void LoadReleaseHistory()
+    {
+        if (Preview) return;
+        bundledRelease = ReleaseHistory.LoadBundled(bundledNotesPath, Application.version);
+        releases = ReleaseHistory.Merge(bundledRelease, ReleaseHistory.LoadCache(historyCachePath, out _));
+    }
+
+    void ReceiveReleaseHistory(Release[] incoming)
+    {
+        if (Preview) { releases = incoming ?? new Release[0]; return; }
+        var fresh = ReleaseHistory.Valid(incoming);
+        // An empty or entirely invalid response is not a usable snapshot; keep what is shown and saved.
+        if (fresh.Length == 0) return;
+        releases = ReleaseHistory.Merge(bundledRelease, fresh);
+        if (historyCachePath != null && !ReleaseHistory.SaveCache(historyCachePath, fresh, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
+            Debug.LogWarning("The release history could not be saved for offline use. The previous copy was kept.");
+    }
+
     void LoadPreferences()
     {
         settingsFile = MenuSettings.Open(preferencesPath);
@@ -254,7 +279,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             Message message;
             try { message = JsonUtility.FromJson<Message>(line); } catch (Exception) { continue; }
             if (message == null || string.IsNullOrEmpty(message.state)) continue;
-            if (message.state == "history") { releases = message.releases ?? new Release[0]; continue; }
+            if (message.state == "history") { ReceiveReleaseHistory(message.releases); continue; }
             if (message.state == "warning") { warning = message.message; continue; }
             state = message.state;
             progress = Mathf.Clamp(message.progress, 0, 100);
@@ -484,7 +509,6 @@ public sealed partial class StarterScreen : MonoBehaviour
         else if (stompArena != null) stompArena.TogglePause();
     }
     void OnApplicationQuit() { SaveVolumePreference(); ObserveDisplay(true); platform?.Dispose(); }
-    public static bool IsReleaseUrl(string url) => UpdatePolicy.IsReleaseUrl(url);
     string StatusText()
     {
         switch (state) {

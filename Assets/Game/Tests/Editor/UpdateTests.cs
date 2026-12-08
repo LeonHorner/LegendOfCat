@@ -191,7 +191,7 @@ public class UpdateTests
     {
         CreateScreen();
         Receive("{\"state\":\"available\",\"version\":\"1.1.0\"}");
-        Receive("{\"state\":\"history\",\"releases\":[{\"version\":\"v1.0.0\",\"notes\":\"First release\"}]}");
+        Receive("{\"state\":\"history\",\"releases\":[{\"version\":\"v1.0.0\",\"notes\":\"First release\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.0.0\"}]}");
         Receive("{\"state\":\"warning\",\"message\":\"Previous installation incomplete\"}");
         Assert.That(Get("state"), Is.EqualTo("available"));
         Assert.That(((Array)Get("releases")).Length, Is.EqualTo(1));

@@ -25,6 +25,7 @@ jobs:
       contents: write
     outputs:
       version: ${{ steps.plan.outputs.version }}
+      date: ${{ steps.plan.outputs.date }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,13 +37,21 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Test version analysis before Unity builds
-        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/release-assets.test.mjs tools/delta-release.test.mjs
+        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/release-assets.test.mjs tools/delta-release.test.mjs tools/bundled-release-notes.test.mjs
       - id: plan
         run: npm run release:plan
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLOW_MINOR: ${{ inputs.allow_minor }}
           ALLOW_MAJOR: ${{ inputs.allow_major }}
+      - name: Keep planned release notes for bundling
+        if: steps.plan.outputs.version != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundled-release-notes
+          path: artifacts/release-notes
+          if-no-files-found: error
+          retention-days: 7
       - name: Check Unity account credentials
         if: steps.plan.outputs.version != ''
         env:
@@ -107,6 +116,11 @@ jobs:
           key: unity-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}-${{ github.sha }}
           restore-keys: |
             unity-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}-
+      - name: Fetch planned release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: bundled-release-notes
+          path: release-notes
       - uses: game-ci/unity-builder@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,7 +131,7 @@ jobs:
           buildMethod: BuildGame.Build
           versioning: Custom
           version: ${{ needs.plan.outputs.version }}
-          customParameters: -releaseVersion ${{ needs.plan.outputs.version }} -releaseOutput build/${{ matrix.platform }}/Game/${{ matrix.player }}
+          customParameters: -releaseVersion ${{ needs.plan.outputs.version }} -releaseNotes release-notes/release-notes.json -releaseOutput build/${{ matrix.platform }}/Game/${{ matrix.player }}
       - uses: actions/upload-artifact@v7
         with:
           name: player-${{ matrix.platform }}
@@ -133,10 +147,12 @@ jobs:
             platform: win
             rid: win-x64
             executable: LegendOfCat.exe
+            data: LegendOfCat_Data
           - os: ubuntu-22.04
             platform: linux
             rid: linux-x64
             executable: LegendOfCat
+            data: LegendOfCat_Data
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -156,6 +172,15 @@ jobs:
         with:
           name: player-${{ matrix.platform }}
           path: publish/Game
+      - name: Fetch planned release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: bundled-release-notes
+          path: artifacts/release-notes
+      - name: Verify bundled installed-version release notes
+        run: |
+          node tools/bundled-release-notes.mjs verify publish/Game/${{ matrix.data }}/StreamingAssets/release-notes.json ${{ needs.plan.outputs.version }} artifacts/release-notes/release-notes.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish launcher
         run: |
           dotnet publish Launcher/Launcher.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:Version=${{ needs.plan.outputs.version }} -o publish
@@ -225,8 +250,13 @@ jobs:
           pattern: release-*
           merge-multiple: true
           path: artifacts/releases
+      - name: Fetch planned release notes
+        uses: actions/download-artifact@v8
+        with:
+          name: bundled-release-notes
+          path: artifacts/release-notes
       - name: Test version analysis and approval
-        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs
+        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/bundled-release-notes.test.mjs
       - name: Test release asset and download-link contract
         run: node --test tools/release-assets.test.mjs tools/delta-release.test.mjs
       - name: Stage clean player downloads and update packages
@@ -237,4 +267,6 @@ jobs:
           ALLOW_MINOR: ${{ inputs.allow_minor }}
           ALLOW_MAJOR: ${{ inputs.allow_major }}
           EXPECTED: ${{ needs.plan.outputs.version }}
+          RELEASE_DATE: ${{ needs.plan.outputs.date }}
+          PLANNED_NOTES: artifacts/release-notes/release-notes.json
         run: npm run release

@@ -70,6 +70,16 @@ format is introduced.
 
 `display-settings.json` is independent from `menu-settings.json` and starts at schemaVersion 0. It stores `width` (640–16384), `height` (360–16384) and `fullscreen` (boolean). It uses `VersionedJsonFile` to preserve unknown fields and block writes to invalid, unreadable or newer files. A missing file defaults to a windowed 1280 × 720 player. Display settings never reset menu settings or game saves.
 
+## Release history cache
+
+`release-history.json` is a disposable cache, not player-owned data: it can always be rebuilt by the next successful online check. It starts at its own schemaVersion **0** (unreleased; it may still evolve in place until it ships):
+
+`{ "schemaVersion": 0, "fetchedAt": 1764921600, "releases": [ { "version": "v1.2.3", "notes": "<Markdown>", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3" } ] }`
+
+`fetchedAt` is the Unix time in seconds of the successful fetch. At most 100 releases are stored, each with a stable `vX.Y.Z` or `X.Y.Z` version, an official release URL and notes of at most 256 KiB. It is written through `VersionedJsonFile` (atomic temporary file + replace) and only from a non-empty validated GitHub response. Loading never rewrites it. A newer schemaVersion is preserved byte-for-byte and never overwritten. An unreadable or invalid cache is ignored when loading; the next successful refresh renames it to `release-history.json.invalid.<id>.bak` and writes a fresh snapshot.
+
+The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json` are read-only build content, not persistent data; see [Releasing](releasing.md#bundled-release-notes).
+
 ## Checklist for each future issue or PR
 
 - Identify every affected format, its current version and whether the change is compatible.

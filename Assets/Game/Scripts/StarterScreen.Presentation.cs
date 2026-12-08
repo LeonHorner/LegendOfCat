@@ -80,14 +80,14 @@ public sealed partial class StarterScreen
         control = control ?? label;
         GUI.SetNextControlName(control);
         if (GUI.enabled) focusable.Add(control);
-        bool keyboard = GUI.enabled && !Event.current.alt && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
-            (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+        bool keyboard = GUI.enabled && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
+            MenuFocus.Activates(Event.current.keyCode, Event.current.alt);
         if (keyboard) Event.current.Use();
         bool clicked = GUILayout.Button(label, buttonStyle, GUILayout.MinHeight(gameplayMenuVisible ? 48 : Mathf.Max(48, 48 / guiScale)));
         if (revealFocus && Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == control) {
             var rect = GUILayoutUtility.GetLastRect();
-            if (popup) popupScroll.y = Mathf.Max(0, rect.y - 80);
-            else if (!fixedNavigation) scroll.y = Mathf.Max(0, rect.y - 80);
+            if (popup) popupScroll.y = MenuFocus.Reveal(popupScroll.y, rect.y, false);
+            else scroll.y = MenuFocus.Reveal(scroll.y, rect.y, fixedNavigation);
             revealFocus = false;
         }
         return clicked || keyboard;
@@ -95,12 +95,10 @@ public sealed partial class StarterScreen
     void NavigateFocus()
     {
         var e = Event.current;
-        if (e.type != EventType.KeyDown || previousFocus.Count == 0) return;
-        if (e.keyCode != KeyCode.Tab && e.keyCode != KeyCode.DownArrow && e.keyCode != KeyCode.UpArrow) return;
-        int index = previousFocus.IndexOf(GUI.GetNameOfFocusedControl());
-        int direction = e.shift || e.keyCode == KeyCode.UpArrow ? -1 : 1;
-        index = (index + direction + previousFocus.Count) % previousFocus.Count;
-        GUI.FocusControl(previousFocus[index]);
+        if (e.type != EventType.KeyDown) return;
+        var next = MenuFocus.Next(previousFocus, GUI.GetNameOfFocusedControl(), e.keyCode, e.shift);
+        if (next == null) return;
+        GUI.FocusControl(next);
         revealFocus = true;
         e.Use();
     }
@@ -199,6 +197,7 @@ public sealed partial class StarterScreen
             GUI.enabled = !popup;
             GUILayout.Space(16);
             Label("Release history", headingStyle);
+            if (Button("View on GitHub", "releases-page")) Application.OpenURL(UpdatePolicy.ReleasesPageUrl);
             if (releases.Length == 0) Label("No release history loaded.", smallStyle);
             for (int index = 0; index < Mathf.Min(releases.Length, ReleaseHistory.MaxReleases); index++) {
                 var release = releases[index];
@@ -212,7 +211,6 @@ public sealed partial class StarterScreen
                     if (block.Heading && ReleaseHistory.IsVersionHeading(block.Text, release.version)) continue;
                     Label(block.Text, block.Heading ? headingStyle : textStyle);
                 }
-                if (Button("View full notes on GitHub", "release-" + index) && IsReleaseUrl(release.url)) Application.OpenURL(release.url);
                 GUILayout.EndVertical();
             }
             if (releases.Length > ReleaseHistory.MaxReleases) Label("More releases are available on GitHub.", smallStyle);
