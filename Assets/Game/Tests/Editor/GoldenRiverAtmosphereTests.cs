@@ -172,16 +172,19 @@ public class GoldenRiverAtmosphereTests
         Assert.That(cat, Is.Not.Null, "The course must initialize its player.");
         var audio = (Behaviour)course.GetComponent(Runtime("GoldenRiverAudio"));
         Assert.That(audio, Is.Not.Null, "Selected audio is installed for the owner-authorized in-game review.");
-        Assert.That(course.GetComponentsInChildren<AudioSource>().Length, Is.EqualTo(3));
+        Assert.That(course.GetComponentsInChildren<AudioSource>().Length, Is.EqualTo(4));
         Assert.That(Resources.Load<AudioClip>("GoldenRiverAudio/jump"), Is.Null);
         Assert.That(Resources.Load<AudioClip>("GoldenRiverAudio/complete"), Is.Null,
             "Rejected movement/completion clips must stay excluded.");
+        Assert.That(Resources.Load<AudioClip>("GoldenRiverAudio/finish"), Is.Not.Null,
+            "Approved warm sunlit finish chord must be installed.");
         exits = 0;
         course.GetType().GetEvent("ExitReached").AddEventHandler(course, (Action)CountExit);
         course.enabled = cat.enabled = audio.enabled = false;
         ((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled = false;
         var river = course.transform.Find("River ambience").GetComponent<AudioSource>();
         var wind = course.transform.Find("Passing wind").GetComponent<AudioSource>();
+        var birds = course.transform.Find("Distant birds").GetComponent<AudioSource>();
         var landmark = course.transform.Find("Checkpoint sound").GetComponent<AudioSource>();
         int captureRate = Time.captureFramerate;
         float volume = AudioListener.volume;
@@ -265,7 +268,33 @@ public class GoldenRiverAtmosphereTests
                 Assert.That(bank, Does.Contain(wind.clip));
                 Assert.That(wind.clip, Is.Not.SameAs(previous), "Consecutive wind gestures must differ.");
             }
+            // River fades smoothly to silence when climbing out of sight of the valley water.
+            var audioType = Runtime("GoldenRiverAudio");
+            Assert.That((float)audioType.GetMethod("RiverVolumeForHeight").Invoke(null, new object[] { 0f }), Is.EqualTo(.14f).Within(.001f));
+            Assert.That((float)audioType.GetMethod("RiverVolumeForHeight").Invoke(null, new object[] { 6.5f }), Is.Zero);
+            Assert.That((float)audioType.GetMethod("RiverVolumeForHeight").Invoke(null, new object[] { 14f }), Is.Zero);
+
+            // Sparse woodland bird calls play without immediate repetition and obey pause/reset.
+            Call(audio, "ResetSounds");
+            Assert.That(birds.isPlaying, Is.False);
+            var birdBank = (AudioClip[])Field(audio, "birdClips");
+            Assert.That(birdBank.Length, Is.EqualTo(4));
+            Assert.That(birdBank.All(clip => clip && clip.length >= 8f && clip.length <= 10.5f), Is.True);
+            Assert.That(birdBank.Distinct().Count(), Is.EqualTo(4));
+            Call(audio, "AdvanceAmbience", 6f);
+            Assert.That(birds.isPlaying, Is.True);
+            var firstBird = birds.clip;
+            Assert.That(birdBank, Does.Contain(firstBird));
+            Call(audio, "AdvanceAmbience", firstBird.length);
+            Assert.That(birds.isPlaying, Is.False);
+            float birdGap = (float)Field(audio, "birdWait");
+            Assert.That(birdGap, Is.InRange(10f, 20f));
+            Call(audio, "AdvanceAmbience", birdGap + .1f);
+            Assert.That(birds.isPlaying, Is.True);
+            Assert.That(birds.clip, Is.Not.SameAs(firstBird), "Consecutive bird calls must differ.");
             Call(course, "RetryCheckpoint");
+            Assert.That(birds.isPlaying, Is.False);
+            Assert.That(Field(audio, "birdWait"), Is.EqualTo(6f));
             Assert.That(wind.isPlaying, Is.False);
             Assert.That(Field(audio, "windWait"), Is.EqualTo(4f));
             Assert.That(river.loop, Is.True);
@@ -295,8 +324,13 @@ public class GoldenRiverAtmosphereTests
             Call(menu, "OnApplicationFocus", true);
             Assert.That(Read(course, "Completion"), Is.SameAs(result), "Backgrounding cannot reopen a completed run.");
             Assert.That(body.simulated, Is.False, "Success freezes Mika at the real exit.");
-            Assert.That(landmark.isPlaying, Is.False, "Finish stops the checkpoint cue; no unselected completion sound.");
+            Assert.That(landmark.isPlaying, Is.True, "Finish plays the approved sunlit finish chord.");
+            Assert.That(landmark.clip.name, Is.EqualTo("finish"));
             Assert.That(river.isPlaying, Is.False);
+            Assert.That(birds.isPlaying, Is.False);
+            Assert.That(Read(course, "FinishMenuReady"), Is.False, "Sunlit-gate presentation runs briefly before showing the finish menu.");
+            Call(course, "RevealFinishMenuNow");
+            Assert.That(Read(course, "FinishMenuReady"), Is.True);
             Call(course, "Update");
             Assert.That(Read(course, "Completion"), Is.SameAs(result));
             Assert.That(exits, Is.EqualTo(1));
@@ -304,9 +338,11 @@ public class GoldenRiverAtmosphereTests
             Assert.That(body.simulated, Is.False, "Pause cannot dismiss success or resume movement.");
             Call(course, "RetryCheckpoint");
             Assert.That(Read(course, "Completion"), Is.Null);
+            Assert.That(Read(course, "FinishPresentationElapsed"), Is.Zero);
             Assert.That(body.simulated, Is.True);
             Assert.That(landmark.isPlaying, Is.False);
             Assert.That(wind.isPlaying, Is.False);
+            Assert.That(birds.isPlaying, Is.False);
             Assert.That(river.isPlaying, Is.True);
             Call(cat, "RespawnAt", exit);
             Physics2D.SyncTransforms();
@@ -318,7 +354,7 @@ public class GoldenRiverAtmosphereTests
             Assert.That(Read(course, "Completion"), Is.Null);
             Assert.That(Read(run, "ElapsedSeconds"), Is.Zero);
             course.gameObject.SetActive(false);
-            Assert.That(new[] { river, wind, landmark }.All(s => !s.isPlaying), Is.True);
+            Assert.That(new[] { river, wind, birds, landmark }.All(s => !s.isPlaying), Is.True);
             Assert.That(Energy(), Is.LessThan(.0001f), "Disabled level sources must leave no mixed sound.");
         } finally {
             if (recording) AudioRenderer.Stop();

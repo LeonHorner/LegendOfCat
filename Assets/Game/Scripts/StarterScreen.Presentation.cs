@@ -172,12 +172,14 @@ public sealed partial class StarterScreen
             Label("Checkpoint: Fantasy Achievement Unlock - Magical Stinger by TommasoMotteran. CC BY 4.0. Adapted: excerpt, softer entrance, bell-layer removal and extended shimmer.");
             if (Button("Checkpoint source and author")) Application.OpenURL("https://freesound.org/people/TommasoMotteran/sounds/859080/");
             if (Button("CC BY 4.0 license")) Application.OpenURL("https://creativecommons.org/licenses/by/4.0/");
-            Label("River: Park ambiences by Thimras. CC0 1.0. Adapted into a river loop.");
-            if (Button("River source")) Application.OpenURL("https://opengameart.org/content/park-ambiences");
+            Label("River: Flowing River by Ultra-Edward. CC0 1.0. Adapted into a seamless river loop.");
+            if (Button("River source")) Application.OpenURL("https://freesound.org/people/Ultra-Edward/sounds/808370/");
+            Label("Birds: WoodThrushinMorningShawneeForestMay272012.wav by kvgarlic. CC0 1.0. Isolated into four sparse bird calls.");
+            if (Button("Birds source")) Application.OpenURL("https://freesound.org/people/kvgarlic/sounds/156826/");
             Label("Water entry: jump-into-water.flac by yurkobb. CC0 1.0. Shortened and made quieter.");
             if (Button("Water entry source")) Application.OpenURL("https://freesound.org/people/yurkobb/sounds/280219/");
             if (Button("CC0 1.0 dedication")) Application.OpenURL("https://creativecommons.org/publicdomain/zero/1.0/");
-            Label("Wind: original continuous-air sound effects. PolyForm Noncommercial 1.0.0.");
+            Label("Wind and finish chime: original project sound effects. PolyForm Noncommercial 1.0.0.");
             if (Button("Back to settings")) page = "settings";
         } else {
             Label("Versions & updates", headingStyle);
@@ -353,6 +355,16 @@ public sealed partial class StarterScreen
     void DrawGameplayMenu()
     {
         bool levelFinished = course != null && course.LevelOne && course.HasReachedExit;
+        if (levelFinished && !course.FinishMenuReady) {
+            var e = Event.current;
+            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Escape)) {
+                course.RevealFinishMenuNow();
+                e.Use();
+            } else {
+                gameplayMenuVisible = false;
+                return;
+            }
+        }
         bool finished = levelFinished || (rangedArena != null ? rangedArena.Combat.Finished : stompArena != null && stompArena.Combat.Finished);
         bool paused = ActiveRun?.Paused ?? false;
         if (!paused && !finished) {

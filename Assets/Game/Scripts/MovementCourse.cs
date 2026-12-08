@@ -146,8 +146,13 @@ public sealed class MovementCourse : MonoBehaviour
     public bool LevelOne;
     public event System.Action ExitReached;
     public event System.Action<LevelCompletion> Completed;
+    public const float FinishPresentationDuration = 2.2f;
     public LevelCompletion Completion { get; private set; }
     public bool HasReachedExit { get; private set; }
+    public float FinishPresentationElapsed { get; private set; }
+    public bool FinishMenuReady => HasReachedExit && (!LevelOne || FinishPresentationElapsed >= FinishPresentationDuration);
+    public void RevealFinishMenuNow() { if (HasReachedExit) FinishPresentationElapsed = FinishPresentationDuration; }
+    SceneryRenderer sceneryRenderer;
     // Session time includes retries, excludes pauses; frozen on the first checkpoint.
     public float IntroductionSeconds { get; private set; } = -1;
     float ascentFinished = -1, ascentStarted = -1;
@@ -279,7 +284,7 @@ public sealed class MovementCourse : MonoBehaviour
         Cat.ReturnedToStart += follow.Snap;
         var scenery = new GameObject("Golden River scenery");
         scenery.transform.SetParent(transform, false);
-        var sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
+        sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
         if (LevelOne) {
             sceneryRenderer.FloatingPlatforms = LevelOneFloatingPlatforms;
             sceneryRenderer.RootPlatforms = LevelOneRootPlatforms;
@@ -413,14 +418,22 @@ public sealed class MovementCourse : MonoBehaviour
             }
         }
         if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0,AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
+        if (HasReachedExit && LevelOne) {
+            if (FinishPresentationElapsed < FinishPresentationDuration)
+                FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + Time.deltaTime);
+            sceneryRenderer?.SetFinishPresentation(true, FinishPresentationElapsed);
+            return;
+        }
         if (atExit && !HasReachedExit) {
             HasReachedExit = true;
+            FinishPresentationElapsed = 0;
             finaleFinished = FinaleSeconds;
             Run.Complete();
             if (LevelOne) {
                 Completion = new LevelCompletion("golden-river", Run.ElapsedSeconds, Run.Retries);
                 Cat.SetPaused(true);
                 foreach (var support in supports) support.SynchronizePause();
+                sceneryRenderer?.SetFinishPresentation(true, 0);
                 Completed?.Invoke(Completion);
             }
             ExitReached?.Invoke();
@@ -453,6 +466,8 @@ public sealed class MovementCourse : MonoBehaviour
     void RespawnWithProgress(Vector2 spawn, bool preview = false)
     {
         Completion = null;
+        FinishPresentationElapsed = 0;
+        sceneryRenderer?.SetFinishPresentation(false, 0);
         Cat.RespawnAt(transform.TransformPoint(spawn));
         Progress.Reset(spawn, Run.Checkpoint, preview);
     }
