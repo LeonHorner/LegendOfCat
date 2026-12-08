@@ -59,8 +59,7 @@ public sealed class SceneryRenderer : MonoBehaviour
             Name = "Unique landmark waterwheel", ResourcePath = SceneryRoot + "bg-landmark-watermill-v1",
             AnchorX = 84f, RefY = 1.0f, Z = 6f, TravelX = 0.42f, TravelY = 0.25f, PixelsPerUnit = 102f,
             BaseLocalY = -3.25f - 325f / 102f, Fog = 0.06f, Sat = 0.94f, Bright = 0.97f, AlphaFloor = 0.45f,
-            FogTint = new Color(0.75f, 0.75f, 0.80f), MillMotion = true,
-            MillCenter = new Vector2(0.431f, 0.562f), MillRadius = new Vector2(0.049f, 0.118f)
+            FogTint = new Color(0.75f, 0.75f, 0.80f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark viaduct", ResourcePath = SceneryRoot + "bg-landmark-aqueduct-v1",
