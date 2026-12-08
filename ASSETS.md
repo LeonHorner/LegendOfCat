@@ -1120,3 +1120,40 @@ Golden River course (`x = -17` through Sunlit Gateway / Exit `x = 2093.3+`):
     `finale-hillside-v1`, `finale-watchtower-v1`) from
     `Assets/Game/Resources/GoldenRiver/` so player builds do not ship dead art.
   - `MovementLab` (`Assets/Game/Resources/BackgroundStudy/`) remains unchanged.
+
+## Golden River grand ruins & highland biome progression - 2026-12-08
+
+Added two monumental ascent ruins and a visible second-half highland/alpine
+biome progression requested during owner review:
+
+- Original single-attempt generated paintings (produced on 2026-12-08 via the
+  built-in Antigravity `image-generator` tool on flat chroma magenta `#FF00FF`;
+  exact underlying model identifier not exposed; anchored on existing project
+  style references `BackgroundAscentArt/wooded-valley-v1.png` and
+  `BackgroundAscentArt/distant-ridges-v1.png`; no third-party stock or external
+  licenses introduced; terms: `ASSET-LICENSE.md` where applicable rights exist):
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-ruins-v1.png`
+    (`1344x756`, grounded to `2224x1081` → `Scenery/bg-landmark-abbey-ruins-v1.png`):
+    roofless Gothic abbey nave with broken rose-window gable, open lancet arches,
+    and autumn birch trees on a broad wooded hill (`AnchorX = 575`, Lower Ascent).
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-cliff-citadel-v1.png`
+    (`1344x756`, grounded to `2224x1081` → `Scenery/bg-landmark-cliff-citadel-v1.png`):
+    multi-tiered cliffside sanctuary with slender spire, broken viaduct arches,
+    and sunlit canyon waterfall (`AnchorX = 1140`, Upper Ascent root-island gorge).
+  - `Assets/Game/Editor/BackgroundIntroArt/biome-autumn-crags-valley-v1.png`
+    (`1344x756`): sunlit granite cliff bluffs, highland waterfalls, and warm
+    golden-autumn canopies seamlessly blended into the second-half near-valley
+    tiles (`bg-near-valley-04..08`).
+  - `Assets/Game/Editor/BackgroundIntroArt/biome-high-peaks-ridges-v1.png`
+    (`1344x756`): tall sunlit alpine mountain peaks with peach-gold alpenglow
+    seamlessly blended into the second-half far-ridge tiles (`bg-far-ridges-02..05`).
+- Local processing & runtime integration:
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted halo-free
+    alpha; `tools/build-intro-mountain-bases.ps1` grounded both ruins cleanly
+    from `y = 0` down to river level with zero floating side edges;
+    `tools/build-runtime-golden-river-scenery.ps1` rebuilt both single-master
+    panoramas (`35,640 px` near valley, `23,760 px` far ridges) with zero
+    skyline jumps (`<= 20 px` across all `59,400 px`).
+  - `SceneryRenderer.cs` applies a continuous camera-X atmospheric warming curve
+    (shared identically across adjacent panorama tiles for zero tint seams) from
+    cool river-valley haze to warm golden sunset alpenglow toward the exit.

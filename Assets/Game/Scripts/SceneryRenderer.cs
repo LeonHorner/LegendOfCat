@@ -80,10 +80,22 @@ public sealed class SceneryRenderer : MonoBehaviour
             FogTint = new Color(0.70f, 0.72f, 0.82f), WillowMotion = true
         },
         new RouteBackdropSpec {
+            Name = "Unique landmark abbey ruins", ResourcePath = SceneryRoot + "bg-landmark-abbey-ruins-v1",
+            AnchorX = 575f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
+            BaseLocalY = -5.40f - 325f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.45f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f)
+        },
+        new RouteBackdropSpec {
             Name = "Unique hillside fortress", ResourcePath = SceneryRoot + "bg-landmark-fortress-v1",
             AnchorX = 774f, RefY = 4.5f, Z = 10f, TravelX = 0.25f, TravelY = 0.26f, PixelsPerUnit = 80f,
             BaseLocalY = -5.45f - 325f / 80f, Fog = 0.16f, Sat = 0.86f, Bright = 0.98f, AlphaFloor = 0.45f,
             FogTint = new Color(0.68f, 0.68f, 0.83f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark cliff citadel", ResourcePath = SceneryRoot + "bg-landmark-cliff-citadel-v1",
+            AnchorX = 1140f, RefY = 12.0f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
+            BaseLocalY = -5.40f - 325f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.45f,
+            FogTint = new Color(0.74f, 0.71f, 0.82f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark roof gardens", ResourcePath = SceneryRoot + "bg-landmark-roof-gardens-v1",
@@ -113,6 +125,8 @@ public sealed class SceneryRenderer : MonoBehaviour
 
     readonly System.Collections.Generic.List<RouteBackdropEntry> routeBackdrops = new System.Collections.Generic.List<RouteBackdropEntry>();
     readonly System.Collections.Generic.List<Material> ownedMaterials = new System.Collections.Generic.List<Material>();
+    readonly System.Collections.Generic.List<Material> nearPanoramaMaterials = new System.Collections.Generic.List<Material>();
+    readonly System.Collections.Generic.List<Material> farPanoramaMaterials = new System.Collections.Generic.List<Material>();
     Material landmarkMaterial, finaleMaterial, routeSkyMaterial;
     float routeSkyTileWorldWidth;
     Transform catKingLandmark;
@@ -445,6 +459,7 @@ public sealed class SceneryRenderer : MonoBehaviour
         float travelX, float travelY, float baseY, float fog, float sat, float bright, Color fogTint)
     {
         float cursor = StripLeftMargin;
+        var targetList = z < 20f ? nearPanoramaMaterials : farPanoramaMaterials;
         for (int i = 0; i < resourcePaths.Length; i++) {
             var tex = Resources.Load<Texture2D>(resourcePaths[i]);
             float w = tex.width / StripPixelsPerUnit;
@@ -452,6 +467,7 @@ public sealed class SceneryRenderer : MonoBehaviour
             var item = CreateAnchoredQuad(parent, namePrefix + i, tex, w, h, centered: false, z,
                 fog, sat, bright, fogTint, alphaFloor: 0.5f, millMotion: false, willowMotion: false,
                 Vector2.zero, Vector2.zero);
+            targetList.Add(item.GetComponent<MeshRenderer>().sharedMaterial);
             routeBackdrops.Add(new RouteBackdropEntry {
                 Transform = item,
                 AnchorX = StripAnchorX,
@@ -700,6 +716,25 @@ public sealed class SceneryRenderer : MonoBehaviour
             if (routeSkyMaterial) {
                 float uOffset = Mathf.Repeat(localView.x * SkyTravel / routeSkyTileWorldWidth, 1f);
                 routeSkyMaterial.mainTextureOffset = new Vector2(uOffset, 0f);
+            }
+            // Smooth continuous atmospheric warming from misty green river valley toward sunlit golden highlands
+            // (shared identically across adjacent panorama tiles so tile joins never show a tint step).
+            float warmMix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(650f, 1950f, localView.x));
+            Color nearTint = Color.Lerp(new Color(0.69f, 0.70f, 0.85f), new Color(0.84f, 0.74f, 0.78f), warmMix * 0.72f);
+            Color farTint  = Color.Lerp(new Color(0.70f, 0.71f, 0.86f), new Color(0.87f, 0.75f, 0.79f), warmMix * 0.75f);
+            float nearSat = Mathf.Lerp(0.70f, 0.77f, warmMix);
+            float farSat  = Mathf.Lerp(0.52f, 0.60f, warmMix);
+            float nearBright = Mathf.Lerp(0.99f, 1.02f, warmMix);
+            float farBright  = Mathf.Lerp(1.01f, 1.04f, warmMix);
+            for (int i = 0; i < nearPanoramaMaterials.Count; i++) {
+                nearPanoramaMaterials[i].SetColor("_FogTint", nearTint);
+                nearPanoramaMaterials[i].SetFloat("_Saturation", nearSat);
+                nearPanoramaMaterials[i].SetFloat("_Brightness", nearBright);
+            }
+            for (int i = 0; i < farPanoramaMaterials.Count; i++) {
+                farPanoramaMaterials[i].SetColor("_FogTint", farTint);
+                farPanoramaMaterials[i].SetFloat("_Saturation", farSat);
+                farPanoramaMaterials[i].SetFloat("_Brightness", farBright);
             }
             for (int i = 0; i < routeBackdrops.Count; i++) {
                 var e = routeBackdrops[i];

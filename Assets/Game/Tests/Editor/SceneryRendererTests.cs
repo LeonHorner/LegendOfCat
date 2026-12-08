@@ -62,7 +62,8 @@ public sealed class SceneryRendererTests
 
         string[] landmarks = {
             "bg-landmark-watermill-v1", "bg-landmark-aqueduct-v1", "bg-landmark-cat-king-v1",
-            "bg-landmark-willow-v1", "bg-landmark-fortress-v1", "bg-landmark-roof-gardens-v1",
+            "bg-landmark-willow-v1", "bg-landmark-abbey-ruins-v1", "bg-landmark-fortress-v1",
+            "bg-landmark-cliff-citadel-v1", "bg-landmark-roof-gardens-v1",
             "bg-landmark-courtyard-v1", "bg-landmark-crown-keep-v1", "bg-landmark-watchtower-v1"
         };
         foreach (string name in landmarks) {

@@ -19,6 +19,8 @@ $landmarkMap = @{
     (Join-Path $introArt  'intro-cat-king-castle-v1-grounded.png')    = 'bg-landmark-cat-king-v1.png'
     (Join-Path $introArt  'intro-willow-v1-grounded.png')             = 'bg-landmark-willow-v1.png'
     (Join-Path $introArt  'ascent-hillside-fortress-v1-grounded.png') = 'bg-landmark-fortress-v1.png'
+    (Join-Path $introArt  'ascent-abbey-ruins-v1-grounded.png')       = 'bg-landmark-abbey-ruins-v1.png'
+    (Join-Path $introArt  'ascent-cliff-citadel-v1-grounded.png')     = 'bg-landmark-cliff-citadel-v1.png'
     (Join-Path $finaleArt 'finale-roof-gardens-v2-grounded.png')      = 'bg-landmark-roof-gardens-v1.png'
     (Join-Path $finaleArt 'finale-courtyard-grounded.png')            = 'bg-landmark-courtyard-v1.png'
     (Join-Path $finaleArt 'finale-crown-keep-v2-grounded.png')        = 'bg-landmark-crown-keep-v1.png'
@@ -260,8 +262,8 @@ function Find-TuckPlacement([string]$leftPng, [string]$rightSrcPng, [int]$cropX,
                     for ($sy = $minSy; $sy -le $maxSy; $sy += 2) {
                         $outEndSky = $sRend + $sy
                         $midSky = $sR[$trimL + [int]($ov/2)] + $sy
-                        if ($midSky -lt 190 -or $midSky -gt 520) { continue }
-                        if ($outEndSky -lt 210 -or $outEndSky -gt 510) { continue }
+                        if ($midSky -lt 95 -or $midSky -gt 520) { continue }
+                        if ($outEndSky -lt 140 -or $outEndSky -gt 515) { continue }
                         if (($bR.Height + $sy) -lt 724) { continue }
                         $tuckR0 = ($sR[$trimL] + $sy) - $yL_at_R0
                         $tuckLend = $yL_at_end - ($sR[$trimL + $ov - 1] + $sy)
@@ -288,7 +290,7 @@ function Append-Rolling([RollingMaster]$master, [string]$pieceSrc, [int]$cropW, 
     if ($null -eq $fit) { throw "Could not find tuck-under placement for $tag!" }
 
     $effCropX = $fit.TrimL
-    $effCropW = $cropW - $fit.TrimL
+    $effCropW = if ($cropW -gt 0) { $cropW - $fit.TrimL } else { 0 }
     $tmpPiece = Join-Path $scratch "piece-$tag.png"
     Prep-Piece $pieceSrc $tmpPiece $fit.ShiftY $effCropX $effCropW $flipX
 
@@ -321,28 +323,43 @@ function Append-Rolling([RollingMaster]$master, [string]$pieceSrc, [int]$cropW, 
     Write-Output ("  [{0}] ov={1} shiftY={2} endSky={3} tuck=+{4}/+{5}px -> masterWidth={6}" -f $tag, $fit.Overlap, $fit.ShiftY, $fit.OutEndSky, $fit.TuckR0, $fit.TuckLend, $master.Width)
 }
 
-$wvOrig = Join-Path $ascentArt 'wooded-valley-v1.png'
-$wvCont = Join-Path $ascentArt 'wooded-valley-continuation-v1.png'
-$exitV  = Join-Path $finaleArt 'finale-exit-valley-v1.png'
-$drOrig = Join-Path $ascentArt 'distant-ridges-v1.png'
-$drCont = Join-Path $ascentArt 'distant-ridges-continuation-v1.png'
+$wvOrig  = Join-Path $ascentArt 'wooded-valley-v1.png'
+$wvCont  = Join-Path $ascentArt 'wooded-valley-continuation-v1.png'
+$exitV   = Join-Path $finaleArt 'finale-exit-valley-v1.png'
+$autCrag = Join-Path $introArt  'biome-autumn-crags-valley-v1.png'
+$drOrig  = Join-Path $ascentArt 'distant-ridges-v1.png'
+$drCont  = Join-Path $ascentArt 'distant-ridges-continuation-v1.png'
+$alpPeak = Join-Path $introArt  'biome-high-peaks-ridges-v1.png'
 
-# 2. Unified Near Valley (9 x 3960 = 35,640 px)
-Write-Output "=== Rolling-window Near Valley (>= 35,640 px) ==="
-$nearMaster = [RollingMaster]::new(40000)
+# 2. Unified Near Valley (9 x 3960 = 35,640 px) with biome transition:
+#    Opening Valley + Lower Ascent -> lush green river valley;
+#    Upper Ascent + Overlook + Finale -> golden-autumn granite crags & waterfall bluffs!
+Write-Output "=== Rolling-window Near Valley with Autumn Highland Biome (>= 35,640 px) ==="
+$nearMaster = [RollingMaster]::new(42000)
 $n0 = Join-Path $scratch 'n0.png'
 Prep-Piece $exitV $n0 190 0 1376 $false
 $nearMaster.LoadInitial($n0)
-$nearSeq = @(
-    @{ src=$wvOrig; cropW=2172; flip=$false },
-    @{ src=$wvCont; cropW=2172; flip=$true  },
-    @{ src=$exitV;  cropW=1376; flip=$false }
+$nearIntroSeq = @(
+    @{ src=$wvOrig; cropW=2172; flip=$false; target=355 },
+    @{ src=$wvCont; cropW=2172; flip=$true;  target=355 },
+    @{ src=$exitV;  cropW=1376; flip=$false; target=355 }
 )
-$step = 0
+$nearHighlandSeq = @(
+    @{ src=$autCrag; cropW=0;    flip=$false; target=325 },
+    @{ src=$wvOrig;  cropW=2172; flip=$false; target=340 },
+    @{ src=$autCrag; cropW=0;    flip=$true;  target=325 },
+    @{ src=$exitV;   cropW=0;    flip=$false; target=340 }
+)
+$step = 0; $hStep = 0
 while ($nearMaster.Width -lt 35800) {
-    $spec = $nearSeq[$step % $nearSeq.Count]
+    if ($nearMaster.Width -lt 14500) {
+        $spec = $nearIntroSeq[$step % $nearIntroSeq.Count]
+    } else {
+        $spec = $nearHighlandSeq[$hStep % $nearHighlandSeq.Count]
+        $hStep++
+    }
     $step++
-    Append-Rolling $nearMaster $spec.src $spec.cropW 355 $spec.flip ("rn$step")
+    Append-Rolling $nearMaster $spec.src $spec.cropW $spec.target $spec.flip ("rn$step")
 }
 for ($i = 0; $i -lt 9; $i++) {
     $out = Join-Path $outDir ("bg-near-valley-{0:d2}.png" -f $i)
@@ -350,21 +367,33 @@ for ($i = 0; $i -lt 9; $i++) {
     Write-Output "  Exported $out (3960x1284)"
 }
 
-# 3. Unified Far Ridges (6 x 3960 = 23,760 px)
-Write-Output "=== Rolling-window Far Ridges (>= 23,760 px) ==="
-$farMaster = [RollingMaster]::new(28000)
+# 3. Unified Far Ridges (6 x 3960 = 23,760 px) with horizon evolution:
+#    Opening Valley + Lower Ascent -> soft misty rolling hills;
+#    Upper Ascent + Overlook + Finale -> majestic sunlit Alpine Mountain Peaks!
+Write-Output "=== Rolling-window Far Ridges with Alpine Peaks Horizon (>= 23,760 px) ==="
+$farMaster = [RollingMaster]::new(30000)
 $f0 = Join-Path $scratch 'f0.png'
 Prep-Piece $drCont $f0 20 0 2172 $false
 $farMaster.LoadInitial($f0)
-$farSeq = @(
+$farIntroSeq = @(
     @{ src=$drOrig; cropW=2172; target=395; flip=$false },
     @{ src=$drCont; cropW=2172; target=390; flip=$true  },
-    @{ src=$drOrig; cropW=2172; target=400; flip=$false },
-    @{ src=$drCont; cropW=2172; target=405; flip=$false }
+    @{ src=$drOrig; cropW=2172; target=400; flip=$false }
 )
-$stepF = 0
+$farAlpineSeq = @(
+    @{ src=$alpPeak; cropW=0;    target=330; flip=$false },
+    @{ src=$drOrig;  cropW=2172; target=370; flip=$false },
+    @{ src=$alpPeak; cropW=0;    target=330; flip=$true  },
+    @{ src=$alpPeak; cropW=0;    target=340; flip=$false }
+)
+$stepF = 0; $aStep = 0
 while ($farMaster.Width -lt 23900) {
-    $spec = $farSeq[$stepF % $farSeq.Count]
+    if ($farMaster.Width -lt 9200) {
+        $spec = $farIntroSeq[$stepF % $farIntroSeq.Count]
+    } else {
+        $spec = $farAlpineSeq[$aStep % $farAlpineSeq.Count]
+        $aStep++
+    }
     $stepF++
     Append-Rolling $farMaster $spec.src $spec.cropW $spec.target $spec.flip ("rf$stepF")
 }

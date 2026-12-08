@@ -60,7 +60,9 @@ public static class GoldenRiverSceneryTools
         var viaduct = MovementCourse.LevelOnePlatforms[21];
         var willow = MovementCourse.LevelOnePlatforms[33];
         var cp1 = MovementCourse.LevelOnePlatforms[MovementCourse.LevelOnePlatforms.Length - 1];
+        var abbey = MovementCourse.AscentPlatforms[17];
         var fortress = MovementCourse.AscentPlatforms[41];
+        var citadel = MovementCourse.AscentPlatforms[86];
         var overlook = MovementCourse.AscentPlatforms[MovementCourse.AscentPlatforms.Length - 1];
         var roof = FinaleRoute.Platforms[17];
         var courtyard = FinaleRoute.Platforms[FinaleRoute.BeatStarts[1]];
@@ -73,7 +75,9 @@ public static class GoldenRiverSceneryTools
             ("03-aqueduct", new Vector2(viaduct.x - 4f, viaduct.y + 1.27f)),
             ("04-catking-willow", new Vector2(willow.x - 6f, willow.y + 1.27f)),
             ("05-checkpoint1", new Vector2(cp1.x - 2f, cp1.y + 1.27f)),
+            ("05b-abbey-ruins", new Vector2(abbey.x, abbey.y + 1.27f)),
             ("06-hillside-fortress", new Vector2(fortress.x - 2f, fortress.y + 1.27f)),
+            ("06b-cliff-citadel", new Vector2(citadel.x, citadel.y + 1.27f)),
             ("07-overlook-cp2", new Vector2(overlook.x, overlook.y + 1.27f)),
             ("08-roof-gardens", new Vector2(roof.x, roof.y + 1.27f)),
             ("09-broken-courtyard", new Vector2(courtyard.x - 2f, courtyard.y + 1.27f)),

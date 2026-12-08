@@ -58,14 +58,14 @@ public static class M3MountainBuilder
                     var sData = crop.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
                     byte[] buf = new byte[w * h * 4];
                     Marshal.Copy(sData.Scan0, buf, 0, buf.Length);
-                    int startY = Math.Max(0, h - 350);
-                    for (int y = startY; y < h; y++)
+                    int slopeStartY = Math.Max(0, h - 360);
+                    for (int y = 0; y < h; y++)
                     {
-                        float t = (y - startY) / Math.Max(1f, (float)(h - startY));
+                        float t = y <= slopeStartY ? 0f : (y - slopeStartY) / Math.Max(1f, (float)(h - slopeStartY));
                         float wave = (float)(Math.Sin(y * 0.035) * 9.0 + Math.Cos(y * 0.08) * 4.0);
                         if (cleanLeftX > 0)
                         {
-                            float cutL = cleanLeftX - t * 95f + wave;
+                            float cutL = cleanLeftX - t * 115f + wave;
                             for (int x = 0; x < cleanLeftX + 35 && x < w; x++)
                             {
                                 int idx = (y * w + x) * 4;
@@ -76,7 +76,7 @@ public static class M3MountainBuilder
                         }
                         if (cleanRightFromEnd > 0)
                         {
-                            float cutR = (w - cleanRightFromEnd) + t * 95f - wave;
+                            float cutR = (w - cleanRightFromEnd) + t * 115f - wave;
                             for (int x = Math.Max(0, w - cleanRightFromEnd - 35); x < w; x++)
                             {
                                 int idx = (y * w + x) * 4;
@@ -212,7 +212,9 @@ $targets = @(
     @{ name='intro-aqueduct-v1';         cropH=600; cleanL=0;   cleanR=0;   pad=260; slope=0.58; bandSrc=$cySrc;    bTop=585; bBot=768 },
     @{ name='intro-willow-v1';           cropH=740; cleanL=50;  cleanR=50;  pad=260; slope=0.58; bandSrc=$cySrc;    bTop=585; bBot=768 },
     @{ name='intro-cat-king-castle-v1';  cropH=750; cleanL=90;  cleanR=50;  pad=260; slope=0.58; bandSrc=$cySrc;    bTop=585; bBot=768 },
-    @{ name='ascent-hillside-fortress-v1'; cropH=768; cleanL=85; cleanR=85; pad=440; slope=1.12; bandSrc=$crownSrc; bTop=595; bBot=768 }
+    @{ name='ascent-hillside-fortress-v1'; cropH=768; cleanL=85; cleanR=85; pad=440; slope=1.12; bandSrc=$crownSrc; bTop=595; bBot=768 },
+    @{ name='ascent-abbey-ruins-v1';       cropH=768; cleanL=145; cleanR=145; pad=440; slope=1.08; bandSrc=$crownSrc; bTop=595; bBot=768 },
+    @{ name='ascent-cliff-citadel-v1';     cropH=768; cleanL=110; cleanR=110; pad=440; slope=1.08; bandSrc=$crownSrc; bTop=595; bBot=768 }
 )
 
 foreach ($t in $targets) {

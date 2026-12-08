@@ -243,7 +243,8 @@ public class MenuMovementIntegrationTests
                     "A connected suspended sequence must retain one visual family.");
         string[] landmarkNames = {
             "Unique landmark waterwheel", "Unique landmark viaduct", "Unique landmark cat king",
-            "Unique landmark willow", "Unique hillside fortress", "Unique landmark roof gardens",
+            "Unique landmark willow", "Unique landmark abbey ruins", "Unique hillside fortress",
+            "Unique landmark cliff citadel", "Unique landmark roof gardens",
             "Unique landmark courtyard", "Unique crown hillside", "Collapsed watchtower"
         };
         var allTransforms = course.GetComponentsInChildren<Transform>(true);
@@ -255,7 +256,7 @@ public class MenuMovementIntegrationTests
             Assert.That(landmarks[i], Is.Not.Null, "Missing landmark: " + landmarkNames[i]);
         }
         Assert.That(landmarks.All(t => t.GetComponent<Collider2D>() == null), Is.True);
-        Assert.That(landmarks.Select(t => t.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name).Distinct().Count(), Is.EqualTo(9),
+        Assert.That(landmarks.Select(t => t.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name).Distinct().Count(), Is.EqualTo(11),
             "Every route landmark must use its own distinct painted silhouette.");
         var apply = scenery.GetType().GetMethod("ApplyView");
         apply.Invoke(scenery, new object[] { 84f, 1f });
