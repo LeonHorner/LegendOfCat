@@ -995,3 +995,46 @@ sources in `docs/design/golden-river-backgrounds/sources/`.
 Accepted by the owner on 2026-12-07 as the Milestone 1 baseline before batched
 Milestone 2 production. All artwork and `BackgroundCourtyardReview.cs` remain
 Editor-only and outside player packages.
+
+## Golden River Milestone 2 second-half backgrounds - 2026-12-07 / 2026-12-08
+
+`Assets/Game/Editor/BackgroundFinaleArt/` contains Editor-only painted scenery
+for the continuous Checkpoint 2 / Overlook through Sunlit Gateway / Exit route
+(`x = 1198.3` to `2093.3+`):
+
+- Original single-attempt generated paintings (produced on 2026-12-07 and
+  2026-12-08 via the built-in Antigravity `image-generator` tool on flat chroma
+  magenta `#FF00FF`; exact underlying model identifier not exposed; anchored on
+  existing project style reference `BackgroundAscentArt/wooded-valley-v1.png`
+  with no third-party stock or external licenses introduced; terms:
+  `ASSET-LICENSE.md` where applicable rights exist):
+  - `finale-roof-gardens-v2.png` (`1376x720`): sunlit stepped hanging stone
+    terraces, timber pergolas, and mossy gazebo.
+  - `finale-crown-keep-v2.png` (`1376x768`): asymmetric hilltop medieval castle
+    keep tower, round bastion, and curtain wall.
+  - `finale-watchtower-v1.png` (`1376x768`): lone weathered cliffside
+    watchtower turret and broken stone stair.
+  - `finale-exit-valley-v1.png` (`1376x768`): crisp wooded valley continuation
+    matching `wooded-valley-v1.png`.
+- Local alpha extraction and reproducible composition (no additional AI calls):
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted clean
+    halo-free alpha with spill suppression.
+  - `tools/prepare-finale-landmarks.ps1` used PhotoCraft CLI 0.24.1
+    (`edit.autoBlendLayers`, `seamlessTones: true`) to stitch continuous
+    near-valley (`17,520x724`, 9 joins) and far-ridge (`13,470x724`, 5 joins)
+    masters at 100% scale with skyline-tucked overlaps, sliced into zero-seam
+    `3960px` tiles.
+  - `tools/extend-finale-bottoms.ps1` extended `finale-near-valley-a..d-v1.png`
+    (`3960x1284`) and `finale-far-ridges-a..c-v1.png` (`3960x1164`) downward
+    for full-depth river-fall coverage.
+  - `tools/build-deep-mountain-bases.ps1` extended all four mid-distance
+    landmarks (`*-grounded.png`) downward by `+323..366 px` using PhotoCraft
+    blended solid-core slopes from the same artwork so falls to river level
+    (`camY = 1..2`) never reveal bottom edges or floating fades.
+- Human creative decisions: rejected early arch-clone drafts and hazy valley
+  mismatches; required four genuinely distinct architectural silhouettes,
+  1:1-verified seamless transitions, world-grounded vertical parallax
+  (`TravelY = 0.26/0.24/0.16`), and solid mountain bases down to the river.
+  Accepted by the owner on 2026-12-08 after live Unity review and 1:1 seam
+  inspection. All assets and `BackgroundFinaleReview.cs` remain Editor-only
+  outside player packages until Milestone 4 integration.
