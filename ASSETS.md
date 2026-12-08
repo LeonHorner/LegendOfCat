@@ -1104,8 +1104,10 @@ Golden River course (`x = -17` through Sunlit Gateway / Exit `x = 2093.3+`):
     `bg-landmark-willow-v1.png`, `bg-landmark-fortress-v1.png`,
     `bg-landmark-roof-gardens-v1.png`, `bg-landmark-courtyard-v1.png`,
     `bg-landmark-crown-keep-v1.png`, `bg-landmark-watchtower-v1.png`) with
-    parameterized `_MillMotion` UVs (`_MillCenter`/`_MillRadius`), `_WillowMotion`,
-    and world-grounded vertical parallax (`TravelY = 0.24..0.26`).
+    `_WillowMotion` canopy sway and world-grounded vertical parallax
+    (`TravelY = 0.24..0.26`); `_MillMotion` is kept disabled on the
+    3/4-perspective watermill so the painted wheel, spokes, and stone pier stay
+    crisp without 2D rim smear.
 - Packaging, compression, and cleanup:
   - All 25 runtime scenery textures use desktop `CompressedHQ` (BC7) at
     `maxTextureSize = 4096` and `mipmapEnabled = false` (`BuildScenery.cs`),

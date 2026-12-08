@@ -4,7 +4,7 @@ Actual runtime `SceneryRenderer` captures across the unified Level One route (`S
 
 ## Captured Beats (`1920x1080`)
 - `01-opening-valley-1920.png`: Opening valley, non-mirrored sunset sky, rolling ridges.
-- `02-watermill-1920.png`: Watermill with parameterized `_MillMotion` wooden wheel.
+- `02-watermill-1920.png`: Timber-framed watermill with crisp 3/4-perspective wooden wheel.
 - `03-aqueduct-1920.png`: Three-arch ruined limestone aqueduct behind root-arch island.
 - `04-catking-willow-1920.png`: Mossy watchtower, Stone Cat King statue, and weeping willow (`_WillowMotion`).
 - `05-checkpoint1-1920.png`: Checkpoint 1 golden tree and paw stone.
