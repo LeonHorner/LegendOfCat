@@ -130,6 +130,7 @@ public sealed class MovementCourse : MonoBehaviour
     public static readonly int OverlookIndex = AscentPlatforms.Length - 1;
     public static readonly Vector2 UpperRouteRejoin = new Vector2(AscentPlatforms[OverlookIndex].x, 13.12f);
     public static readonly Vector2 LevelOneExit = new Vector2(FinaleRoute.Last.x + 4.5f, FinaleRoute.Last.y + 1.27f);
+    public static readonly Vector2 LevelOneGateCenter = new Vector2(FinaleRoute.Last.x + 1f, FinaleRoute.Last.y + 1.27f);
     Vector3[] ActivePlatforms => LevelOne ? CompletePlatforms : Platforms;
     public static readonly Vector2 LabFinish = new Vector2(100, 0.52f);
     public LevelProgress Progress { get; private set; }
@@ -399,7 +400,8 @@ public sealed class MovementCourse : MonoBehaviour
         if (Run.Paused) return;
         Vector2 position = transform.InverseTransformPoint(catBody.position);
         Vector2 finish = LevelOne ? LevelOneExit : LabFinish;
-        bool atExit = Cat.Grounded && position.x >= finish.x - 1 &&
+        float exitMinX = LevelOne ? LevelOneGateCenter.x - 0.15f : finish.x - 1;
+        bool atExit = Cat.Grounded && position.x >= exitMinX &&
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
         if (!LevelOne && !Cat.Grounded) return;
@@ -431,7 +433,13 @@ public sealed class MovementCourse : MonoBehaviour
             Run.Complete();
             if (LevelOne) {
                 Completion = new LevelCompletion("golden-river", Run.ElapsedSeconds, Run.Retries);
+                if (Mathf.Abs(position.x - LevelOneGateCenter.x) <= 1.5f) {
+                    var gateWorld = transform.TransformPoint(LevelOneGateCenter);
+                    catBody.position = new Vector2(gateWorld.x, catBody.position.y);
+                    Cat.transform.position = new Vector3(gateWorld.x, Cat.transform.position.y, Cat.transform.position.z);
+                }
                 Cat.SetPaused(true);
+                Cat.GetComponentInChildren<MikaSpritePresentation>()?.SetFinishIdlePose(1);
                 foreach (var support in supports) support.SynchronizePause();
                 sceneryRenderer?.SetFinishPresentation(true, 0);
                 Completed?.Invoke(Completion);

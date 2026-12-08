@@ -376,7 +376,7 @@ public sealed partial class StarterScreen : MonoBehaviour
                 yield break;
             }
         }
-        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings") {
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings") {
             OpenLevelOne();
             if (view == "level-one-audio")
                 course.Cat.RespawnAt(MovementCourse.LevelOneCheckpointSpawns[0] - Vector2.right * 5);
@@ -387,9 +387,14 @@ public sealed partial class StarterScreen : MonoBehaviour
                 course.TogglePause(); OpenGameplaySettings();
             }
             if (view == "level-one-complete") {
-                course.Cat.RespawnAt(MovementCourse.LevelOneExit - Vector2.right * 3);
+                course.Cat.RespawnAt(MovementCourse.LevelOneGateCenter - Vector2.right * 3);
                 course.Cat.Motion.SetMove(1);
                 while (!course.HasReachedExit) yield return null;
+            }
+            if (view == "level-one-gate") {
+                var approach = FinaleRoute.Platforms[FinaleRoute.Platforms.Length - 2];
+                course.StartFinalePreview();
+                course.Cat.RespawnAt(new Vector2(approach.x, approach.y + 1.27f));
             }
             if (view == "level-one-finale") course.StartFinalePreview();
             if (view == "level-one-ascent") course.StartAscentPreview();

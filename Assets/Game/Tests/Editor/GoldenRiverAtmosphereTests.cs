@@ -311,12 +311,17 @@ public class GoldenRiverAtmosphereTests
             Call(audio, "LateUpdate");
             Assert.That(landmark.timeSamples, Is.GreaterThanOrEqualTo(sample), "Lingering at a checkpoint cannot restart its cue.");
 
-            var exit = (Vector2)Runtime("MovementCourse").GetField("LevelOneExit").GetValue(null);
+            var exit = (Vector2)Runtime("MovementCourse").GetField("LevelOneGateCenter").GetValue(null);
             var body = cat.GetComponent<Rigidbody2D>();
             Call(cat, "RespawnAt", exit);
             Physics2D.SyncTransforms();
             for (int i = 0; i < 12; i++) { Call(cat, "FixedUpdate"); Physics2D.Simulate(.02f); Call(course, "Update"); }
             Assert.That(Read(course, "HasReachedExit"), Is.True);
+            Assert.That(course.transform.InverseTransformPoint(cat.transform.position).x, Is.EqualTo(exit.x).Within(.05f),
+                "Finish settles Mika cleanly in the center of the sunlit gateway.");
+            var presentation = cat.GetComponentInChildren(Runtime("MikaSpritePresentation"));
+            Assert.That(Read(Field(presentation, "Animation"), "Frame"), Is.Zero,
+                "Finish places Mika in her calm standing idle pose.");
             var result = Read(course, "Completion");
             Assert.That(Read(result, "LevelId"), Is.EqualTo("golden-river"));
             Call(menu, "OnApplicationFocus", false);
