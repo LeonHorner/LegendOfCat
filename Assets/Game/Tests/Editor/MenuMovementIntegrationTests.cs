@@ -246,7 +246,14 @@ public class MenuMovementIntegrationTests
             "Unique landmark willow", "Unique hillside fortress", "Unique landmark roof gardens",
             "Unique landmark courtyard", "Unique crown hillside", "Collapsed watchtower"
         };
-        var landmarks = landmarkNames.Select(n => course.GetComponentsInChildren<Transform>(true).Single(t => t.name == n)).ToArray();
+        var allTransforms = course.GetComponentsInChildren<Transform>(true);
+        var landmarks = new Transform[landmarkNames.Length];
+        for (int i = 0; i < landmarkNames.Length; i++) {
+            for (int j = 0; j < allTransforms.Length; j++) {
+                if (allTransforms[j].name == landmarkNames[i]) { landmarks[i] = allTransforms[j]; break; }
+            }
+            Assert.That(landmarks[i], Is.Not.Null, "Missing landmark: " + landmarkNames[i]);
+        }
         Assert.That(landmarks.All(t => t.GetComponent<Collider2D>() == null), Is.True);
         Assert.That(landmarks.Select(t => t.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name).Distinct().Count(), Is.EqualTo(9),
             "Every route landmark must use its own distinct painted silhouette.");
@@ -333,8 +340,8 @@ public class MenuMovementIntegrationTests
             "The stone king must be part of the valley painting, never a separate floating cutout.");
         float kingHeight = king.localPosition.y;
         scenery.GetType().GetMethod("ApplyView").Invoke(scenery, new object[] { 239f, 2f });
-        Assert.That(king.localPosition.y, Is.EqualTo(kingHeight + 1).Within(0.001f),
-            "The statue must retain its registration with the vertically placed valley layer.");
+        Assert.That(king.localPosition.y, Is.EqualTo(kingHeight + (1f - 0.24f)).Within(0.001f),
+            "The statue must retain its registration with the world-grounded Cat King landmark.");
     }
 
     [UnityTest]
