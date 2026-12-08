@@ -1038,3 +1038,45 @@ for the continuous Checkpoint 2 / Overlook through Sunlit Gateway / Exit route
   Accepted by the owner on 2026-12-08 after live Unity review and 1:1 seam
   inspection. All assets and `BackgroundFinaleReview.cs` remain Editor-only
   outside player packages until Milestone 4 integration.
+
+## Golden River Milestone 3 intro, ascent, and seamless sky backgrounds - 2026-12-08
+
+`Assets/Game/Editor/BackgroundIntroArt/` contains painted scenery for the first
+half of Golden River (`x = -17` to Overlook / Checkpoint 2 `x = 1198.3`) and the
+whole-level non-mirrored sunset sky:
+
+- Original single-attempt generated paintings (produced on 2026-12-08 via the
+  built-in Antigravity `image-generator` tool; exact underlying model identifier
+  not exposed; anchored on existing project style references
+  `BackgroundAscentArt/wooded-valley-v1.png` and `BackgroundStudy/painted-atlas.png`
+  with no third-party stock or external licenses introduced; terms:
+  `ASSET-LICENSE.md` where applicable rights exist):
+  - `intro-watermill-v1.png` (`1376x768`, `#FF00FF` chroma): timber-framed
+    riverside watermill with wooden waterwheel and conifers.
+  - `intro-aqueduct-v1.png` (`1376x768`, `#FF00FF` chroma): three-arch ruined
+    limestone aqueduct on a pine hill.
+  - `intro-cat-king-castle-v1.png` (`1376x768`, `#FF00FF` chroma): mossy ruined
+    watchtower with crowned Stone Cat King statue on a battlement pedestal.
+  - `intro-willow-v1.png` (`1376x768`, `#FF00FF` chroma): gnarled weeping willow
+    with mossy stone shrine arch at its roots.
+  - `ascent-hillside-fortress-v1.png` (`1376x768`, `#FF00FF` chroma): five-arch
+    hillside colonnade fortress with golden tree, bell tower, and stone steps.
+  - `golden-river-sky-seamless-v1.png` (`1096x768`): warm golden-peach sunset
+    sky and drifting clouds, wrapped seamlessly without horizontal mirroring via
+    `tools/prepare-seamless-sky.ps1`.
+- Local alpha extraction and reproducible composition (no additional AI calls):
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted halo-free
+    alpha with spill suppression for all five landmarks.
+  - `tools/prepare-intro-panoramas.ps1` used PhotoCraft CLI 0.24.1
+    (`edit.autoBlendLayers`, `seamlessTones: true`) to stitch continuous
+    near-valley (`intro-near-valley-a..e-v1.png`, `3960x1284` each) and
+    far-ridge (`intro-far-ridges-a..c-v1.png`, `3960x1164` each) tiles with
+    downward river-fall extensions.
+  - `tools/build-intro-mountain-bases.ps1` extended all five landmarks
+    (`*-grounded.png`) downward using PhotoCraft blended solid-core forested
+    slopes (with a wider `2256px` slope on the Hillside Fortress) so falls to
+    river level never expose cut-off bottom edges.
+- Human creative decisions: eliminate horizontal sky mirroring/Rorschach cloud
+  symmetry, match the painterly gouache style directly at image generation,
+  preserve the Stone Cat King and willow shrine story beats, and verify every
+  tile join at 1:1 zoom before whole-level runtime integration.
