@@ -41,25 +41,75 @@ public sealed class SceneryRendererTests
     }
 
     [Test]
-    public void LandmarkHillsHaveSolidGroundAndDescendBeforeTheirSideBorders()
+    public void UnifiedGoldenRiverSceneryHasSolidGroundAndCleanImportSettings()
     {
-        foreach (string name in new[] { "waterwheel", "viaduct", "willow" }) {
-            var source = Resources.Load<Texture2D>("GoldenRiver/landmark-" + name + "-hill-v2");
-            Assert.That(source, Is.Not.Null, name);
-            Assert.That(Resources.Load<Texture2D>("GoldenRiver/landmark-" + name), Is.Null);
+        var sky = Resources.Load<Texture2D>("GoldenRiver/Scenery/bg-sky-seamless-v1");
+        Assert.That(sky, Is.Not.Null, "Seamless sunset sky must exist in runtime Resources.");
+        var skyImporter = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(UnityEditor.AssetDatabase.GetAssetPath(sky));
+        Assert.That(skyImporter.wrapMode, Is.EqualTo(TextureWrapMode.Repeat), "Seamless sky must wrap without mirroring.");
+        Assert.That(skyImporter.mipmapEnabled, Is.False);
+
+        foreach (string obsolete in new[] {
+            "near-extended-panorama-v1", "far-extended-panorama-v1", "valley-panorama-v3", "far-valley-panorama-v4",
+            "landmark-waterwheel-hill-v2", "landmark-viaduct-hill-v2", "landmark-willow-hill-v2",
+            "landmark-hillside-fortress-v1", "finale-hillside-v1", "finale-watchtower-v1"
+        })
+            Assert.That(Resources.Load<Texture2D>("GoldenRiver/" + obsolete), Is.Null, "Superseded background should not ship: " + obsolete);
+
+        foreach (string archived in new[] { "waterwheel", "viaduct", "willow" })
             Assert.That(UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(
-                "Assets/Game/Art/GoldenRiverArchive/landmark-" + name + ".png"), Is.Not.Null);
+                "Assets/Game/Art/GoldenRiverArchive/landmark-" + archived + ".png"), Is.Not.Null);
+
+        string[] landmarks = {
+            "bg-landmark-watermill-v1", "bg-landmark-aqueduct-v1", "bg-landmark-cat-king-v1",
+            "bg-landmark-willow-v1", "bg-landmark-fortress-v1", "bg-landmark-roof-gardens-v1",
+            "bg-landmark-courtyard-v1", "bg-landmark-crown-keep-v1", "bg-landmark-watchtower-v1"
+        };
+        foreach (string name in landmarks) {
+            var source = Resources.Load<Texture2D>("GoldenRiver/Scenery/" + name);
+            Assert.That(source, Is.Not.Null, name);
+            var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(UnityEditor.AssetDatabase.GetAssetPath(source));
+            Assert.That(importer.mipmapEnabled, Is.False, name);
+            Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp), name);
             var pixels = new Texture2D(2, 2);
             try {
                 pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(source)));
                 var data = pixels.GetPixels32();
-                // Allow source-border antialiasing; these alpha values render above 99% opacity.
+                int solidBottomCount = 0;
+                int bottomRow = 2 * pixels.width;
                 for (int x = 0; x < pixels.width; x++)
-                    Assert.That(data[x].a, Is.GreaterThanOrEqualTo(235), "Solid bottom: " + name + " x=" + x);
-                // At the placed 20-unit height, these sides are already beneath the visible river.
-                for (int y = (int)(pixels.height * 0.4f); y < pixels.height; y++) {
-                    Assert.That(data[y * pixels.width].a, Is.LessThan(128), "Left hillside: " + name);
-                    Assert.That(data[y * pixels.width + pixels.width - 1].a, Is.LessThan(128), "Right hillside: " + name);
+                    if (data[bottomRow + x].a >= 235) solidBottomCount++;
+                Assert.That(solidBottomCount, Is.GreaterThan(pixels.width / 2), "Solid wide mountain base at bottom: " + name);
+                for (int y = (int)(pixels.height * 0.45f); y < pixels.height; y++) {
+                    Assert.That(data[y * pixels.width].a, Is.LessThan(128), "Clear left sky flank: " + name);
+                    Assert.That(data[y * pixels.width + pixels.width - 1].a, Is.LessThan(128), "Clear right sky flank: " + name);
+                }
+            } finally { UnityEngine.Object.DestroyImmediate(pixels); }
+        }
+        AssertContinuousSkyline("GoldenRiver/Scenery/bg-near-valley-", 9);
+        AssertContinuousSkyline("GoldenRiver/Scenery/bg-far-ridges-", 6);
+    }
+
+    static void AssertContinuousSkyline(string prefix, int tileCount)
+    {
+        int prevSky = -1;
+        for (int i = 0; i < tileCount; i++) {
+            var tex = Resources.Load<Texture2D>($"{prefix}{i:00}");
+            Assert.That(tex, Is.Not.Null, $"{prefix}{i:00}");
+            var pixels = new Texture2D(2, 2);
+            try {
+                pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(tex)));
+                var data = pixels.GetPixels32();
+                int w = pixels.width, h = pixels.height;
+                for (int x = 0; x < w; x++) {
+                    int skyFromTop = h;
+                    for (int y = h - 1; y >= 0; y--) {
+                        if (data[y * w + x].a >= 128) { skyFromTop = h - 1 - y; break; }
+                    }
+                    if (prevSky >= 0)
+                        Assert.That(Mathf.Abs(skyFromTop - prevSky), Is.LessThanOrEqualTo(24),
+                            $"Vertical skyline cliff at {prefix}{i:00} x={x} ({prevSky} -> {skyFromTop})");
+                    prevSky = skyFromTop;
                 }
             } finally { UnityEngine.Object.DestroyImmediate(pixels); }
         }

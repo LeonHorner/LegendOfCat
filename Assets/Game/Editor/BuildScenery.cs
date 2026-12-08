@@ -35,12 +35,21 @@ public static class BuildScenery
     }
 
     public static readonly string[] GoldenRiverArt = {
-        "finale-watchtower-v1", "finale-rubble-v1", "finale-hillside-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",
+        "finale-rubble-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",
         "checkpoint-states-v1", "checkpoint-tree-v1", "checkpoint-arch-v1",
-        "near-extended-panorama-v1", "far-extended-panorama-v1", "bank-tall-ascent-v1", "shelf-ascent-masonry-v1", "landmark-hillside-fortress-v1", "shelf-root", "shelf-masonry", "landmark-waterwheel-hill-v2", "landmark-viaduct-hill-v2", "landmark-willow-hill-v2",
-        "valley-panorama-v3", "far-valley-panorama-v4", "bank-narrow-v3", "bank-medium-v3", "bank-wide-v3",
+        "bank-tall-ascent-v1", "shelf-ascent-masonry-v1", "shelf-root", "shelf-masonry",
+        "bank-narrow-v3", "bank-medium-v3", "bank-wide-v3",
         "shelf-root-compact-v3", "shelf-masonry-compact-v3",
-        "egg-watching-fish", "egg-no-cats-sign", "river-water-v2", "river-rock-groups-v1", "river-rock-groups-v2", "river-rock-groups-v3"
+        "egg-watching-fish", "egg-no-cats-sign", "river-water-v2", "river-rock-groups-v1", "river-rock-groups-v2", "river-rock-groups-v3",
+        "Scenery/bg-sky-seamless-v1",
+        "Scenery/bg-near-valley-00", "Scenery/bg-near-valley-01", "Scenery/bg-near-valley-02",
+        "Scenery/bg-near-valley-03", "Scenery/bg-near-valley-04", "Scenery/bg-near-valley-05",
+        "Scenery/bg-near-valley-06", "Scenery/bg-near-valley-07", "Scenery/bg-near-valley-08",
+        "Scenery/bg-far-ridges-00", "Scenery/bg-far-ridges-01", "Scenery/bg-far-ridges-02",
+        "Scenery/bg-far-ridges-03", "Scenery/bg-far-ridges-04", "Scenery/bg-far-ridges-05",
+        "Scenery/bg-landmark-watermill-v1", "Scenery/bg-landmark-aqueduct-v1", "Scenery/bg-landmark-cat-king-v1",
+        "Scenery/bg-landmark-willow-v1", "Scenery/bg-landmark-fortress-v1", "Scenery/bg-landmark-roof-gardens-v1",
+        "Scenery/bg-landmark-courtyard-v1", "Scenery/bg-landmark-crown-keep-v1", "Scenery/bg-landmark-watchtower-v1"
     };
 
     [MenuItem("LegendOfCat/Scenery/Import Golden River variety art")]
@@ -62,13 +71,16 @@ public static class BuildScenery
         }
         foreach (string name in GoldenRiverArt) {
             var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Game/Resources/GoldenRiver/" + name + ".png");
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            bool isUnifiedScenery = name.StartsWith("Scenery/", System.StringComparison.Ordinal);
+            bool isSky = name == "Scenery/bg-sky-seamless-v1";
+            importer.textureCompression = isUnifiedScenery ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.isReadable = false;
-            importer.alphaIsTransparency = true;
-            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaIsTransparency = !isSky;
+            importer.wrapMode = isSky ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
             importer.npotScale = TextureImporterNPOTScale.None;
-            importer.maxTextureSize = name.Contains("extended-panorama") ? 16384 : name.Contains("panorama") || name == "checkpoint-states-v1" ? 4096 : 2048;
+            importer.maxTextureSize = isUnifiedScenery || name == "checkpoint-states-v1" ? 4096 : 2048;
             importer.SaveAndReimport();
         }
         AssetDatabase.SaveAssets();

@@ -162,7 +162,7 @@ public class MenuMovementIntegrationTests
         Assert.That(rootArtNames, Is.EquivalentTo(new[] { "shelf-root", "shelf-root-compact-v3" }));
         Assert.That(masonryArtNames, Is.EquivalentTo(new[] { "shelf-masonry", "shelf-masonry-compact-v3", "shelf-ascent-masonry-v1" }));
         Assert.That(BoundTextureNames(bankArt), Is.EquivalentTo(new[] { "bank-narrow-v3", "bank-medium-v3", "bank-wide-v3", "bank-tall-ascent-v1" }));
-        var panoramas = course.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Continuous ")).ToArray();
+        var panoramas = course.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Continuous ")).ToArray();
         var waterTiles = course.GetComponentsInChildren<MeshFilter>().Where(t => t.name.StartsWith("Foreground water tile ")).ToArray();
         Assert.That(waterTiles, Has.Length.EqualTo(3));
         Assert.That(waterTiles[0].GetComponent<Renderer>().sharedMaterial.mainTexture.name, Is.EqualTo("river-water-v2"));
@@ -191,32 +191,37 @@ public class MenuMovementIntegrationTests
             Assert.That(maxExcludedAlpha, Is.LessThan(128),
                 "The route water mesh must not slice through visible alpha into a rectangular upper edge.");
         } finally { UnityEngine.Object.Destroy(waterPixels); }
-        Assert.That(panoramas, Has.Length.EqualTo(2));
+        var nearTiles = panoramas.Where(t => t.name.StartsWith("Continuous valley tile ")).ToArray();
+        var farTiles = panoramas.Where(t => t.name.StartsWith("Continuous ridge tile ")).ToArray();
+        Assert.That(nearTiles, Has.Length.EqualTo(9));
+        Assert.That(farTiles, Has.Length.EqualTo(6));
+        var sky = course.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Seamless sunset sky");
+        Assert.That(sky.sharedMaterial.mainTexture.name, Is.EqualTo("bg-sky-seamless-v1"));
         var panoramaApply = scenery.GetType().GetMethod("ApplyView");
-        foreach (float x in new[] { -7.2f, -3f, 84f, 216f, 342f, 503f, 509.2f, 700f, 900f, 1067f, ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x, 84f }) {
+        foreach (float x in new[] { -7.2f, -3f, 84f, 216f, 342f, 503f, 509.2f, 700f, 900f, 1198.3f, 1605f, ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x, 84f }) {
             panoramaApply.Invoke(scenery, new object[] { x, 1f });
-            foreach (var panorama in panoramas) {
-                Assert.That(panorama.localScale.x, Is.GreaterThan(0), "No panorama mirroring.");
-                Assert.That(panorama.parent.childCount, Is.EqualTo(1), "No duplicated/recycled panorama panels.");
-                var bounds = panorama.GetComponent<MeshRenderer>().bounds;
-                Assert.That(bounds.min.x, Is.LessThanOrEqualTo(x - 5.5f * 16 / 9));
-                Assert.That(bounds.max.x, Is.GreaterThanOrEqualTo(x + 5.5f * 16 / 9));
-                Assert.That(panorama.localScale.x / panorama.localScale.y, Is.EqualTo(panorama.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.width / (float)panorama.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.height).Within(.01f));
+            foreach (var strip in new[] { nearTiles, farTiles }) {
+                var active = strip.Where(t => t.gameObject.activeSelf).ToArray();
+                Assert.That(active, Is.Not.Empty, "Active panorama tiles must cover camera x=" + x);
+                Assert.That(active.All(t => t.localScale.x > 0), Is.True, "No panorama mirroring.");
+                float minX = active.Min(t => t.GetComponent<MeshRenderer>().bounds.min.x);
+                float maxX = active.Max(t => t.GetComponent<MeshRenderer>().bounds.max.x);
+                Assert.That(minX, Is.LessThanOrEqualTo(x - 5.5f * 16 / 9));
+                Assert.That(maxX, Is.GreaterThanOrEqualTo(x + 5.5f * 16 / 9));
             }
         }
         panoramaApply.Invoke(scenery, new object[] { 700f, 10f });
-        var beforeTravel = panoramas.Select(p => p.position.x).ToArray();
+        var beforeNear = nearTiles[0].position.x;
+        var beforeFar = farTiles[0].position.x;
         panoramaApply.Invoke(scenery, new object[] { 710f, 10f });
-        for (int i = 0; i < panoramas.Length; i++) {
-            float travel = 10 - (panoramas[i].position.x - beforeTravel[i]);
-            Assert.That(travel, Is.GreaterThan(0.7f), "Late scenery must keep perceptibly moving.");
-        }
-        var ruin=course.GetComponentsInChildren<Transform>().Single(t=>t.name=="Unique crown hillside");
-        float end=((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x;
-        foreach(float x in new[]{1200f,1350f,1500f,1700f,end,1500f,1200f}) {
-            panoramaApply.Invoke(scenery,new object[]{x,12f});float before=ruin.position.x;
-            panoramaApply.Invoke(scenery,new object[]{x+10,12f});
-            Assert.That(10-(ruin.position.x-before),Is.EqualTo(2.2f).Within(.002f),
+        Assert.That(10 - (nearTiles[0].position.x - beforeNear), Is.EqualTo(1.4f).Within(0.01f), "Near valley must travel at 0.14x.");
+        Assert.That(10 - (farTiles[0].position.x - beforeFar), Is.EqualTo(0.8f).Within(0.01f), "Far ridges must travel at 0.08x.");
+        var ruin = course.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Unique crown hillside");
+        float end = ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x;
+        foreach (float x in new[] { 1200f, 1350f, 1500f, 1700f, end, 1500f, 1200f }) {
+            panoramaApply.Invoke(scenery, new object[] { x, 12f }); float before = ruin.position.x;
+            panoramaApply.Invoke(scenery, new object[] { x + 10, 12f });
+            Assert.That(10 - (ruin.position.x - before), Is.EqualTo(2.2f).Within(.002f),
                 "The large finale ruin must keep visibly travelling through the route and on return.");
         }
         var floatingIndices = (int[])course.GetType().GetField("LevelOneFloatingPlatforms").GetValue(null);
@@ -236,17 +241,15 @@ public class MenuMovementIntegrationTests
             if (floatingIndices[i] == floatingIndices[i - 1] + 1)
                 Assert.That(rootIndices.Contains(floatingIndices[i]), Is.EqualTo(rootIndices.Contains(floatingIndices[i - 1])),
                     "A connected suspended sequence must retain one visual family.");
-        var landmarks = course.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Unique landmark ")).ToArray();
-        Assert.That(landmarks, Has.Length.EqualTo(3));
-        Assert.That(landmarks.Select(t => t.name).Distinct().Count(), Is.EqualTo(3));
+        string[] landmarkNames = {
+            "Unique landmark waterwheel", "Unique landmark viaduct", "Unique landmark cat king",
+            "Unique landmark willow", "Unique hillside fortress", "Unique landmark roof gardens",
+            "Unique landmark courtyard", "Unique crown hillside", "Collapsed watchtower"
+        };
+        var landmarks = landmarkNames.Select(n => course.GetComponentsInChildren<Transform>(true).Single(t => t.name == n)).ToArray();
         Assert.That(landmarks.All(t => t.GetComponent<Collider2D>() == null), Is.True);
-        foreach (var landmark in landmarks) {
-            var properties = new MaterialPropertyBlock();
-            landmark.GetComponent<MeshRenderer>().GetPropertyBlock(properties);
-            Assert.That(properties.GetTexture("_MainTex").name, Does.EndWith("-hill-v2"));
-            Assert.That(landmark.GetComponent<MeshRenderer>().bounds.min.y, Is.LessThan(-8),
-                "The hillside's solid bottom belongs below the viewport, not inside a platform gap.");
-        }
+        Assert.That(landmarks.Select(t => t.GetComponent<MeshRenderer>().sharedMaterial.mainTexture.name).Distinct().Count(), Is.EqualTo(9),
+            "Every route landmark must use its own distinct painted silhouette.");
         var apply = scenery.GetType().GetMethod("ApplyView");
         apply.Invoke(scenery, new object[] { 84f, 1f });
         var positions = landmarks.Select(t => t.localPosition).ToArray();
@@ -254,8 +257,8 @@ public class MenuMovementIntegrationTests
         var screenTravel = new float[landmarks.Length];
         for (int i = 0; i < landmarks.Length; i++)
             screenTravel[i] = 10 - (landmarks[i].localPosition.x - positions[i].x);
-        Assert.That(screenTravel[0], Is.GreaterThan(screenTravel[2]));
-        Assert.That(screenTravel[2], Is.GreaterThan(screenTravel[1]));
+        Assert.That(screenTravel[0], Is.GreaterThan(screenTravel[3]));
+        Assert.That(screenTravel[3], Is.GreaterThan(screenTravel[1]));
         foreach (float x in new[] { 1000f, -200f, 342f, 84f }) apply.Invoke(scenery, new object[] { x, 1f });
         Assert.That(landmarks.Select(t => t.localPosition).ToArray(), Is.EqualTo(positions),
             "Landmarks must retain their unique anchors after travel, reversal and teleport.");

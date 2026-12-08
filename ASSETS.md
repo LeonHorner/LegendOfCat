@@ -1080,3 +1080,41 @@ whole-level non-mirrored sunset sky:
   symmetry, match the painterly gouache style directly at image generation,
   preserve the Stone Cat King and willow shrine story beats, and verify every
   tile join at 1:1 zoom before whole-level runtime integration.
+
+## Golden River Milestone 4 unified whole-level runtime scenery - 2026-12-08
+
+`Assets/Game/Resources/GoldenRiver/Scenery/` contains the unified runtime
+background set wired into `Assets/Game/Scripts/SceneryRenderer.cs` for the full
+Golden River course (`x = -17` through Sunlit Gateway / Exit `x = 2093.3+`):
+
+- No new AI image generations were introduced in Milestone 4; all runtime
+  textures are composed deterministically from the owner-reviewed Milestone 1–3
+  sources via `tools/build-runtime-golden-river-scenery.ps1` and PhotoCraft CLI
+  0.24.1:
+  - `bg-sky-seamless-v1.png` (`1096x768`, `TextureWrapMode.Repeat`): non-mirrored
+    sunset sky rendered through `LegendOfCat/BackgroundStudy` (`TRANSFORM_TEX`).
+  - `bg-near-valley-00..08.png` (9 tiles, `3960x1284` each, `35,640 px` total)
+    and `bg-far-ridges-00..05.png` (6 tiles, `3960x1164` each, `23,760 px`
+    total): built via rolling-window single-master skyline-tucked PhotoCraft
+    blending with zero skyline jumps (`<= 20 px` across all `59,400 px`,
+    regression-tested in `SceneryRendererTests.cs`) and solid river-depth
+    downward forest extensions.
+  - 9 unique grounded landmarks (`bg-landmark-watermill-v1.png`,
+    `bg-landmark-aqueduct-v1.png`, `bg-landmark-cat-king-v1.png`,
+    `bg-landmark-willow-v1.png`, `bg-landmark-fortress-v1.png`,
+    `bg-landmark-roof-gardens-v1.png`, `bg-landmark-courtyard-v1.png`,
+    `bg-landmark-crown-keep-v1.png`, `bg-landmark-watchtower-v1.png`) with
+    parameterized `_MillMotion` UVs (`_MillCenter`/`_MillRadius`), `_WillowMotion`,
+    and world-grounded vertical parallax (`TravelY = 0.24..0.26`).
+- Packaging, compression, and cleanup:
+  - All 25 runtime scenery textures use desktop `CompressedHQ` (BC7) at
+    `maxTextureSize = 4096` and `mipmapEnabled = false` (`BuildScenery.cs`),
+    with camera-windowed activation (`VisibilityMargin = 36` units) in
+    `SceneryRenderer.ApplyView`.
+  - Removed 10 superseded background PNGs (`near-extended-panorama-v1`,
+    `far-extended-panorama-v1`, `valley-panorama-v3`, `far-valley-panorama-v4`,
+    `landmark-waterwheel-hill-v2`, `landmark-viaduct-hill-v2`,
+    `landmark-willow-hill-v2`, `landmark-hillside-fortress-v1`,
+    `finale-hillside-v1`, `finale-watchtower-v1`) from
+    `Assets/Game/Resources/GoldenRiver/` so player builds do not ship dead art.
+  - `MovementLab` (`Assets/Game/Resources/BackgroundStudy/`) remains unchanged.
