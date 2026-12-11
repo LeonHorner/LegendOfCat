@@ -1,9 +1,0 @@
-Unity 6000.3.27f2
-Camera anchor: (1076.40, 12.67, -10.00)
-Source sizes: 3960x724, 3960x724
-Imported density: 100 texels/course unit. 1080p demand: 98,182.
-Travel: 0.14 / 0.08. Authored source overlap: 384 pixels.
-Checkpoint camera: (1200.30, 10.47, -10.00)
-Horizontal coverage assertions passed for all five route views.
-Maximum split-vs-continuous mean RGB error (0-255): 0,012972
-Scripted camera sweep, not human gameplay or frame-pacing evidence.

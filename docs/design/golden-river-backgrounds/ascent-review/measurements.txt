@@ -1,7 +1,0 @@
-Unity 6000.3.27f2
-Camera anchor: (1076.40, 12.67, -10.00)
-Source sizes: 2172x724, 2172x724
-Imported density: 100 texels/course unit. 1080p demand: 98,182.
-Travel: 0.14 / 0.08. Limited camera sweep: +/- 3 course units.
-Maximum split-vs-continuous mean RGB error (0-255): 0,003510
-Scripted camera sweep, not human gameplay or frame-pacing evidence.
