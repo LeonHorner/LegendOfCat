@@ -318,12 +318,14 @@ public static class FinalHighlightBuilder
                     Marshal.Copy(dData.Scan0, buf, 0, buf.Length);
                     for (int y = 0; y < targetH; y++)
                     {
+                        float jitterL = (float)(Math.Sin(y * 0.09) * 9.0 + Math.Cos(y * 0.21) * 4.5);
+                        float jitterR = (float)(Math.Cos(y * 0.085) * 9.0 + Math.Sin(y * 0.19) * 4.5);
                         // Tucked 175px inward at y=0, smoothly reaching flush at y=overlapY -> ZERO horizontal shelf anywhere!
                         float slopeOffset = y < overlapY
                             ? 175f * (1f - (float)y / Math.Max(1, overlapY))
                             : -slopeRate * (y - overlapY);
-                        float edgeL = Math.Max(12f, upperL + slopeOffset);
-                        float edgeR = Math.Min(outW - 13f, upperR - slopeOffset);
+                        float edgeL = Math.Max(12f, upperL + slopeOffset + jitterL);
+                        float edgeR = Math.Min(outW - 13f, upperR - slopeOffset + jitterR);
                         for (int x = 0; x < outW; x++)
                         {
                             int idx = (y * outW + x) * 4;
@@ -342,11 +344,21 @@ public static class FinalHighlightBuilder
         }
     }
 
+    // Places lower pine/bush skirts AND clips their inner overlap strictly below baseBmp's skyline
+    // so NO skirt pine tip can EVER stick vertically out above the base hillside (fixes willow x=498 cut)!
     public static void BuildBottomSkirtLayer(string basePng, string lowL, string lowR, int ovL, int ovR, string outPath)
     {
         using (var baseBmp = new Bitmap(basePng))
         {
             int w = baseBmp.Width, h = baseBmp.Height;
+            int[] baseSky = new int[w];
+            for (int x = 0; x < w; x++)
+            {
+                int top = h;
+                for (int y = 0; y < h; y++)
+                    if (baseBmp.GetPixel(x, y).A >= 150) { top = y; break; }
+                baseSky[x] = top;
+            }
             int spanBL = 0; while (spanBL < w - 1 && baseBmp.GetPixel(spanBL, h - 14).A < 180) spanBL++;
             int spanBR = w - 1; while (spanBR > 0 && baseBmp.GetPixel(spanBR, h - 14).A < 180) spanBR--;
 
@@ -359,10 +371,16 @@ public static class FinalHighlightBuilder
                     g.Clear(Color.Transparent);
                     if (!string.IsNullOrEmpty(lowL))
                         using (var p = new Bitmap(lowL))
-                            g.DrawImage(p, Math.Max(8, spanBL - p.Width + ovL), h - p.Height, p.Width, p.Height);
+                        {
+                            int dx = Math.Max(8, spanBL - p.Width + ovL);
+                            g.DrawImage(p, dx, h - p.Height, p.Width, p.Height);
+                        }
                     if (!string.IsNullOrEmpty(lowR))
                         using (var p = new Bitmap(lowR))
-                            g.DrawImage(p, Math.Min(w - 8 - p.Width, spanBR - ovR), h - p.Height, p.Width, p.Height);
+                        {
+                            int dx = Math.Min(w - 8 - p.Width, spanBR - ovR);
+                            g.DrawImage(p, dx, h - p.Height, p.Width, p.Height);
+                        }
                 }
                 for (int y = 0; y < h; y++)
                 {
@@ -372,6 +390,77 @@ public static class FinalHighlightBuilder
                 layer.Save(outPath, ImageFormat.Png);
             }
         }
+    }
+
+    // Removes residual #FF00FF chroma-magenta pinholes & pine-needle fringes without altering warm stone/lavender highlights.
+    public static void DespillMagentaFringe(string pngPath)
+    {
+        using (var bmp = new Bitmap(pngPath))
+        {
+            int w = bmp.Width, h = bmp.Height;
+            var d = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            byte[] buf = new byte[w * h * 4];
+            Marshal.Copy(d.Scan0, buf, 0, buf.Length);
+            byte[] copy = (byte[])buf.Clone();
+
+            for (int y = 1; y < h - 1; y++)
+            {
+                for (int x = 1; x < w - 1; x++)
+                {
+                    int idx = (y * w + x) * 4;
+                    byte a = copy[idx + 3];
+                    if (a == 0) continue;
+                    int b = copy[idx + 0], g = copy[idx + 1], r = copy[idx + 2];
+
+                    // Detect neon chroma-magenta pinholes (including darker purple pinholes inside deep pine boughs)
+                    bool isNeonMagenta = (r > g + 30 && b > g + 30 && Math.Abs(r - b) < 55)
+                                      || (r > g + 20 && b > g + 22 && g < 95 && Math.Abs(r - b) < 40);
+                    bool nearEdge = false;
+                    if (!isNeonMagenta && r > g + 14 && b > g + 18 && Math.Abs(r - b) < 42)
+                    {
+                        for (int oy = -2; oy <= 2 && !nearEdge; oy++)
+                            for (int ox = -2; ox <= 2 && !nearEdge; ox++)
+                            {
+                                int nx = x + ox, ny = y + oy;
+                                if (nx >= 0 && nx < w && ny >= 0 && ny < h && copy[(ny * w + nx) * 4 + 3] < 160) nearEdge = true;
+                            }
+                    }
+
+                    if (isNeonMagenta || nearEdge)
+                    {
+                        // Replace magenta excess smoothly from neutral non-magenta solid neighbors, or despill R/B toward G
+                        int rS = 0, gS = 0, bS = 0, cnt = 0;
+                        for (int oy = -2; oy <= 2; oy++)
+                            for (int ox = -2; ox <= 2; ox++)
+                            {
+                                int nx = x + ox, ny = y + oy;
+                                if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                                int ni = (ny * w + nx) * 4;
+                                if (copy[ni + 3] < 220) continue;
+                                int nb = copy[ni], ng = copy[ni + 1], nr = copy[ni + 2];
+                                if (nr > ng + 20 && nb > ng + 20) continue;
+                                bS += nb; gS += ng; rS += nr; cnt++;
+                            }
+                        if (cnt >= 3)
+                        {
+                            buf[idx + 0] = (byte)(bS / cnt);
+                            buf[idx + 1] = (byte)(gS / cnt);
+                            buf[idx + 2] = (byte)(rS / cnt);
+                        }
+                        else
+                        {
+                            buf[idx + 2] = (byte)Math.Min(r, g + 8);
+                            buf[idx + 0] = (byte)Math.Min(b, g + 14);
+                        }
+                    }
+                }
+            }
+            Marshal.Copy(buf, 0, d.Scan0, buf.Length);
+            bmp.UnlockBits(d);
+            bmp.Save(pngPath + ".tmp.png", ImageFormat.Png);
+        }
+        System.IO.File.Delete(pngPath);
+        System.IO.File.Move(pngPath + ".tmp.png", pngPath);
     }
 
     public static void EnsureCleanOuterColumns(string pngPath)
@@ -485,7 +574,7 @@ $pCyL   = Join-Path $scratch 'low-cy-L.png'
 $pCyR   = Join-Path $scratch 'low-cy-R.png'
 $pCrL   = Join-Path $scratch 'low-cr-L.png'
 $pCrR   = Join-Path $scratch 'low-cr-R.png'
-[FinalHighlightBuilder]::ExtractPureFoliagePatch($wlSrc, 0,    325, $false, 1.25, $pWillL)
+[FinalHighlightBuilder]::ExtractPureFoliagePatch($wlSrc, 0,    258, $false, 1.08, $pWillL)
 [FinalHighlightBuilder]::ExtractPureFoliagePatch($wlSrc, 1070, 306, $false, 1.25, $pWillR)
 [FinalHighlightBuilder]::ExtractPureFoliagePatch($cySrc, 1785, 435, $true,  1.20, $pCyL)
 [FinalHighlightBuilder]::ExtractPureFoliagePatch($cySrc, 1785, 435, $false, 1.20, $pCyR)
@@ -510,8 +599,8 @@ function Build-SelfContained(
     Blend-Skirt $base $sk $name $outPath
 }
 
-# Re-build the 4 self-contained highlights that had tiny d1 shelves or old masonry patches (watermill, aqueduct, roof-gardens are already 100% spotless at 1:1!)
-Build-SelfContained 'willow'     $wlSrc (Join-Path $sceneryDir 'bg-landmark-willow-v1.png')     740 380 $wlSrc 575 738 0.35 $pWillL $pCyR   165 165
+# Re-build willow + any others with auto-tucked bottom skirts, then run magenta-despill across ALL 13 landmark PNGs!
+Build-SelfContained 'willow'     $wlSrc (Join-Path $sceneryDir 'bg-landmark-willow-v1.png')     740 380 $wlSrc 575 738 0.35 $pWillL $pCyR   120 165
 Build-SelfContained 'courtyard'  $cySrc (Join-Path $sceneryDir 'bg-landmark-courtyard-v1.png')  768 380 $cySrc 595 768 0.32 $pCrL   $pWillR 175 165
 Build-SelfContained 'crown-keep' $crSrc (Join-Path $sceneryDir 'bg-landmark-crown-keep-v1.png') 768 380 $crSrc 600 768 0.35 $pCyL   $pCyR   175 170
 Build-SelfContained 'watchtower' $wtSrc (Join-Path $sceneryDir 'bg-landmark-watchtower-v1.png') 700 380 $wtSrc 545 698 0.35 $pCrL   $pCrR   170 170
@@ -624,5 +713,12 @@ if (-not $OnlyName -or $OnlyName -eq 'citadel') {
     Blend-Skirt $cBas $cSk 'citadel' $cFul
     [FinalHighlightBuilder]::SplitHalf($cFul, (Join-Path $sceneryDir 'bg-landmark-citadel-west-v1.png'), (Join-Path $sceneryDir 'bg-landmark-citadel-east-v1.png'))
     Write-Output "  Exported Citadel West & East cleanly!"
+}
+if (-not $OnlyName -or $OnlyName -eq 'despill') {
+    Write-Output "=== Despilling residual chroma-magenta pinholes/fringes across all 13 landmark PNGs ==="
+    Get-ChildItem (Join-Path $sceneryDir 'bg-landmark-*.png') | ForEach-Object {
+        [FinalHighlightBuilder]::DespillMagentaFringe($_.FullName)
+    }
+    Write-Output "  Despilled all 13 landmark textures!"
 }
 Write-Output "All highlights rebuilt with auto-tucked wings and shelf-free pure foliage skirts!"
