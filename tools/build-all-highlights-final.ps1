@@ -95,7 +95,7 @@ public static class FinalHighlightBuilder
                             if (!seen[ni] && buf[ni * 4 + 3] >= 40) { seen[ni] = true; iq.Enqueue(ni); }
                         }
                     }
-                    if (island.Count < 500) foreach (int pi in island) buf[pi * 4 + 3] = 0;
+                    if (island.Count < 1500) foreach (int pi in island) buf[pi * 4 + 3] = 0;
                 }
             Marshal.Copy(buf, 0, d.Scan0, buf.Length);
             bmp.UnlockBits(d);
@@ -124,10 +124,10 @@ public static class FinalHighlightBuilder
                     if (tgt.GetPixel(tx, y).A >= 160) { topY = y; break; }
                 targetSky[k] = topY;
             }
-            // Average border skyline over first 14px inside target border for stable natural height alignment
-            int sum = 0, cnt = 0;
-            for (int k = 0; k < Math.Min(14, overlapPx); k++) { sum += targetSky[k]; cnt++; }
-            targetBorderY = sum / Math.Max(1, cnt);
+            // Use highest skyline point near target border (k=0..6) so the wing ALWAYS covers the panel's outer border column with ZERO vertical step!
+            int minTop = targetH - 1;
+            for (int k = 0; k < Math.Min(7, overlapPx); k++) if (targetSky[k] < minTop) minTop = targetSky[k];
+            targetBorderY = minTop;
         }
 
         using (var src = new Bitmap(wingSrcPath))
@@ -344,8 +344,8 @@ public static class FinalHighlightBuilder
         }
     }
 
-    // Places lower pine/bush skirts AND clips their inner overlap strictly below baseBmp's skyline
-    // so NO skirt pine tip can EVER stick vertically out above the base hillside (fixes willow x=498 cut)!
+    // Places lower pine/bush skirts AND aligns + clips their inner overlap strictly below baseBmp's skyline
+    // so NO skirt pine tip can EVER stick vertically out above the base hillside!
     public static void BuildBottomSkirtLayer(string basePng, string lowL, string lowR, int ovL, int ovR, string outPath)
     {
         using (var baseBmp = new Bitmap(basePng))
@@ -365,6 +365,7 @@ public static class FinalHighlightBuilder
             using (var layer = new Bitmap(w, h, PixelFormat.Format32bppArgb))
             {
                 layer.SetResolution(72, 72);
+                int leftEnd = -1, rightStart = w;
                 using (var g = Graphics.FromImage(layer))
                 {
                     g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -373,14 +374,48 @@ public static class FinalHighlightBuilder
                         using (var p = new Bitmap(lowL))
                         {
                             int dx = Math.Max(8, spanBL - p.Width + ovL);
-                            g.DrawImage(p, dx, h - p.Height, p.Width, p.Height);
+                            // Ensure skirt does not stick above baseBmp right at spanBL
+                            int colAtJoin = Math.Max(0, Math.Min(p.Width - 1, spanBL - dx));
+                            int pTop = p.Height - 1;
+                            for (int y = 0; y < p.Height; y++) if (p.GetPixel(colAtJoin, y).A >= 150) { pTop = y; break; }
+                            int naturalY = h - p.Height;
+                            int joinBaseY = baseSky[Math.Min(w - 1, spanBL + 4)];
+                            int shiftY = Math.Max(0, (joinBaseY + 6) - (naturalY + pTop));
+                            g.DrawImage(p, dx, naturalY + shiftY, p.Width, p.Height);
+                            leftEnd = Math.Min(w - 1, dx + p.Width);
                         }
                     if (!string.IsNullOrEmpty(lowR))
                         using (var p = new Bitmap(lowR))
                         {
                             int dx = Math.Min(w - 8 - p.Width, spanBR - ovR);
-                            g.DrawImage(p, dx, h - p.Height, p.Width, p.Height);
+                            int colAtJoin = Math.Max(0, Math.Min(p.Width - 1, spanBR - dx));
+                            int pTop = p.Height - 1;
+                            for (int y = 0; y < p.Height; y++) if (p.GetPixel(colAtJoin, y).A >= 150) { pTop = y; break; }
+                            int naturalY = h - p.Height;
+                            int joinBaseY = baseSky[Math.Max(0, spanBR - 4)];
+                            int shiftY = Math.Max(0, (joinBaseY + 6) - (naturalY + pTop));
+                            g.DrawImage(p, dx, naturalY + shiftY, p.Width, p.Height);
+                            rightStart = Math.Max(0, dx);
                         }
+                }
+                // Strictly bury inner overlap of both skirts beneath baseSky[x] so NO inner vertical cut can ever poke into sky!
+                if (leftEnd > spanBL)
+                {
+                    for (int x = spanBL; x <= leftEnd; x++)
+                    {
+                        float ramp = Math.Min(1f, (x - spanBL) / 18f);
+                        int minY = Math.Min(h, baseSky[x] + (int)Math.Round(16f * ramp));
+                        for (int y = 0; y < minY; y++) layer.SetPixel(x, y, Color.Transparent);
+                    }
+                }
+                if (rightStart < spanBR)
+                {
+                    for (int x = rightStart; x <= spanBR; x++)
+                    {
+                        float ramp = Math.Min(1f, (spanBR - x) / 18f);
+                        int minY = Math.Min(h, baseSky[x] + (int)Math.Round(16f * ramp));
+                        for (int y = 0; y < minY; y++) layer.SetPixel(x, y, Color.Transparent);
+                    }
                 }
                 for (int y = 0; y < h; y++)
                 {
@@ -416,29 +451,31 @@ public static class FinalHighlightBuilder
                     bool isNeonMagenta = (r > g + 30 && b > g + 30 && Math.Abs(r - b) < 55)
                                       || (r > g + 20 && b > g + 22 && g < 95 && Math.Abs(r - b) < 40);
                     bool nearEdge = false;
-                    if (!isNeonMagenta && r > g + 14 && b > g + 18 && Math.Abs(r - b) < 42)
+                    // Along alpha silhouette borders (within 4px of transparency), also strip warm pink-magenta anti-alias fringes (e.g. R=250 G=127 B=184 on golden foliage)
+                    if (!isNeonMagenta && ((r > g + 14 && b > g + 18 && Math.Abs(r - b) < 42)
+                                        || (r > g + 35 && b > g + 22 && Math.Abs(r - b) < 110)))
                     {
-                        for (int oy = -2; oy <= 2 && !nearEdge; oy++)
-                            for (int ox = -2; ox <= 2 && !nearEdge; ox++)
+                        for (int oy = -4; oy <= 4 && !nearEdge; oy++)
+                            for (int ox = -4; ox <= 4 && !nearEdge; ox++)
                             {
                                 int nx = x + ox, ny = y + oy;
-                                if (nx >= 0 && nx < w && ny >= 0 && ny < h && copy[(ny * w + nx) * 4 + 3] < 160) nearEdge = true;
+                                if (nx >= 0 && nx < w && ny >= 0 && ny < h && copy[(ny * w + nx) * 4 + 3] < 180) nearEdge = true;
                             }
                     }
 
                     if (isNeonMagenta || nearEdge)
                     {
-                        // Replace magenta excess smoothly from neutral non-magenta solid neighbors, or despill R/B toward G
+                        // Replace magenta/pink excess smoothly from neutral non-magenta solid neighbors, or despill B toward G
                         int rS = 0, gS = 0, bS = 0, cnt = 0;
-                        for (int oy = -2; oy <= 2; oy++)
-                            for (int ox = -2; ox <= 2; ox++)
+                        for (int oy = -3; oy <= 3; oy++)
+                            for (int ox = -3; ox <= 3; ox++)
                             {
                                 int nx = x + ox, ny = y + oy;
                                 if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
                                 int ni = (ny * w + nx) * 4;
                                 if (copy[ni + 3] < 220) continue;
                                 int nb = copy[ni], ng = copy[ni + 1], nr = copy[ni + 2];
-                                if (nr > ng + 20 && nb > ng + 20) continue;
+                                if ((nr > ng + 20 && nb > ng + 20) || (nr > ng + 35 && nb > ng + 22)) continue;
                                 bS += nb; gS += ng; rS += nr; cnt++;
                             }
                         if (cnt >= 3)
@@ -449,8 +486,8 @@ public static class FinalHighlightBuilder
                         }
                         else
                         {
-                            buf[idx + 2] = (byte)Math.Min(r, g + 8);
-                            buf[idx + 0] = (byte)Math.Min(b, g + 14);
+                            buf[idx + 2] = (byte)Math.Min(r, g + 18);
+                            buf[idx + 0] = (byte)Math.Min(b, g + 8);
                         }
                     }
                 }
@@ -599,11 +636,28 @@ function Build-SelfContained(
     Blend-Skirt $base $sk $name $outPath
 }
 
-# Re-build willow + any others with auto-tucked bottom skirts, then run magenta-despill across ALL 13 landmark PNGs!
+# Re-build self-contained highlights with auto-tucked bottom skirts (zero flat shelves, zero vertical cuts!)
+Build-SelfContained 'aqueduct'   $aqSrc (Join-Path $sceneryDir 'bg-landmark-aqueduct-v1.png')   610 380 $aqSrc 465 608 0.35 $pCyL   $pWillR 155 150
 Build-SelfContained 'willow'     $wlSrc (Join-Path $sceneryDir 'bg-landmark-willow-v1.png')     740 380 $wlSrc 575 738 0.35 $pWillL $pCyR   120 165
 Build-SelfContained 'courtyard'  $cySrc (Join-Path $sceneryDir 'bg-landmark-courtyard-v1.png')  768 380 $cySrc 595 768 0.32 $pCrL   $pWillR 175 165
-Build-SelfContained 'crown-keep' $crSrc (Join-Path $sceneryDir 'bg-landmark-crown-keep-v1.png') 768 380 $crSrc 600 768 0.35 $pCyL   $pCyR   175 170
-Build-SelfContained 'watchtower' $wtSrc (Join-Path $sceneryDir 'bg-landmark-watchtower-v1.png') 700 380 $wtSrc 545 698 0.35 $pCrL   $pCrR   170 170
+Build-SelfContained 'watchtower' $wtSrc (Join-Path $sceneryDir 'bg-landmark-watchtower-v1.png') 700 380 $wtSrc 545 698 0.35 $pCrL   $pCrR   170 155
+
+if (-not $OnlyName -or $OnlyName -eq 'crown-keep') {
+    Write-Output "=== Rebuilding Crown Keep with auto-tucked left foliage wing ==="
+    $wL   = Join-Path $scratch 'cr-wingL.png'
+    $core = Join-Path $scratch 'cr-core.png'
+    $up   = Join-Path $scratch 'cr-up.png'
+    $mid  = Join-Path $scratch 'cr-mid.png'
+    $base = Join-Path $scratch 'cr-base.png'
+    $sk   = Join-Path $scratch 'cr-skirt.png'
+    [FinalHighlightBuilder]::PrepPanel($crSrc, 768, 0, 380, 768, 1.0, 0, 0, $core)
+    [FinalHighlightBuilder]::BuildAutoTuckedWing($cySrc, 1700, 520, $true, $core, $true, 145, 220, -10, $wL)
+    Blend-Horiz $wL $core 145 'cr-L' $up
+    Blend-Down $up  $crSrc 600 768 260 95  $false 0.35 'cr-d1' $mid
+    Blend-Down $mid $crSrc 600 768 260 100 $true  0.35 'cr-d2' $base
+    [FinalHighlightBuilder]::BuildBottomSkirtLayer($base, $pCyL, $pCyR, 175, 170, $sk)
+    Blend-Skirt $base $sk 'crown-keep' (Join-Path $sceneryDir 'bg-landmark-crown-keep-v1.png')
+}
 
 # Re-build all 4 winged highlights with AUTO-TUCKED wings (wing inner edge mathematically guaranteed <= targetJoinY -> ZERO vertical cut pine trees!)
 if (-not $OnlyName -or $OnlyName -eq 'cat-king') {
@@ -659,7 +713,7 @@ if (-not $OnlyName -or $OnlyName -eq 'abbey') {
     [FinalHighlightBuilder]::PrepPanel($awClean, 756, 0, 0, 756, 1.0, 0,   105, $aw)
     [FinalHighlightBuilder]::PrepPanel((Join-Path $introArt 'ascent-abbey-ruins-v1.png'), 756, 0, 0, 756, 1.0, 235, 110, $ac)
     [FinalHighlightBuilder]::PrepPanel($aeClean, 756, 0, 0, 756, 1.0, 120, 0,   $ae)
-    [FinalHighlightBuilder]::BuildAutoTuckedWing($crSrc, 1075, 301, $true,  $aw, $true,  125, 320, 0, $wL)
+    [FinalHighlightBuilder]::BuildAutoTuckedWing($cySrc, 1700, 520, $true,  $aw, $true,  145, 240, -15, $wL)
     [FinalHighlightBuilder]::BuildAutoTuckedWing($cySrc, 1700, 520, $false, $ae, $false, 160, 320, 0, $wR)
 
     $a0   = Join-Path $scratch 'abbey-0.png'
@@ -670,7 +724,7 @@ if (-not $OnlyName -or $OnlyName -eq 'abbey') {
     $aBas = Join-Path $scratch 'abbey-base.png'
     $aSk  = Join-Path $scratch 'abbey-sk.png'
     $aFul = Join-Path $scratch 'abbey-full-v6.png'
-    Blend-Horiz $wL   $aw  125 'abbey-L'  $a0
+    Blend-Horiz $wL   $aw  145 'abbey-L'  $a0
     Blend-Horiz $a0   $ac  145 'abbey-wc' $a12
     Blend-Horiz $a12  $ae  160 'abbey-ce' $a123
     Blend-Horiz $a123 $wR  160 'abbey-R'  $aAll
@@ -693,7 +747,7 @@ if (-not $OnlyName -or $OnlyName -eq 'citadel') {
     [FinalHighlightBuilder]::PrepPanel((Join-Path $introArt 'ascent-cliff-citadel-v1.png'),        756, 0, 0, 756, 1.00, 165, 100, $cc)
     [FinalHighlightBuilder]::PrepPanel((Join-Path $introArt 'ascent-citadel-east-walls-v1.png'),   756, 0, 0, 756, 1.00, 90, 0,   $ce)
     [FinalHighlightBuilder]::BuildAutoTuckedWing($cySrc, 1700, 520, $true,  $cw, $true,  160, 320, 0, $wL)
-    [FinalHighlightBuilder]::BuildAutoTuckedWing($wlSrc, 1065, 311, $false, $ce, $false, 125, 320, 0, $wR)
+    [FinalHighlightBuilder]::BuildAutoTuckedWing($cySrc, 1700, 520, $false, $ce, $false, 145, 240, 5, $wR)
 
     $c0   = Join-Path $scratch 'cit-0.png'
     $c12  = Join-Path $scratch 'cit-12.png'
@@ -706,7 +760,7 @@ if (-not $OnlyName -or $OnlyName -eq 'citadel') {
     Blend-Horiz $wL   $cw  160 'cit-L'  $c0
     Blend-Horiz $c0   $cc  155 'cit-wc' $c12
     Blend-Horiz $c12  $ce  160 'cit-ce' $c123
-    Blend-Horiz $c123 $wR  125 'cit-R'  $cAll
+    Blend-Horiz $c123 $wR  145 'cit-R'  $cAll
     Blend-Down $cAll $vAut5 660 950 270 95  $true 0.35 'cit-d1' $cMid
     Blend-Down $cMid $vAut4 790 1080 270 100 $true 0.35 'cit-d2' $cBas
     [FinalHighlightBuilder]::BuildBottomSkirtLayer($cBas, $pCrL, $pCyR, 185, 185, $cSk)

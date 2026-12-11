@@ -14,10 +14,7 @@ longer limited to repairing a few ridges or leaving the introduction unchanged.
 
 The owner accepted the initial actual Unity appearance after playing it and
 authorized extension through checkpoint 2. Two independently generated next
-paintings now extend the original layers via a 384-pixel shared context. Native
-PhotoCraft documents preserve editable source layers and overlap masks; the
-3960 x 724 exports retain 100 texels/unit and the original source registration.
-See [checkpoint connection review](golden-river-backgrounds/checkpoint-connection-review/README.md).
+paintings now extend the original layers via a 384-pixel shared context. Native PhotoCraft documents were used during authoring to preserve editable source layers and overlap masks; the 3960 x 724 exports retain 100 texels/unit and the original source registration. Superseded prototype review captures were pruned before final PR #97 integration.
 Five actual route views and a full forward/reverse camera sweep check source
 coverage and panel sampling through the checkpoint. The authored connection is
 a new visual-review candidate; the earlier route, later finale and whole-level
@@ -25,9 +22,9 @@ integration remain open. No player-facing level replacement is shipped yet.
 
 ## First implementation trial — 2026-12-06
 
-The owner authorized starting the first section. An Editor-only trial now renders
+The owner authorized starting the first section. An Editor-only trial initially rendered
 the actual late-ascent course with two newly generated transparent landscape
-planes. See [Unity before/after evidence and reproduction](golden-river-backgrounds/ascent-review/README.md).
+planes (superseded by the unified whole-level runtime scenery in PR #97).
 Imported sources retain native dimensions and aspect; 100 texels per course unit
 exceeds the unchanged camera's approximately 98.18 demand at 1080p. A scripted
 forward/reverse camera sweep compares adjacent shared-source panels against a
@@ -45,8 +42,8 @@ in the second half of the level. The owner approved both background concept
 directions and their visual quality on 2026-12-06. Actual Unity integration and
 whole-level acceptance remain outstanding; #73 is not complete.
 
-Two [background concept examples](golden-river-backgrounds/examples/README.md)
-were generated on 2026-12-06 for owner review: wooded ridges and open ruins.
+Two background concept examples (wooded ridges and open ruins)
+were generated on 2026-12-06 for owner review.
 They are paintovers, not new Unity captures. Approval covers their background
 direction and quality; generated changes to gameplay surfaces or Mika are not
 implementation requirements.

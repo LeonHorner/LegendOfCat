@@ -1204,3 +1204,11 @@ flanks so no landmark terminates in a steep cut edge:
     `bg-landmark-cliff-citadel-v1.png`, wired via `AlignEdge` in
     `SceneryRenderer.cs` and BC7 `CompressedHQ` (`maxTextureSize = 4096`) in
     `BuildScenery.cs`.
+  - Final edge & chroma-fringe audit (2026-12-11): fixed remaining vertical/horizontal
+    silhouette cuts on `crown-keep`, `abbey-west`, `willow`, `citadel-east`, and
+    `aqueduct` plus pink-magenta alpha-edge fringes on `watchtower` and all other
+    landmarks via `tools/build-all-highlights-final.ps1`. Pruned superseded
+    Milestone 1–3 Editor review scripts (`Background*Review.cs`), intermediate
+    `tools/` scripts, temporary review captures, and raw `Assets/Game/Editor/Background*Art/`
+    source images from the repository before merge so only the final runtime scenery,
+    code, tests, and provenance remain in Git.
