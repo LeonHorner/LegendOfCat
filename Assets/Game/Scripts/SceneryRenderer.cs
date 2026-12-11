@@ -25,12 +25,13 @@ public sealed class SceneryRenderer : MonoBehaviour
         public Color FogTint;
         public bool MillMotion, WillowMotion;
         public Vector2 MillCenter, MillRadius;
+        public int AlignEdge; // -1 = right edge at anchor (west half), 0 = centered, +1 = left edge at anchor (east half)
     }
 
     sealed class RouteBackdropEntry
     {
         public Transform Transform;
-        public float AnchorX, RefY, TravelX, TravelY, OffsetX, BaseY, HalfWidth;
+        public float AnchorX, RefY, TravelX, TravelY, OffsetX, BaseY, HalfWidth, CenterOffsetX;
         public bool IsPanoramaTile;
     }
 
@@ -58,67 +59,79 @@ public sealed class SceneryRenderer : MonoBehaviour
         new RouteBackdropSpec {
             Name = "Unique landmark waterwheel", ResourcePath = SceneryRoot + "bg-landmark-watermill-v1",
             AnchorX = 84f, RefY = 1.0f, Z = 6f, TravelX = 0.42f, TravelY = 0.25f, PixelsPerUnit = 102f,
-            BaseLocalY = -3.25f - 325f / 102f, Fog = 0.06f, Sat = 0.94f, Bright = 0.97f, AlphaFloor = 0.45f,
+            BaseLocalY = -3.25f - 325f / 102f, Fog = 0.06f, Sat = 0.94f, Bright = 0.97f, AlphaFloor = 0.40f,
             FogTint = new Color(0.75f, 0.75f, 0.80f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark viaduct", ResourcePath = SceneryRoot + "bg-landmark-aqueduct-v1",
             AnchorX = 216f, RefY = 1.0f, Z = 13f, TravelX = 0.20f, TravelY = 0.25f, PixelsPerUnit = 92f,
-            BaseLocalY = -4.90f - 325f / 92f, Fog = 0.14f, Sat = 0.88f, Bright = 0.97f, AlphaFloor = 0.45f,
+            BaseLocalY = -4.90f - 325f / 92f, Fog = 0.14f, Sat = 0.88f, Bright = 0.97f, AlphaFloor = 0.40f,
             FogTint = new Color(0.68f, 0.69f, 0.84f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark cat king", ResourcePath = SceneryRoot + "bg-landmark-cat-king-v1",
             AnchorX = 318f, RefY = 1.0f, Z = 14.5f, TravelX = 0.15f, TravelY = 0.24f, PixelsPerUnit = 108f,
-            BaseLocalY = -4.25f - 325f / 108f, Fog = 0.22f, Sat = 0.82f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -4.25f - 325f / 108f, Fog = 0.22f, Sat = 0.82f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.69f, 0.70f, 0.85f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark willow", ResourcePath = SceneryRoot + "bg-landmark-willow-v1",
             AnchorX = 354f, RefY = 1.0f, Z = 9f, TravelX = 0.30f, TravelY = 0.25f, PixelsPerUnit = 104f,
-            BaseLocalY = -3.80f - 325f / 104f, Fog = 0.09f, Sat = 0.92f, Bright = 0.97f, AlphaFloor = 0.45f,
+            BaseLocalY = -3.80f - 325f / 104f, Fog = 0.09f, Sat = 0.92f, Bright = 0.97f, AlphaFloor = 0.40f,
             FogTint = new Color(0.70f, 0.72f, 0.82f), WillowMotion = true
         },
         new RouteBackdropSpec {
-            Name = "Unique landmark abbey ruins", ResourcePath = SceneryRoot + "bg-landmark-abbey-ruins-v1",
-            AnchorX = 575f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
-            BaseLocalY = -5.40f - 325f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.45f,
-            FogTint = new Color(0.69f, 0.70f, 0.85f)
+            Name = "Unique landmark abbey west", ResourcePath = SceneryRoot + "bg-landmark-abbey-west-v1",
+            AnchorX = 580f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
+            BaseLocalY = -5.45f - 345f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f), AlignEdge = -1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark abbey east", ResourcePath = SceneryRoot + "bg-landmark-abbey-east-v1",
+            AnchorX = 580f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
+            BaseLocalY = -5.45f - 345f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f), AlignEdge = 1
         },
         new RouteBackdropSpec {
             Name = "Unique hillside fortress", ResourcePath = SceneryRoot + "bg-landmark-fortress-v1",
             AnchorX = 774f, RefY = 4.5f, Z = 10f, TravelX = 0.25f, TravelY = 0.26f, PixelsPerUnit = 80f,
-            BaseLocalY = -5.45f - 325f / 80f, Fog = 0.16f, Sat = 0.86f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -5.45f - 325f / 80f, Fog = 0.16f, Sat = 0.86f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.68f, 0.68f, 0.83f)
         },
         new RouteBackdropSpec {
-            Name = "Unique landmark cliff citadel", ResourcePath = SceneryRoot + "bg-landmark-cliff-citadel-v1",
-            AnchorX = 1140f, RefY = 12.0f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
-            BaseLocalY = -5.40f - 325f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.45f,
-            FogTint = new Color(0.74f, 0.71f, 0.82f)
+            Name = "Unique landmark citadel west", ResourcePath = SceneryRoot + "bg-landmark-citadel-west-v1",
+            AnchorX = 1105f, RefY = 11.5f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
+            BaseLocalY = -5.45f - 345f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.74f, 0.71f, 0.82f), AlignEdge = -1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark citadel east", ResourcePath = SceneryRoot + "bg-landmark-citadel-east-v1",
+            AnchorX = 1105f, RefY = 11.5f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
+            BaseLocalY = -5.45f - 345f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.74f, 0.71f, 0.82f), AlignEdge = 1
         },
         new RouteBackdropSpec {
             Name = "Unique landmark roof gardens", ResourcePath = SceneryRoot + "bg-landmark-roof-gardens-v1",
             AnchorX = 1356f, RefY = 12.5f, Z = 11f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 92f,
-            BaseLocalY = -4.40f - 351f / 92f, Fog = 0.15f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -4.40f - 351f / 92f, Fog = 0.15f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.68f, 0.69f, 0.84f)
         },
         new RouteBackdropSpec {
             Name = "Unique landmark courtyard", ResourcePath = SceneryRoot + "bg-landmark-courtyard-v1",
             AnchorX = 1605f, RefY = 12.5f, Z = 11.5f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 104f,
-            BaseLocalY = -5.40f - 356f / 104f, Fog = 0.14f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -5.40f - 356f / 104f, Fog = 0.14f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.68f, 0.69f, 0.84f)
         },
         new RouteBackdropSpec {
             Name = "Unique crown hillside", ResourcePath = SceneryRoot + "bg-landmark-crown-keep-v1",
             AnchorX = 1805f, RefY = 12.5f, Z = 12f, TravelX = 0.22f, TravelY = 0.26f, PixelsPerUnit = 92f,
-            BaseLocalY = -4.90f - 366f / 92f, Fog = 0.16f, Sat = 0.88f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -4.90f - 366f / 92f, Fog = 0.16f, Sat = 0.88f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.68f, 0.69f, 0.84f)
         },
         new RouteBackdropSpec {
             Name = "Collapsed watchtower", ResourcePath = SceneryRoot + "bg-landmark-watchtower-v1",
             AnchorX = 1948f, RefY = 12.5f, Z = 10.5f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 98f,
-            BaseLocalY = -4.55f - 323f / 98f, Fog = 0.11f, Sat = 0.92f, Bright = 0.98f, AlphaFloor = 0.45f,
+            BaseLocalY = -4.55f - 323f / 98f, Fog = 0.11f, Sat = 0.92f, Bright = 0.98f, AlphaFloor = 0.40f,
             FogTint = new Color(0.69f, 0.70f, 0.84f)
         }
     };
@@ -464,8 +477,8 @@ public sealed class SceneryRenderer : MonoBehaviour
             var tex = Resources.Load<Texture2D>(resourcePaths[i]);
             float w = tex.width / StripPixelsPerUnit;
             float h = tex.height / StripPixelsPerUnit;
-            var item = CreateAnchoredQuad(parent, namePrefix + i, tex, w, h, centered: false, z,
-                fog, sat, bright, fogTint, alphaFloor: 0.5f, millMotion: false, willowMotion: false,
+            var item = CreateAnchoredQuad(parent, namePrefix + i, tex, w, h, alignEdge: 1, z,
+                fog, sat, bright, fogTint, alphaFloor: 0.10f, millMotion: false, willowMotion: false,
                 Vector2.zero, Vector2.zero);
             targetList.Add(item.GetComponent<MeshRenderer>().sharedMaterial);
             routeBackdrops.Add(new RouteBackdropEntry {
@@ -477,6 +490,7 @@ public sealed class SceneryRenderer : MonoBehaviour
                 OffsetX = cursor,
                 BaseY = baseY,
                 HalfWidth = w * 0.5f,
+                CenterOffsetX = w * 0.5f,
                 IsPanoramaTile = true
             });
             cursor += w;
@@ -493,7 +507,7 @@ public sealed class SceneryRenderer : MonoBehaviour
             var tex = Resources.Load<Texture2D>(spec.ResourcePath);
             float w = tex.width / spec.PixelsPerUnit;
             float h = tex.height / spec.PixelsPerUnit;
-            var item = CreateAnchoredQuad(transform, spec.Name, tex, w, h, centered: true, spec.Z,
+            var item = CreateAnchoredQuad(transform, spec.Name, tex, w, h, spec.AlignEdge, spec.Z,
                 spec.Fog, spec.Sat, spec.Bright, spec.FogTint, spec.AlphaFloor,
                 spec.MillMotion, spec.WillowMotion, spec.MillCenter, spec.MillRadius);
             if (spec.Name == "Unique landmark cat king") catKingLandmark = item;
@@ -506,18 +520,19 @@ public sealed class SceneryRenderer : MonoBehaviour
                 OffsetX = 0f,
                 BaseY = spec.BaseLocalY,
                 HalfWidth = w * 0.5f,
+                CenterOffsetX = spec.AlignEdge * (w * 0.5f),
                 IsPanoramaTile = false
             });
         }
     }
 
     Transform CreateAnchoredQuad(Transform parent, string name, Texture2D texture, float width, float height,
-        bool centered, float z, float fog, float sat, float bright, Color fogTint, float alphaFloor,
+        int alignEdge, float z, float fog, float sat, float bright, Color fogTint, float alphaFloor,
         bool millMotion, bool willowMotion, Vector2 millCenter, Vector2 millRadius)
     {
         var item = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
         item.transform.SetParent(parent, false);
-        float left = centered ? -width * 0.5f : 0f;
+        float left = alignEdge < 0 ? -width : alignEdge > 0 ? 0f : -width * 0.5f;
         var mesh = new Mesh { name = name + " mesh" };
         mesh.vertices = new[] {
             new Vector3(left, 0f, 0f),
@@ -749,7 +764,7 @@ public sealed class SceneryRenderer : MonoBehaviour
                     p.y = localView.y + camRelY;
                 }
                 e.Transform.localPosition = p;
-                float centerFromCam = e.IsPanoramaTile ? (camRelX + e.HalfWidth) : camRelX;
+                float centerFromCam = camRelX + e.CenterOffsetX;
                 bool visible = Mathf.Abs(centerFromCam) <= e.HalfWidth + VisibilityMargin;
                 if (e.Transform.gameObject.activeSelf != visible) e.Transform.gameObject.SetActive(visible);
             }

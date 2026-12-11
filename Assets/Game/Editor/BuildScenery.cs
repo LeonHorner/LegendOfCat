@@ -48,9 +48,10 @@ public static class BuildScenery
         "Scenery/bg-far-ridges-00", "Scenery/bg-far-ridges-01", "Scenery/bg-far-ridges-02",
         "Scenery/bg-far-ridges-03", "Scenery/bg-far-ridges-04", "Scenery/bg-far-ridges-05",
         "Scenery/bg-landmark-watermill-v1", "Scenery/bg-landmark-aqueduct-v1", "Scenery/bg-landmark-cat-king-v1",
-        "Scenery/bg-landmark-willow-v1", "Scenery/bg-landmark-abbey-ruins-v1", "Scenery/bg-landmark-fortress-v1",
-        "Scenery/bg-landmark-cliff-citadel-v1", "Scenery/bg-landmark-roof-gardens-v1",
-        "Scenery/bg-landmark-courtyard-v1", "Scenery/bg-landmark-crown-keep-v1", "Scenery/bg-landmark-watchtower-v1"
+        "Scenery/bg-landmark-willow-v1", "Scenery/bg-landmark-abbey-west-v1", "Scenery/bg-landmark-abbey-east-v1",
+        "Scenery/bg-landmark-fortress-v1", "Scenery/bg-landmark-citadel-west-v1", "Scenery/bg-landmark-citadel-east-v1",
+        "Scenery/bg-landmark-roof-gardens-v1", "Scenery/bg-landmark-courtyard-v1", "Scenery/bg-landmark-crown-keep-v1",
+        "Scenery/bg-landmark-watchtower-v1"
     };
 
     [MenuItem("LegendOfCat/Scenery/Import Golden River variety art")]

@@ -1157,3 +1157,50 @@ biome progression requested during owner review:
   - `SceneryRenderer.cs` applies a continuous camera-X atmospheric warming curve
     (shared identically across adjacent panorama tiles for zero tint seams) from
     cool river-valley haze to warm golden sunset alpenglow toward the exit.
+
+## Golden River sprawling multi-screen ruin complexes & wide rolling landmark flanks - 2026-12-09
+
+Expanded both ascent ruins into multi-screen sprawling complexes that stay
+alongside the player over extended runs (~285–325 world units each), and
+extended all 11 route highlights with wide, gently descending forested foothill
+flanks so no landmark terminates in a steep cut edge:
+
+- Original single-attempt generated architectural wing paintings (produced on
+  2026-12-08 via the built-in Antigravity `image-generator` tool on flat chroma
+  magenta `#FF00FF`; exact underlying model identifier not exposed; anchored on
+  the existing project paintings `ascent-abbey-ruins-v1.png` and
+  `ascent-cliff-citadel-v1.png`; no third-party stock or external licenses
+  introduced; terms: `ASSET-LICENSE.md` where applicable rights exist):
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-west-wing-v1.png`
+    (`1344x756`): crenellated abbey gatehouse and gothic cloister arcade joining
+    into the rose-window facade of the Great Sunken Abbey.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-east-wing-v1.png`
+    (`1344x756`): eastern ruined chapter house and terraced stone steps
+    continuing from the main abbey nave.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-citadel-west-viaduct-v1.png`
+    (`1344x756`): five-arch canyon viaduct with central watchtower leading toward
+    the cliffside waterfall sanctuary.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-citadel-east-walls-v1.png`
+    (`1344x756`): sweeping eastern ramparts, double-tier bridge arches, stone
+    staircases, and round bastion tower extending past the waterfall sanctuary.
+- Local processing & runtime integration:
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted clean alpha;
+    `tools/build-opaque-tree-highlights.ps1` and `tools/build-all-highlights-final.ps1`
+    rebuilt all **11 highlights** (9 single landmarks + both 3-screen complexes)
+    at 100% opacity (`AlphaFloor = 0.40f`, zero semi-transparent ghosting) with
+    100% uncut original silhouettes, sky-flood-stripped distant lavender ridges
+    on Abbey outer corners, native 1:1 PhotoCraft `autoBlendLayers`
+    (`seamlessTones`) painted tree/bush/rock outer flanks, and bottom-aligned
+    `0.76x` Citadel West Viaduct joining directly into Citadel Center's ruined
+    round tower with full architectural depth.
+  - All 15 panorama tiles (`bg-near-valley-00..08.png` and
+    `bg-far-ridges-00..05.png`) received gentle 3x3 skyline anti-aliasing paired
+    with `alphaFloor = 0.10f` in `SceneryRenderer.cs` for smooth mountain ridge
+    silhouettes against the sunset sky.
+  - Both complexes split cleanly into edge-aligned runtime halves
+    (`bg-landmark-abbey-west-v1.png` + `bg-landmark-abbey-east-v1.png`,
+    `bg-landmark-citadel-west-v1.png` + `bg-landmark-citadel-east-v1.png`),
+    replacing the superseded single-screen `bg-landmark-abbey-ruins-v1.png` and
+    `bg-landmark-cliff-citadel-v1.png`, wired via `AlignEdge` in
+    `SceneryRenderer.cs` and BC7 `CompressedHQ` (`maxTextureSize = 4096`) in
+    `BuildScenery.cs`.

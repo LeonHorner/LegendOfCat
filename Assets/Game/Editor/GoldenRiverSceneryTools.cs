@@ -60,9 +60,13 @@ public static class GoldenRiverSceneryTools
         var viaduct = MovementCourse.LevelOnePlatforms[21];
         var willow = MovementCourse.LevelOnePlatforms[33];
         var cp1 = MovementCourse.LevelOnePlatforms[MovementCourse.LevelOnePlatforms.Length - 1];
-        var abbey = MovementCourse.AscentPlatforms[17];
+        var abbeyWest = MovementCourse.AscentPlatforms[8];
+        var abbeyMid = MovementCourse.AscentPlatforms[18];
+        var abbeyEast = MovementCourse.AscentPlatforms[28];
         var fortress = MovementCourse.AscentPlatforms[41];
-        var citadel = MovementCourse.AscentPlatforms[86];
+        var citadelWest = MovementCourse.AscentPlatforms[68];
+        var citadelMid = MovementCourse.AscentPlatforms[80];
+        var citadelEast = MovementCourse.AscentPlatforms[89];
         var overlook = MovementCourse.AscentPlatforms[MovementCourse.AscentPlatforms.Length - 1];
         var roof = FinaleRoute.Platforms[17];
         var courtyard = FinaleRoute.Platforms[FinaleRoute.BeatStarts[1]];
@@ -74,10 +78,15 @@ public static class GoldenRiverSceneryTools
             ("02-watermill", new Vector2(mill.x - 2f, mill.y + 1.27f)),
             ("03-aqueduct", new Vector2(viaduct.x - 4f, viaduct.y + 1.27f)),
             ("04-catking-willow", new Vector2(willow.x - 6f, willow.y + 1.27f)),
+            ("04a-catking-left", new Vector2(MovementCourse.LevelOnePlatforms[27].x, MovementCourse.LevelOnePlatforms[27].y + 1.27f)),
             ("05-checkpoint1", new Vector2(cp1.x - 2f, cp1.y + 1.27f)),
-            ("05b-abbey-ruins", new Vector2(abbey.x, abbey.y + 1.27f)),
+            ("05a-abbey-west", new Vector2(abbeyWest.x, abbeyWest.y + 1.27f)),
+            ("05b-abbey-center", new Vector2(abbeyMid.x, abbeyMid.y + 1.27f)),
+            ("05c-abbey-east", new Vector2(abbeyEast.x, abbeyEast.y + 1.27f)),
             ("06-hillside-fortress", new Vector2(fortress.x - 2f, fortress.y + 1.27f)),
-            ("06b-cliff-citadel", new Vector2(citadel.x, citadel.y + 1.27f)),
+            ("06a-citadel-west", new Vector2(citadelWest.x, citadelWest.y + 1.27f)),
+            ("06b-citadel-center", new Vector2(citadelMid.x, citadelMid.y + 1.27f)),
+            ("06c-citadel-east", new Vector2(citadelEast.x, citadelEast.y + 1.27f)),
             ("07-overlook-cp2", new Vector2(overlook.x, overlook.y + 1.27f)),
             ("08-roof-gardens", new Vector2(roof.x, roof.y + 1.27f)),
             ("09-broken-courtyard", new Vector2(courtyard.x - 2f, courtyard.y + 1.27f)),
