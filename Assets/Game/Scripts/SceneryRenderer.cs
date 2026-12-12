@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class SceneryRenderer : MonoBehaviour
 {
     public const float SkyTravel = 0.05f, ValleyTravel = 0.14f, CanopyTravel = 0.08f;
+    public const float NearValleyTravelY = 0.22f, FarRidgesTravelY = 0.14f;
     public const float FinaleRuinTravel = .22f;
     public Camera View { get; private set; }
     public const float CameraFloor = 1f;
@@ -13,19 +14,142 @@ public sealed class SceneryRenderer : MonoBehaviour
     // Optional course-owned styling; null retains the original Movement Lab selection.
     public int[] FloatingPlatforms, RootPlatforms;
     public bool RouteLandmarks;
-    readonly Transform[] landmarks = new Transform[3];
-    public static readonly float[] LandmarkAnchors = { 84, 216, 342 };
-    // Travel is the fraction of the camera motion seen on screen.
-    static readonly float[] LandmarkTravel = { 0.48f, 0.19f, 0.32f };
-    Material landmarkMaterial, fortressMaterial, finaleMaterial;
-    Transform finaleSite;
+    public static readonly float[] LandmarkAnchors = { 84, 216, 354 };
+
+    struct RouteBackdropSpec
+    {
+        public string Name;
+        public string ResourcePath;
+        public float AnchorX, RefY, Z, TravelX, TravelY, PixelsPerUnit, BaseLocalY;
+        public float Fog, Sat, Bright, AlphaFloor;
+        public Color FogTint;
+        public bool MillMotion, WillowMotion;
+        public Vector2 MillCenter, MillRadius;
+        public int AlignEdge; // -1 = right edge at anchor (west half), 0 = centered, +1 = left edge at anchor (east half)
+    }
+
+    sealed class RouteBackdropEntry
+    {
+        public Transform Transform;
+        public float AnchorX, RefY, TravelX, TravelY, OffsetX, BaseY, HalfWidth, CenterOffsetX;
+        public bool IsPanoramaTile;
+    }
+
+    const string SceneryRoot = "GoldenRiver/Scenery/";
+    const float StripPixelsPerUnit = 100f;
+    const float StripAnchorX = -7.22f;
+    const float StripLeftMargin = -16f;
+    const float VisibilityMargin = 36f;
+
+    static readonly string[] RouteNearTiles = {
+        SceneryRoot + "bg-near-valley-00", SceneryRoot + "bg-near-valley-01",
+        SceneryRoot + "bg-near-valley-02", SceneryRoot + "bg-near-valley-03",
+        SceneryRoot + "bg-near-valley-04", SceneryRoot + "bg-near-valley-05",
+        SceneryRoot + "bg-near-valley-06", SceneryRoot + "bg-near-valley-07",
+        SceneryRoot + "bg-near-valley-08"
+    };
+
+    static readonly string[] RouteFarTiles = {
+        SceneryRoot + "bg-far-ridges-00", SceneryRoot + "bg-far-ridges-01",
+        SceneryRoot + "bg-far-ridges-02", SceneryRoot + "bg-far-ridges-03",
+        SceneryRoot + "bg-far-ridges-04", SceneryRoot + "bg-far-ridges-05"
+    };
+
+    static readonly RouteBackdropSpec[] RouteLandmarkSpecs = {
+        new RouteBackdropSpec {
+            Name = "Unique landmark waterwheel", ResourcePath = SceneryRoot + "bg-landmark-watermill-v1",
+            AnchorX = 84f, RefY = 1.0f, Z = 6f, TravelX = 0.42f, TravelY = 0.25f, PixelsPerUnit = 102f,
+            BaseLocalY = -3.25f - 325f / 102f, Fog = 0.06f, Sat = 0.94f, Bright = 0.97f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.75f, 0.75f, 0.80f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark viaduct", ResourcePath = SceneryRoot + "bg-landmark-aqueduct-v1",
+            AnchorX = 216f, RefY = 1.0f, Z = 13f, TravelX = 0.20f, TravelY = 0.25f, PixelsPerUnit = 92f,
+            BaseLocalY = -4.90f - 325f / 92f, Fog = 0.14f, Sat = 0.88f, Bright = 0.97f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.68f, 0.69f, 0.84f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark cat king", ResourcePath = SceneryRoot + "bg-landmark-cat-king-v1",
+            AnchorX = 318f, RefY = 1.0f, Z = 14.5f, TravelX = 0.15f, TravelY = 0.24f, PixelsPerUnit = 108f,
+            BaseLocalY = -4.25f - 325f / 108f, Fog = 0.22f, Sat = 0.82f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark willow", ResourcePath = SceneryRoot + "bg-landmark-willow-v1",
+            AnchorX = 354f, RefY = 1.0f, Z = 9f, TravelX = 0.30f, TravelY = 0.25f, PixelsPerUnit = 104f,
+            BaseLocalY = -3.80f - 325f / 104f, Fog = 0.09f, Sat = 0.92f, Bright = 0.97f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.70f, 0.72f, 0.82f), WillowMotion = true
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark abbey west", ResourcePath = SceneryRoot + "bg-landmark-abbey-west-v1",
+            AnchorX = 580f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
+            BaseLocalY = -5.45f - 345f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f), AlignEdge = -1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark abbey east", ResourcePath = SceneryRoot + "bg-landmark-abbey-east-v1",
+            AnchorX = 580f, RefY = 2.0f, Z = 11.5f, TravelX = 0.22f, TravelY = 0.25f, PixelsPerUnit = 74f,
+            BaseLocalY = -5.45f - 345f / 74f, Fog = 0.16f, Sat = 0.87f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.85f), AlignEdge = 1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique hillside fortress", ResourcePath = SceneryRoot + "bg-landmark-fortress-v1",
+            AnchorX = 774f, RefY = 4.5f, Z = 10f, TravelX = 0.25f, TravelY = 0.26f, PixelsPerUnit = 80f,
+            BaseLocalY = -5.45f - 325f / 80f, Fog = 0.16f, Sat = 0.86f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.68f, 0.68f, 0.83f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark citadel west", ResourcePath = SceneryRoot + "bg-landmark-citadel-west-v1",
+            AnchorX = 1105f, RefY = 11.5f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
+            BaseLocalY = -5.45f - 345f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.74f, 0.71f, 0.82f), AlignEdge = -1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark citadel east", ResourcePath = SceneryRoot + "bg-landmark-citadel-east-v1",
+            AnchorX = 1105f, RefY = 11.5f, Z = 11.5f, TravelX = 0.21f, TravelY = 0.25f, PixelsPerUnit = 72f,
+            BaseLocalY = -5.45f - 345f / 72f, Fog = 0.16f, Sat = 0.88f, Bright = 0.99f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.74f, 0.71f, 0.82f), AlignEdge = 1
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark roof gardens", ResourcePath = SceneryRoot + "bg-landmark-roof-gardens-v1",
+            AnchorX = 1356f, RefY = 12.5f, Z = 11f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 92f,
+            BaseLocalY = -4.40f - 351f / 92f, Fog = 0.15f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.68f, 0.69f, 0.84f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique landmark courtyard", ResourcePath = SceneryRoot + "bg-landmark-courtyard-v1",
+            AnchorX = 1605f, RefY = 12.5f, Z = 11.5f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 104f,
+            BaseLocalY = -5.40f - 356f / 104f, Fog = 0.14f, Sat = 0.90f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.68f, 0.69f, 0.84f)
+        },
+        new RouteBackdropSpec {
+            Name = "Unique crown hillside", ResourcePath = SceneryRoot + "bg-landmark-crown-keep-v1",
+            AnchorX = 1805f, RefY = 12.5f, Z = 12f, TravelX = 0.22f, TravelY = 0.26f, PixelsPerUnit = 92f,
+            BaseLocalY = -4.90f - 366f / 92f, Fog = 0.16f, Sat = 0.88f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.68f, 0.69f, 0.84f)
+        },
+        new RouteBackdropSpec {
+            Name = "Collapsed watchtower", ResourcePath = SceneryRoot + "bg-landmark-watchtower-v1",
+            AnchorX = 1948f, RefY = 12.5f, Z = 10.5f, TravelX = 0.24f, TravelY = 0.26f, PixelsPerUnit = 98f,
+            BaseLocalY = -4.55f - 323f / 98f, Fog = 0.11f, Sat = 0.92f, Bright = 0.98f, AlphaFloor = 0.40f,
+            FogTint = new Color(0.69f, 0.70f, 0.84f)
+        }
+    };
+
+    readonly System.Collections.Generic.List<RouteBackdropEntry> routeBackdrops = new System.Collections.Generic.List<RouteBackdropEntry>();
+    readonly System.Collections.Generic.List<Material> ownedMaterials = new System.Collections.Generic.List<Material>();
+    readonly System.Collections.Generic.List<Material> nearPanoramaMaterials = new System.Collections.Generic.List<Material>();
+    readonly System.Collections.Generic.List<Material> farPanoramaMaterials = new System.Collections.Generic.List<Material>();
+    Material landmarkMaterial, finaleMaterial, routeSkyMaterial;
+    float routeSkyTileWorldWidth;
+    Transform catKingLandmark;
     readonly Transform[] easterEggs = new Transform[3];
     float fishClock, waterCaptureTime = -1;
     readonly Transform[] layers = new Transform[3];
     readonly Material[] materials = new Material[3];
     readonly System.Collections.Generic.List<Mesh> terrainMeshes = new System.Collections.Generic.List<Mesh>();
     Material terrainMaterial, cornerMaterial, riverFrontMaterial;
-    Transform riverFront, hillside;
+    Transform riverFront;
     Mesh quadMesh;
     bool initialized;
     Vector3[] coursePlatforms;
@@ -67,62 +191,28 @@ public sealed class SceneryRenderer : MonoBehaviour
         for (int i = 0; i < 3; i++) {
             layers[i] = new GameObject("Painted depth " + i).transform;
             layers[i].SetParent(transform, false);
+            if (RouteLandmarks) {
+                if (i == 0) {
+                    BuildRouteSky(layers[i]);
+                } else if (i == 1) {
+                    BuildRoutePanorama(layers[i], RouteNearTiles, "Continuous valley tile ", 16f,
+                        ValleyTravel, NearValleyTravelY, -9.60f, 0.34f, 0.70f, 0.99f, new Color(0.69f, 0.70f, 0.85f));
+                } else {
+                    BuildRoutePanorama(layers[i], RouteFarTiles, "Continuous ridge tile ", 24f,
+                        CanopyTravel, FarRidgesTravelY, -7.90f, 0.45f, 0.52f, 1.01f, new Color(0.70f, 0.71f, 0.86f));
+                }
+                continue;
+            }
             materials[i] = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
             materials[i].mainTexture = textures[i];
             materials[i].SetFloat("_Cutout", i == 0 ? 0 : 1);
             if (i == 1) {
-                materials[i].SetFloat("_Fog", RouteLandmarks ? 0.40f : 0.32f);
-                materials[i].SetFloat("_Saturation", RouteLandmarks ? 0.72f : 0.8f);
-                if (RouteLandmarks) materials[i].SetColor("_FogTint", new Color(0.72f, 0.73f, 0.81f));
+                materials[i].SetFloat("_Fog", 0.32f);
+                materials[i].SetFloat("_Saturation", 0.8f);
             }
             if (i == 2) {
                 materials[i].SetFloat("_Fog", 0.42f);
                 materials[i].SetFloat("_Saturation", 0.75f);
-                if (RouteLandmarks) materials[i].SetColor("_FogTint", new Color(0.62f, 0.65f, 0.81f));
-            }
-            if (RouteLandmarks && i > 0) {
-                // One authored strip covers the whole route's parallax travel, without recycling.
-                materials[i].mainTexture = Resources.Load<Texture2D>("GoldenRiver/" + (i == 1 ? "near-extended-panorama-v1" : "far-extended-panorama-v1"));
-                float panoramaHeight = i==1?208f/6:160f/6;
-                var panoramaTexture=(Texture2D)materials[i].mainTexture;
-                float panoramaWidth=panoramaHeight*panoramaTexture.width/panoramaTexture.height;
-                float panoramaLeft=i==1?-17:-20;
-                float panoramaCenter=panoramaLeft+panoramaWidth/2;
-                float crop = i == 1 ? 0.10f : 0.12f;
-                var panorama = Quad();
-                panorama.name = i == 1 ? "Continuous valley panorama" : "Continuous canopy panorama";
-                panorama.transform.SetParent(layers[i], false);
-                panorama.transform.localPosition = new Vector3(panoramaCenter, i == 1 ? 8.2f : 11.8f, i == 1 ? 16 : 24);
-                panorama.transform.localScale = new Vector3(panoramaWidth, panoramaHeight, 1);
-                // Crop lower terrain below the camera while retaining the painting's native aspect.
-                var mesh = Instantiate(quadMesh);
-                mesh.name = panorama.name + " mesh";
-                if (i == 1) {
-                    // Preserve the original introduction/ascent mapping while appending new pixels.
-                    float retained=8688f/panoramaTexture.width;
-                    float[] columns={-17,45.4f,87,191,panoramaLeft+panoramaWidth};
-                    float[] u={0,.25f*retained,.5f*retained,retained,1};
-                    var positions=new Vector3[10]; var coordinates=new Vector2[10]; var triangles=new int[24];
-                    for(int j=0;j<5;j++) {
-                        float local=(columns[j]-panoramaCenter)/panoramaWidth;
-                        positions[j]=new Vector3(local,-.5f-crop); positions[j+5]=new Vector3(local,.5f);
-                        coordinates[j]=new Vector2(u[j],0); coordinates[j+5]=new Vector2(u[j],1+crop);
-                        if(j==4) continue;
-                        int t=j*6; triangles[t]=j;triangles[t+1]=j+5;triangles[t+2]=j+1;
-                        triangles[t+3]=j+1;triangles[t+4]=j+5;triangles[t+5]=j+6;
-                    }
-                    mesh.vertices=positions;mesh.uv=coordinates;mesh.triangles=triangles;mesh.RecalculateBounds();
-                } else {
-                    mesh.vertices = new[] { new Vector3(-0.5f, -0.5f - crop), new Vector3(0.5f, -0.5f - crop),
-                        new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f) };
-                    mesh.RecalculateBounds();
-                    mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0),
-                        new Vector2(0, 1 + crop), new Vector2(1, 1 + crop) };
-                }
-                terrainMeshes.Add(mesh);
-                panorama.GetComponent<MeshFilter>().sharedMesh = mesh;
-                panorama.GetComponent<MeshRenderer>().sharedMaterial = materials[i];
-                continue;
             }
             float width = LayerWidth(i);
             for (int tile = -1; tile <= 1; tile++) {
@@ -168,18 +258,7 @@ public sealed class SceneryRenderer : MonoBehaviour
             Terrain(p, FloatingAt(index), index);
         }
         if (RouteLandmarks) {
-            CreateLandmarks();
-            var fortress = Quad();
-            fortress.name = "Unique hillside fortress";
-            hillside = fortress.transform;
-            hillside.SetParent(transform, false);
-            hillside.localPosition = new Vector3(800, 7, 10);
-            hillside.localScale = new Vector3(70, 70f / 1.5f, 1);
-            fortressMaterial = new Material(landmarkMaterial);
-            fortressMaterial.mainTexture = Resources.Load<Texture2D>("GoldenRiver/landmark-hillside-fortress-v1");
-            fortressMaterial.SetFloat("_Fog", 0.35f);
-            fortressMaterial.SetFloat("_Saturation", 0.72f);
-            fortress.GetComponent<MeshRenderer>().sharedMaterial = fortressMaterial;
+            CreateRouteLandmarks();
             CreateFinaleScenery();
             CreateEasterEggs();
             CreateRiverRocks();
@@ -331,31 +410,162 @@ public sealed class SceneryRenderer : MonoBehaviour
 
     void CreateFinaleScenery()
     {
-        finaleMaterial=PaintedMaterial("background-material","LegendOfCat/BackgroundStudy");
-        finaleMaterial.SetFloat("_Cutout",1);
-        finaleMaterial.SetFloat("_Fog",.28f); finaleMaterial.SetFloat("_Saturation",.86f);
-        Transform Painting(string name,string texture,Vector3 center,float width,float fog) {
-            var image=Resources.Load<Texture2D>("GoldenRiver/"+texture);
-            var item=Quad(); item.name=name; item.transform.SetParent(transform,false);
-            item.transform.localPosition=center; item.transform.localScale=new Vector3(width,width*image.height/image.width,1);
-            item.GetComponent<MeshRenderer>().sharedMaterial=finaleMaterial;
-            var block=new MaterialPropertyBlock();block.SetTexture("_MainTex",image);block.SetFloat("_Fog",fog);block.SetFloat("_Brightness",.96f);
-            item.GetComponent<MeshRenderer>().SetPropertyBlock(block);return item.transform;
+        finaleMaterial = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
+        finaleMaterial.SetFloat("_Cutout", 1);
+        finaleMaterial.SetFloat("_Fog", .28f); finaleMaterial.SetFloat("_Saturation", .86f);
+        Transform Painting(string name, string texture, Vector3 center, float width, float fog) {
+            var image = Resources.Load<Texture2D>("GoldenRiver/" + texture);
+            var item = Quad(); item.name = name; item.transform.SetParent(transform, false);
+            item.transform.localPosition = center; item.transform.localScale = new Vector3(width, width * image.height / image.width, 1);
+            item.GetComponent<MeshRenderer>().sharedMaterial = finaleMaterial;
+            var block = new MaterialPropertyBlock(); block.SetTexture("_MainTex", image); block.SetFloat("_Fog", fog); block.SetFloat("_Brightness", .96f);
+            item.GetComponent<MeshRenderer>().SetPropertyBlock(block); return item.transform;
         }
-        float anchor=(FinaleRoute.StartX+FinaleRoute.Last.x)/2;
-        finaleSite=Painting("Unique crown hillside","finale-hillside-v1",new Vector3(anchor,7,9),70,.28f);
-        var tower=FinaleRoute.Platforms[FinaleRoute.TowerTurn];
-        // Full wall foundations continue behind the supported bank, never end in open air.
-        Painting("Collapsed watchtower", "finale-watchtower-v1",new Vector3(tower.x+3,8,3),50,.14f);
-        var last=FinaleRoute.Last;
-        Painting("Sunlit final gateway","finale-gate-v1",new Vector3(last.x+1,last.y+.75f+10f/3-.22f,1),10,.03f);
-        var diagonal=FinaleRoute.Platforms[FinaleRoute.DiagonalIndex];
-        Painting("Inclined counterweight bearings","finale-guide-v1",new Vector3(diagonal.x,diagonal.y+.08f,3),9,.12f);
-        var lift=FinaleRoute.Platforms[FinaleRoute.LiftIndex];
-        Painting("Vertical counterweight tower","finale-vertical-guide-v1",new Vector3(lift.x,lift.y+.85f,3),4,.12f);
+        var last = FinaleRoute.Last;
+        Painting("Sunlit final gateway", "finale-gate-v1", new Vector3(last.x + 1, last.y + .75f + 10f / 3 - .22f, 1), 10, .03f);
+        var diagonal = FinaleRoute.Platforms[FinaleRoute.DiagonalIndex];
+        Painting("Inclined counterweight bearings", "finale-guide-v1", new Vector3(diagonal.x, diagonal.y + .08f, 3), 9, .12f);
+        var lift = FinaleRoute.Platforms[FinaleRoute.LiftIndex];
+        Painting("Vertical counterweight tower", "finale-vertical-guide-v1", new Vector3(lift.x, lift.y + .85f, 3), 4, .12f);
         // The registered bank crown covers gateway foot seams, using the original pixels.
-        var ground=TerrainVisuals[MovementCourse.CompletePlatforms.Length-1];
-        RegisteredFinaleGrass(ground,"Gateway ground overlap");
+        var ground = TerrainVisuals[MovementCourse.CompletePlatforms.Length - 1];
+        RegisteredFinaleGrass(ground, "Gateway ground overlap");
+    }
+
+    void BuildRouteSky(Transform parent)
+    {
+        var skyTex = Resources.Load<Texture2D>(SceneryRoot + "bg-sky-seamless-v1");
+        float skyHeight = 11.4f;
+        routeSkyTileWorldWidth = skyHeight * skyTex.width / skyTex.height;
+        float skyQuadW = 22.0f;
+        float uSpan = skyQuadW / routeSkyTileWorldWidth;
+        var mesh = new Mesh { name = "Seamless sky mesh" };
+        mesh.vertices = new[] {
+            new Vector3(-skyQuadW * 0.5f, -skyHeight * 0.5f, 0f),
+            new Vector3( skyQuadW * 0.5f, -skyHeight * 0.5f, 0f),
+            new Vector3(-skyQuadW * 0.5f,  skyHeight * 0.5f, 0f),
+            new Vector3( skyQuadW * 0.5f,  skyHeight * 0.5f, 0f)
+        };
+        mesh.uv = new[] {
+            new Vector2(0f, 0f), new Vector2(uSpan, 0f),
+            new Vector2(0f, 1f), new Vector2(uSpan, 1f)
+        };
+        mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+        mesh.RecalculateBounds();
+        terrainMeshes.Add(mesh);
+        routeSkyMaterial = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
+        routeSkyMaterial.mainTexture = skyTex;
+        routeSkyMaterial.SetFloat("_Cutout", 1f);
+        routeSkyMaterial.SetFloat("_AlphaFloor", 0f);
+        routeSkyMaterial.SetFloat("_Fog", 0f);
+        routeSkyMaterial.SetFloat("_Saturation", 1f);
+        routeSkyMaterial.SetFloat("_Brightness", 1f);
+        materials[0] = routeSkyMaterial;
+        var sky = new GameObject("Seamless sunset sky", typeof(MeshFilter), typeof(MeshRenderer));
+        sky.transform.SetParent(parent, false);
+        sky.transform.localPosition = new Vector3(0f, 0f, 30f);
+        sky.GetComponent<MeshFilter>().sharedMesh = mesh;
+        sky.GetComponent<MeshRenderer>().sharedMaterial = routeSkyMaterial;
+    }
+
+    void BuildRoutePanorama(Transform parent, string[] resourcePaths, string namePrefix, float z,
+        float travelX, float travelY, float baseY, float fog, float sat, float bright, Color fogTint)
+    {
+        float cursor = StripLeftMargin;
+        var targetList = z < 20f ? nearPanoramaMaterials : farPanoramaMaterials;
+        for (int i = 0; i < resourcePaths.Length; i++) {
+            var tex = Resources.Load<Texture2D>(resourcePaths[i]);
+            float w = tex.width / StripPixelsPerUnit;
+            float h = tex.height / StripPixelsPerUnit;
+            var item = CreateAnchoredQuad(parent, namePrefix + i, tex, w, h, alignEdge: 1, z,
+                fog, sat, bright, fogTint, alphaFloor: 0.10f, millMotion: false, willowMotion: false,
+                Vector2.zero, Vector2.zero);
+            targetList.Add(item.GetComponent<MeshRenderer>().sharedMaterial);
+            routeBackdrops.Add(new RouteBackdropEntry {
+                Transform = item,
+                AnchorX = StripAnchorX,
+                RefY = CameraFloor,
+                TravelX = travelX,
+                TravelY = travelY,
+                OffsetX = cursor,
+                BaseY = baseY,
+                HalfWidth = w * 0.5f,
+                CenterOffsetX = w * 0.5f,
+                IsPanoramaTile = true
+            });
+            cursor += w;
+        }
+    }
+
+    void CreateRouteLandmarks()
+    {
+        landmarkMaterial = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
+        landmarkMaterial.SetFloat("_Cutout", 1);
+        landmarkMaterial.SetFloat("_Fog", 0.24f);
+        landmarkMaterial.SetFloat("_Saturation", 0.72f);
+        foreach (var spec in RouteLandmarkSpecs) {
+            var tex = Resources.Load<Texture2D>(spec.ResourcePath);
+            float w = tex.width / spec.PixelsPerUnit;
+            float h = tex.height / spec.PixelsPerUnit;
+            var item = CreateAnchoredQuad(transform, spec.Name, tex, w, h, spec.AlignEdge, spec.Z,
+                spec.Fog, spec.Sat, spec.Bright, spec.FogTint, spec.AlphaFloor,
+                spec.MillMotion, spec.WillowMotion, spec.MillCenter, spec.MillRadius);
+            if (spec.Name == "Unique landmark cat king") catKingLandmark = item;
+            routeBackdrops.Add(new RouteBackdropEntry {
+                Transform = item,
+                AnchorX = spec.AnchorX,
+                RefY = spec.RefY,
+                TravelX = spec.TravelX,
+                TravelY = spec.TravelY,
+                OffsetX = 0f,
+                BaseY = spec.BaseLocalY,
+                HalfWidth = w * 0.5f,
+                CenterOffsetX = spec.AlignEdge * (w * 0.5f),
+                IsPanoramaTile = false
+            });
+        }
+    }
+
+    Transform CreateAnchoredQuad(Transform parent, string name, Texture2D texture, float width, float height,
+        int alignEdge, float z, float fog, float sat, float bright, Color fogTint, float alphaFloor,
+        bool millMotion, bool willowMotion, Vector2 millCenter, Vector2 millRadius)
+    {
+        var item = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        item.transform.SetParent(parent, false);
+        float left = alignEdge < 0 ? -width : alignEdge > 0 ? 0f : -width * 0.5f;
+        var mesh = new Mesh { name = name + " mesh" };
+        mesh.vertices = new[] {
+            new Vector3(left, 0f, 0f),
+            new Vector3(left + width, 0f, 0f),
+            new Vector3(left, height, 0f),
+            new Vector3(left + width, height, 0f)
+        };
+        mesh.uv = new[] {
+            new Vector2(0f, 0f), new Vector2(1f, 0f),
+            new Vector2(0f, 1f), new Vector2(1f, 1f)
+        };
+        mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+        mesh.RecalculateBounds();
+        terrainMeshes.Add(mesh);
+        item.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var material = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
+        material.mainTexture = texture;
+        material.SetFloat("_Cutout", 1f);
+        material.SetFloat("_AlphaFloor", alphaFloor);
+        material.SetFloat("_Fog", fog);
+        material.SetFloat("_Saturation", sat);
+        material.SetFloat("_Brightness", bright);
+        material.SetColor("_FogTint", fogTint);
+        if (millMotion) {
+            material.SetFloat("_MillMotion", 1f);
+            material.SetVector("_MillCenter", new Vector4(millCenter.x, millCenter.y, 0f, 0f));
+            material.SetVector("_MillRadius", new Vector4(millRadius.x, millRadius.y, 0f, 0f));
+        }
+        if (willowMotion) material.SetFloat("_WillowMotion", 1f);
+        ownedMaterials.Add(material);
+        item.GetComponent<MeshRenderer>().sharedMaterial = material;
+        item.transform.localPosition = new Vector3(0f, -5.5f, z);
+        return item.transform;
     }
 
     void RegisteredFinaleGrass(Transform ground,string name)
@@ -370,44 +580,6 @@ public sealed class SceneryRenderer : MonoBehaviour
         var grass=Quad();grass.name=name;grass.transform.SetParent(ground,false);
         grass.GetComponent<MeshFilter>().sharedMesh=mesh;grass.GetComponent<MeshRenderer>().sharedMaterial=terrainMaterial;
         var parameters=new MaterialPropertyBlock();ground.GetComponent<MeshRenderer>().GetPropertyBlock(parameters);grass.GetComponent<MeshRenderer>().SetPropertyBlock(parameters);
-    }
-
-    void CreateLandmarks()
-    {
-        landmarkMaterial = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
-        landmarkMaterial.SetFloat("_Cutout", 1);
-        landmarkMaterial.SetFloat("_Fog", 0.24f);
-        landmarkMaterial.SetFloat("_Saturation", 0.72f);
-        var names = new[] { "waterwheel", "viaduct", "willow" };
-        var brightness = new[] { 0.91f, 0.91f, 0.80f };
-        var fog = new[] { 0.15f, 0.30f, 0.20f };
-        var saturation = new[] { 0.83f, 0.85f, 0.88f };
-        var depth = new[] { 6f, 13f, 9f };
-        var width = new[] { 30f, 34f, 29f };
-        var fogTint = new[] {
-            new Color(0.80f, 0.79f, 0.73f),
-            new Color(0.60f, 0.65f, 0.80f),
-            new Color(0.71f, 0.74f, 0.77f)
-        };
-        for (int i = 0; i < names.Length; i++) {
-            var item = Quad();
-            item.name = "Unique landmark " + names[i];
-            item.transform.SetParent(transform, false);
-            item.transform.localPosition = new Vector3(LandmarkAnchors[i], -0.5f, depth[i]);
-            // The opaque hillside continues below the viewport; its sides descend under the river.
-            item.transform.localScale = new Vector3(width[i], width[i] * 2 / 3, 1);
-            item.GetComponent<MeshRenderer>().sharedMaterial = landmarkMaterial;
-            var properties = new MaterialPropertyBlock();
-            properties.SetTexture("_MainTex", Resources.Load<Texture2D>("GoldenRiver/landmark-" + names[i] + "-hill-v2"));
-            properties.SetFloat("_Brightness", brightness[i]);
-            properties.SetFloat("_Fog", fog[i]);
-            properties.SetColor("_FogTint", fogTint[i]);
-            properties.SetFloat("_Saturation", saturation[i]);
-            properties.SetFloat("_MillMotion", i == 0 ? 1 : 0);
-            properties.SetFloat("_WillowMotion", i == 2 ? 1 : 0);
-            item.GetComponent<MeshRenderer>().SetPropertyBlock(properties);
-            landmarks[i] = item.transform;
-        }
     }
 
     void CreateEasterEggs()
@@ -552,35 +724,69 @@ public sealed class SceneryRenderer : MonoBehaviour
         View.transform.position = new Vector3(x, y, -10);
         var localView = transform.InverseTransformPoint(new Vector3(x, y, 0));
         // Distant scenery has no physical join to the world-space terrain or foreground water.
-        for (int i = 0; i < 3; i++) {
-            if (RouteLandmarks && i > 0) {
-                layers[i].localPosition = new Vector3(Offset(localView.x, TravelFactors[i]), localView.x <= 425 ? localView.y : 1 + (localView.y - 1) * 0.75f, 0);
-                continue;
-            }
-            float width = LayerWidth(i);
-            float center = TileCenter(localView.x, TravelFactors[i], width);
-            layers[i].localPosition = new Vector3(Offset(localView.x, TravelFactors[i]) + center, localView.y, 0);
-            int tileIndex = Mathf.RoundToInt(center / width);
-            for (int j = 0; j < 3; j++) {
-                var panel = layers[i].GetChild(j);
-                var scale = panel.localScale;
-                scale.x = ((tileIndex + j - 1) & 1) == 0 ? width : -width;
-                panel.localScale = scale;
-            }
-        }
         if (RouteLandmarks) {
-            for (int i = 0; i < landmarks.Length; i++) {
-                var position = landmarks[i].localPosition;
-                // Each landmark has one fixed anchor, never participates in tile recycling.
-                position.x = LandmarkAnchors[i] + (localView.x - LandmarkAnchors[i]) * (1 - LandmarkTravel[i]);
-                landmarks[i].localPosition = position;
+            layers[0].localPosition = new Vector3(localView.x, localView.y, 0f);
+            layers[1].localPosition = new Vector3(localView.x, localView.y, 0f);
+            layers[2].localPosition = new Vector3(localView.x, localView.y, 0f);
+            if (routeSkyMaterial) {
+                float uOffset = Mathf.Repeat(localView.x * SkyTravel / routeSkyTileWorldWidth, 1f);
+                routeSkyMaterial.mainTextureOffset = new Vector2(uOffset, 0f);
             }
-            // Register the small statue with the right-hand battlement in the valley painting.
-            easterEggs[0].localPosition = new Vector3(Offset(localView.x, ValleyTravel) + 45.28f, localView.y + 2.57f, 12);
-            float finaleAnchor=(FinaleRoute.StartX+FinaleRoute.Last.x)/2;
-            finaleSite.localPosition=new Vector3(finaleAnchor+(localView.x-finaleAnchor)*(1-FinaleRuinTravel),7,9);
-            hillside.localPosition = new Vector3(800 + (localView.x - 800) * 0.75f, 7, 10);
+            // Smooth continuous atmospheric warming from misty green river valley toward sunlit golden highlands
+            // (shared identically across adjacent panorama tiles so tile joins never show a tint step).
+            float warmMix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(650f, 1950f, localView.x));
+            Color nearTint = Color.Lerp(new Color(0.69f, 0.70f, 0.85f), new Color(0.84f, 0.74f, 0.78f), warmMix * 0.72f);
+            Color farTint  = Color.Lerp(new Color(0.70f, 0.71f, 0.86f), new Color(0.87f, 0.75f, 0.79f), warmMix * 0.75f);
+            float nearSat = Mathf.Lerp(0.70f, 0.77f, warmMix);
+            float farSat  = Mathf.Lerp(0.52f, 0.60f, warmMix);
+            float nearBright = Mathf.Lerp(0.99f, 1.02f, warmMix);
+            float farBright  = Mathf.Lerp(1.01f, 1.04f, warmMix);
+            for (int i = 0; i < nearPanoramaMaterials.Count; i++) {
+                nearPanoramaMaterials[i].SetColor("_FogTint", nearTint);
+                nearPanoramaMaterials[i].SetFloat("_Saturation", nearSat);
+                nearPanoramaMaterials[i].SetFloat("_Brightness", nearBright);
+            }
+            for (int i = 0; i < farPanoramaMaterials.Count; i++) {
+                farPanoramaMaterials[i].SetColor("_FogTint", farTint);
+                farPanoramaMaterials[i].SetFloat("_Saturation", farSat);
+                farPanoramaMaterials[i].SetFloat("_Brightness", farBright);
+            }
+            for (int i = 0; i < routeBackdrops.Count; i++) {
+                var e = routeBackdrops[i];
+                var p = e.Transform.localPosition;
+                float camRelX = e.OffsetX - (localView.x - e.AnchorX) * e.TravelX;
+                float camRelY = e.BaseY - (localView.y - e.RefY) * e.TravelY;
+                if (e.IsPanoramaTile) {
+                    p.x = camRelX;
+                    p.y = camRelY;
+                } else {
+                    p.x = localView.x + camRelX;
+                    p.y = localView.y + camRelY;
+                }
+                e.Transform.localPosition = p;
+                float centerFromCam = camRelX + e.CenterOffsetX;
+                bool visible = Mathf.Abs(centerFromCam) <= e.HalfWidth + VisibilityMargin;
+                if (e.Transform.gameObject.activeSelf != visible) e.Transform.gameObject.SetActive(visible);
+            }
+            if (easterEggs[0] && catKingLandmark) {
+                // Keep the Stone Cat King review anchor registered to the statue battlement.
+                var k = catKingLandmark.localPosition;
+                easterEggs[0].localPosition = new Vector3(k.x + 2.6f, k.y + 6.9f, 12f);
+            }
             UpdateFish(waterCaptureTime >= 0 ? waterCaptureTime : fishClock);
+        } else {
+            for (int i = 0; i < 3; i++) {
+                float width = LayerWidth(i);
+                float center = TileCenter(localView.x, TravelFactors[i], width);
+                layers[i].localPosition = new Vector3(Offset(localView.x, TravelFactors[i]) + center, localView.y, 0);
+                int tileIndex = Mathf.RoundToInt(center / width);
+                for (int j = 0; j < 3; j++) {
+                    var panel = layers[i].GetChild(j);
+                    var scale = panel.localScale;
+                    scale.x = ((tileIndex + j - 1) & 1) == 0 ? width : -width;
+                    panel.localScale = scale;
+                }
+            }
         }
         PositionForegroundWater(localView.x);
     }
@@ -631,9 +837,10 @@ public sealed class SceneryRenderer : MonoBehaviour
     void OnDestroy()
     {
         foreach (var material in materials) Release(material);
+        foreach (var material in ownedMaterials) Release(material);
         foreach (var mesh in terrainMeshes) Release(mesh);
         Release(quadMesh);
-        Release(terrainMaterial); Release(cornerMaterial); Release(riverFrontMaterial); Release(landmarkMaterial); Release(fortressMaterial); Release(finaleMaterial);
+        Release(terrainMaterial); Release(cornerMaterial); Release(riverFrontMaterial); Release(landmarkMaterial); Release(finaleMaterial);
     }
 
     static void Release(Object owned)
