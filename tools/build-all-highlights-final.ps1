@@ -702,7 +702,7 @@ if (-not $OnlyName -or $OnlyName -eq 'abbey') {
     Write-Output "=== Rebuilding 3-Screen Abbey with auto-tucked wings ==="
     $awClean = Join-Path $scratch 'abbey-w-nolav.png'
     $aeClean = Join-Path $scratch 'abbey-e-nolav.png'
-    [FinalHighlightBuilder]::StripDistantLavenderRidge((Join-Path $introArt 'ascent-abbey-west-wing-v1.png'), 0, 360, 560, $awClean)
+    [FinalHighlightBuilder]::StripDistantLavenderRidge((Join-Path $introArt 'ascent-abbey-west-wing-v1.png'), 0, 420, 560, $awClean)
     [FinalHighlightBuilder]::StripDistantLavenderRidge((Join-Path $introArt 'ascent-abbey-east-wing-v1.png'), 950, 1343, 560, $aeClean)
 
     $wL   = Join-Path $scratch 'abbey-wingL.png'
