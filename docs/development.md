@@ -31,14 +31,14 @@ Draft PRs do not trigger full CI. Ready-for-review PRs automatically run **Prepa
 
 1. Review newly merged PRs, merge current main normally into the feature branch, and preserve both features when resolving conflicts. Inspect the relevant end-to-end behavior and update PR integration/risk notes without rewriting published history.
 2. Finish documentation/self-review and mark the PR **Ready for review**. This triggers automatic validation; subsequent pushes and normal `main` merges trigger a fresh run. Draft work remains unvalidated.
-3. If the automatic workflow did not run, use **Actions > Prepare merge** and enter the PR number. CLI fallback: `gh workflow run pull-request.yml -f pr_number=123`. Do not start both unnecessarily.
+3. If the automatic workflow did not run, use **Actions > Prepare merge** and enter the PR number. CLI fallback: `gh workflow run pull-request.yml -f pr_number=123`. Do not start both unnecessarily. Agents ask before starting it.
 4. Preflight checks the live PR's title, branch and base. Unity tests and the Windows/Linux player and launcher builds then run independently, all checked out at the exact PR head SHA; Linux also receives the packaged-payload startup smoke check.
 5. After every required job passes, the final gate rechecks the PR revision/base/title and marks **merge-ready** on the exact head. Tests and logs remain as downloadable workflow artifacts. An outdated base, changed PR, failed or skipped required job cannot grant readiness.
 6. Merge only when explicitly authorized: `gh pr merge 123 --squash --delete-branch --match-head-commit <validated-sha>`.
 
 See [CI validation and measurements](ci-validation.md) for the trigger, safety and performance contracts.
 
-Main requires a PR, resolved conversations, the merge-ready status and an up-to-date branch. No reviewer approval is required.
+Main requires a PR, resolved conversations, the merge-ready status, an up-to-date branch and one approving review from a maintainer other than the PR author.
 Normal merge commits and rebase merges into main are disabled. Force-pushes and deletion of main are blocked, with no bypass actors.
 Agents must never force-push any branch. Feature branches may merge main normally to update their base.
 A requested issue implementation stops at a ready PR with final validation results; it does not imply permission to merge or release.
