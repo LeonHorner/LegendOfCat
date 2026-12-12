@@ -58,7 +58,7 @@ for actual-prefab tests and recorded playback. Final exact-head validation is
 tracked on PR #45; no merge or release is performed by the authoring workflow.
 
 Rejected code, assets and tests are now outside Unity in the hash-verified
-[archive](archive/README.md). Historical Assets/tools paths in the older notes
+archive. Historical Assets/tools paths in the older notes
 below resolve relative to that archive. They are not active authoring commands.
 
 ## Historical decisions and experiments
@@ -171,8 +171,8 @@ review after current-main integration reported maximum ankle reach error 0.00000
 and grounded sole offset 0.00500 m (the intentional 5 mm visual overlap to hide the
 physics skin gap). No full suite or Windows/Linux builds were run for this draft.
 
-The [60 Hz movement recording](rig-movement-review.mp4) shows idle, run, reversal,
-held jump, short jump, landing and stopping. [Selected frames](rig-review-strip.png)
+The 60 Hz movement recording shows idle, run, reversal,
+held jump, short jump, landing and stopping. Selected frames
 support comparison. `rig-standing.png` shows all four resting paws on the floor;
 `rig-running.png` shows the alternating support/swing pose. No runtime optical-flow
 or pose crossfade is used. These captures are actual Unity rendering, not generated
@@ -291,8 +291,6 @@ the complete diff reports Unity-generated empty-field trailing spaces in metadat
 sprites and the prefab, which are preserved as generated. Tests were added but not
 executed; no player/launcher builds or full final validation were run for this
 unfinished draft.
-
-![Unity-rendered candidate contact sheet](candidate-preview.png)
 
 This is an actual Unity Camera.Render capture, created by **LegendOfCat > Mika >
 Capture candidate contact sheet**, not a movement recording. Rows show idle, run,

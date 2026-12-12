@@ -6,4 +6,4 @@ Source: **Angry Cat Meow** by **bevibeldesign**, published 2016-07-16 on [Freeso
 
 The retained source-preview.mp3 is the public high-quality preview, not the login-gated original AIFF. provenance.json records its URL and checksums. short-reaction.wav keeps seconds 0.045-0.465, with a 3 ms onset fade, 35 ms release fade and restrained peak level; pitch is unchanged from the author's performance. Reproduce it with `python tools/prepare-cat-reaction-preview.py` (FFmpeg required). Codex prepared this edit on 2026-10-31; selection and subjective fit remain for maintainers.
 
-[Short edited candidate](short-reaction.wav) / [full source preview](source-preview.mp3)
+Short edited candidate / full source preview

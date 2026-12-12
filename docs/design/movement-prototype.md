@@ -131,7 +131,7 @@ playtesting of the proposed difficulty remain separate work.
 - Entered the lab through the existing menu in Unity 6000.3.27f1; inspected idle, run,
   jump, fall and retry. A temporary virtual keyboard fed the actual action bindings for
   the recorded four-jump traversal, ending at X=43.03 on the finish platform.
-- [Playthrough recording](references/movement-lab-playthrough.mp4): Game View frames
+- Playthrough recording: Game View frames
   captured at approximately 10 fps and encoded with FFmpeg. This documents the route
   and camera follow; its capture rate cannot establish high-refresh smoothness.
 - [Start view](../../Assets/Game/VisualEvidence/movement-lab-start.png) and

@@ -19,11 +19,7 @@ below to 0.11 units above the local waterline. A small animated foreground wash
 overlaps the neck edge and clears as she sinks. Both scale with the course;
 the head artwork, expression timing and foreground placement are retained.
 
-[Normal-speed Unity preview](recovery.mp4) · [Half-speed preview](recovery-slow.mp4)
-
-![Face close-up](face-closeup.png)
-
-![Head submerging](head-submerging.png)
+Normal-speed Unity preview · Half-speed preview
 
 ## Playback
 
@@ -136,7 +132,7 @@ Bubbles rise and camera shake builds for about two seconds before the second
 breach. The shark closes the distance faster and its open jaws pass beyond
 the edges of the frame. Blackout leads to the usual checkpoint recovery.
 
-[Watch the shark preview](shark.mp4) · [Artwork and prompt](shark-lunge-art.md)
+Watch the shark preview · [Artwork and prompt](shark-lunge-art.md)
 
 ## Selected entry sound - 2026-11-22
 

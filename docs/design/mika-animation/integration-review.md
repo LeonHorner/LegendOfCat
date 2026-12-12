@@ -63,10 +63,10 @@ they do not claim all four depicted paws meet arbitrary sloping geometry.
 
 ## Movement evidence and reproduction
 
-- [Integrated playback](integrated-movement-review.mp4): six seconds, 360 frames
+- Integrated playback: six seconds, 360 frames
   at 60 Hz, using real Resources course and character prefabs in local 2D physics.
-- [Review strip](integrated-review-strip.png) and
-  [grayscale strip](integrated-review-grayscale.png): crops at original render
+- Review strip and
+  grayscale strip: crops at original render
   scale, without anatomical edits. The character is deliberately small.
 - [Recording metadata](integrated-review.json): phase/source summary and limits.
 
