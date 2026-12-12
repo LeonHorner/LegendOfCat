@@ -4,7 +4,7 @@
 - Keep the project small; no framework layers without a concrete need.
 - Unity version is pinned in ProjectSettings/ProjectVersion.txt. Commit Packages/packages-lock.json after Editor import.
 - One coherent feature per branch/PR; several related issues can share it. Never force-push any branch.
-- Squash PR titles must be Conventional Commits. Do not require external review approval for this solo workflow.
+- Squash PR titles must be Conventional Commits. Require at least one approving PR review from another developer and resolve all review threads before merging.
 - Run automatic merge validation for open, ready-for-review PRs; each update to a ready PR revalidates its exact head. Draft PRs skip full validation. A manual Prepare merge dispatch remains available as fallback. Releases run only with explicit user authorization. Always require the merge-ready status before squash merge.
 - Compilation and static inspection are allowed during development. Do not claim unrun checks passed.
 - Do not trigger or publish a release unless the user explicitly requests it. The version is automatically computed. Manual Release offers `allow_minor` (default on) and `allow_major` (default off); patch releases are always allowed. Do not enable `allow_major` for a surprising version without reviewing the commit messages. A dispatched release targets its selected commit even if main advances; tag/version conflicts fail closed. Inspect interrupted releases and follow `docs/releasing.md` before any recovery.
