@@ -93,6 +93,13 @@ public sealed class CampaignProgress
         return value;
     }
 
+    // Player-facing record time, truncated like the run timer: 02:15.43.
+    public static string FormatSeconds(double seconds)
+    {
+        long hundredths = (long)Math.Floor(Math.Max(0, seconds) * 100);
+        return $"{hundredths / 6000:00}:{hundredths / 100 % 60:00}.{hundredths % 100:00}";
+    }
+
     JObject Level(string id) => Available ? file.Data["levels"][id] as JObject : null;
 
     // Records count only for the current layout of a known campaign level.

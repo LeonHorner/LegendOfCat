@@ -153,6 +153,8 @@ public sealed partial class StarterScreen
             Label("Explore the current build and make yourself at home. Mika's campaign is still in development.");
             GUILayout.Space(18);
             if (Button("Golden River preview")) OpenLevelOne();
+            string goldenRiver = LevelSummary("golden-river");
+            if (goldenRiver.Length > 0) Label(goldenRiver, smallStyle);
             if (Button("Simple combat lab")) OpenStompArena();
             if (Button("Ranged combat lab")) OpenRangedArena();
             if (Button(string.IsNullOrEmpty(available) ? "Settings" : "Settings - Update available")) page = "settings";
@@ -408,7 +410,10 @@ public sealed partial class StarterScreen
         } else {
             Label(levelFinished ? "Golden River complete" : finished ?
                 (rangedArena != null || stompArena.Combat.BossHealth == 0 ? "Target defeated" : "Try again") : "Paused", headingStyle);
-            if (levelFinished) Label("You made it through the valley.", smallStyle);
+            if (levelFinished) {
+                Label("You made it through the valley.", smallStyle);
+                foreach (string line in CompletionSummary()) Label(line, smallStyle);
+            }
             GUILayout.Space(8);
             if (wide) { GUILayout.BeginHorizontal(); GUILayout.BeginVertical(GUILayout.Width(220)); }
             else gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
