@@ -115,7 +115,8 @@ public class MenuMovementIntegrationTests
             Assert.That(filter.sharedMesh, Is.Not.Null, filter.name);
             Assert.That(filter.GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null, filter.name);
         }
-        var quad = filters.First(f => f.name.StartsWith("Mirrored scenery tile")).sharedMesh;
+        // Golden River uses route panoramas instead of mirrored tiles; paintings keep the shared unit quad.
+        var quad = filters.First(f => f.name == "Sunlit final gateway").sharedMesh;
         Assert.That(quad.bounds.center, Is.EqualTo(Vector3.zero));
         Assert.That(quad.bounds.size, Is.EqualTo(new Vector3(1, 1, 0)));
         Assert.That(quad.uv, Is.EqualTo(new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one }));
