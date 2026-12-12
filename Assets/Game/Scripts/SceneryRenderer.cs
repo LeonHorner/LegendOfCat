@@ -143,6 +143,13 @@ public sealed class SceneryRenderer : MonoBehaviour
     Material landmarkMaterial, finaleMaterial, routeSkyMaterial;
     float routeSkyTileWorldWidth;
     Transform catKingLandmark;
+    MeshRenderer finaleGateRenderer;
+    MaterialPropertyBlock finaleGateBlock;
+    Mesh finishMotesMesh;
+    Material finishMotesMaterial;
+    MeshRenderer finishMotesRenderer;
+    readonly Vector3[] finishMoteVertices = new Vector3[80];
+    readonly Color[] finishMoteColors = new Color[80];
     readonly Transform[] easterEggs = new Transform[3];
     float fishClock, waterCaptureTime = -1;
     readonly Transform[] layers = new Transform[3];
@@ -422,7 +429,11 @@ public sealed class SceneryRenderer : MonoBehaviour
             item.GetComponent<MeshRenderer>().SetPropertyBlock(block); return item.transform;
         }
         var last = FinaleRoute.Last;
-        Painting("Sunlit final gateway", "finale-gate-v1", new Vector3(last.x + 1, last.y + .75f + 10f / 3 - .22f, 1), 10, .03f);
+        var gate = Painting("Sunlit final gateway", "finale-gate-v1", new Vector3(last.x + 1, last.y + .75f + 10f / 3 - .22f, 1), 10, .03f);
+        finaleGateRenderer = gate.GetComponent<MeshRenderer>();
+        finaleGateBlock = new MaterialPropertyBlock();
+        finaleGateRenderer.GetPropertyBlock(finaleGateBlock);
+        CreateFinishMotes(new Vector3(last.x + 1, last.y + .75f, -.15f));
         var diagonal = FinaleRoute.Platforms[FinaleRoute.DiagonalIndex];
         Painting("Inclined counterweight bearings", "finale-guide-v1", new Vector3(diagonal.x, diagonal.y + .08f, 3), 9, .12f);
         var lift = FinaleRoute.Platforms[FinaleRoute.LiftIndex];
@@ -580,6 +591,64 @@ public sealed class SceneryRenderer : MonoBehaviour
         var grass=Quad();grass.name=name;grass.transform.SetParent(ground,false);
         grass.GetComponent<MeshFilter>().sharedMesh=mesh;grass.GetComponent<MeshRenderer>().sharedMaterial=terrainMaterial;
         var parameters=new MaterialPropertyBlock();ground.GetComponent<MeshRenderer>().GetPropertyBlock(parameters);grass.GetComponent<MeshRenderer>().SetPropertyBlock(parameters);
+    }
+
+    void CreateFinishMotes(Vector3 origin)
+    {
+        var checkpointMaterial = Resources.Load<Material>("GoldenRiver/checkpoint-material");
+        if (!checkpointMaterial) return;
+        finishMotesMesh = new Mesh { name = "Sunlit gateway finish motes" };
+        var uv = new Vector2[80]; var triangles = new int[120];
+        for (int i = 0; i < 20; i++) {
+            int v = i * 4, t = i * 6;
+            uv[v] = Vector2.zero; uv[v + 1] = Vector2.right; uv[v + 2] = Vector2.up; uv[v + 3] = Vector2.one;
+            triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+            triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+        }
+        finishMotesMesh.vertices = finishMoteVertices;
+        finishMotesMesh.uv = uv;
+        finishMotesMesh.triangles = triangles;
+        var motes = new GameObject("Sunlit gateway motes", typeof(MeshFilter), typeof(MeshRenderer));
+        motes.transform.SetParent(transform, false);
+        motes.transform.localPosition = origin;
+        motes.GetComponent<MeshFilter>().sharedMesh = finishMotesMesh;
+        finishMotesMaterial = new Material(checkpointMaterial);
+        finishMotesMaterial.SetFloat("_Spark", 1);
+        finishMotesRenderer = motes.GetComponent<MeshRenderer>();
+        finishMotesRenderer.sharedMaterial = finishMotesMaterial;
+        finishMotesRenderer.enabled = false;
+    }
+
+    public void SetFinishPresentation(bool active, float elapsedSeconds)
+    {
+        if (finaleGateRenderer && finaleGateBlock != null) {
+            float bloom = active ? Mathf.Sin(Mathf.Clamp01(elapsedSeconds / 1.4f) * Mathf.PI * .5f) * .16f
+                + Mathf.Sin(Mathf.Clamp01(elapsedSeconds / 2.2f) * Mathf.PI) * .10f : 0f;
+            finaleGateBlock.SetFloat("_Brightness", .96f + bloom);
+            finaleGateRenderer.SetPropertyBlock(finaleGateBlock);
+        }
+        if (!finishMotesRenderer || !finishMotesMesh) return;
+        finishMotesRenderer.enabled = active;
+        if (!active) return;
+        for (int i = 0; i < 20; i++) {
+            float seed = Mathf.Repeat(i * .618034f, 1);
+            float age = elapsedSeconds - i * .06f;
+            float life = 1.6f + seed * .8f;
+            float progress = Mathf.Clamp01(age / life);
+            float alpha = age < 0 ? 0 : Mathf.Sin(progress * Mathf.PI) * .88f;
+            var center = new Vector3((seed - .5f) * 4.4f + Mathf.Sin(age * 2.1f + i) * .28f,
+                .45f + (i % 4) * .45f + progress * (2.6f + seed * 1.4f));
+            float size = .05f + seed * .055f;
+            int v = i * 4;
+            finishMoteVertices[v] = center + new Vector3(-size, -size);
+            finishMoteVertices[v + 1] = center + new Vector3(size, -size);
+            finishMoteVertices[v + 2] = center + new Vector3(-size, size);
+            finishMoteVertices[v + 3] = center + new Vector3(size, size);
+            for (int j = 0; j < 4; j++) finishMoteColors[v + j] = new Color(1f, .82f + seed * .14f, .32f, alpha);
+        }
+        finishMotesMesh.vertices = finishMoteVertices;
+        finishMotesMesh.colors = finishMoteColors;
+        finishMotesMesh.RecalculateBounds();
     }
 
     void CreateEasterEggs()
@@ -807,8 +876,17 @@ public sealed class SceneryRenderer : MonoBehaviour
     {
         waterCaptureTime = seconds;
         UpdateFish(seconds >= 0 ? seconds : fishClock);
+        ApplyAnimationTime();
+    }
+
+    void ApplyAnimationTime()
+    {
+        float seconds = waterCaptureTime >= 0 ? waterCaptureTime : fishClock;
         riverFrontMaterial.SetFloat("_WaterTime", seconds);
-        riverFrontMaterial.SetFloat("_UseCaptureTime", seconds >= 0 ? 1 : 0);
+        riverFrontMaterial.SetFloat("_UseCaptureTime", 1);
+        if (landmarkMaterial) landmarkMaterial.SetFloat("_SceneryTime", seconds);
+        // Route landmarks own their materials; the mill wheel and willow sway follow the pausable clock.
+        foreach (var material in ownedMaterials) if (material) material.SetFloat("_SceneryTime", seconds);
     }
 
     public void ApplyViewport(int width, int height)
@@ -820,8 +898,8 @@ public sealed class SceneryRenderer : MonoBehaviour
     void FixedUpdate()
     {
         if (!Cat || Cat.Paused) return;
-        if (RouteLandmarks && !Cat.Paused) {
-            fishClock += Time.fixedDeltaTime;
+        fishClock += Time.fixedDeltaTime;
+        if (RouteLandmarks) {
             if (waterCaptureTime < 0) UpdateFish(fishClock);
         }
 
@@ -832,6 +910,7 @@ public sealed class SceneryRenderer : MonoBehaviour
         if (!View) return;
         ApplyViewport(Screen.width, Screen.height);
         ApplyView(View.transform.position.x, View.transform.position.y);
+        ApplyAnimationTime();
     }
 
     void OnDestroy()
@@ -840,6 +919,7 @@ public sealed class SceneryRenderer : MonoBehaviour
         foreach (var material in ownedMaterials) Release(material);
         foreach (var mesh in terrainMeshes) Release(mesh);
         Release(quadMesh);
+        Release(finishMotesMesh); Release(finishMotesMaterial);
         Release(terrainMaterial); Release(cornerMaterial); Release(riverFrontMaterial); Release(landmarkMaterial); Release(finaleMaterial);
     }
 
