@@ -157,6 +157,7 @@ sources and their derivatives; no endorsement is implied.
   biome in the second half; seamless joins checked at 1:1; solid bases down to
   the river. Maintainers accepted the courtyard sample on 2026-12-07 and the
   second-half set on 2026-12-08. See [Golden River backgrounds](docs/design/golden-river-backgrounds.md).
+  Prompts: [generation prompts](docs/design/golden-river-backgrounds/generation-prompts.md).
 
 ### Terrain modules
 

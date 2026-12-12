@@ -49,7 +49,8 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 
 Commit:
 - Everything the game and its builds need: `Assets` with `.meta` files, `Packages`, `ProjectSettings`, launcher and tools.
-- One editable source per shipped artwork or model, in the version currently used. Save Blender files with compression enabled.
+- One editable source per shipped artwork or model where one exists, in the version currently used: Blender files for models (saved with compression enabled), one layered file for images composed or masked by hand, and the script for assets produced or processed by script.
+- Generated artwork with only light processing (cropping, scaling, alpha cleanup) has no editable source: commit the final asset, record its prompt in `docs/design` and its provenance in ASSETS.md.
 - Scripts that regenerate assets, and provenance in ASSETS.md.
 - A few small images in documentation that support a decision, preferably JPEG or WebP of about 1 MB or less.
 
