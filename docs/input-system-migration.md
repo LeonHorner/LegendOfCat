@@ -43,7 +43,7 @@ controller bindings and display-settings schema are unchanged.
   legacy polling exception with the new-only configuration.
 - A production Windows player built successfully and pointer navigation to settings
   works. Automated desktop Alt+Enter injection did not produce a mode change;
-  the user subsequently confirmed the physical Alt+Enter shortcut works and reported
+  maintainers subsequently confirmed the physical Alt+Enter shortcut works and reported
   the old switching delay. F11 and the shorter mode lock are a subsequent revision.
   Its graphical verification and exact-head CI results are recorded in the PR.
 

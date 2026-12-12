@@ -2,7 +2,7 @@
 
 ## Latest user review — 2026-10-24
 
-The user accepted the in-game apex alignment and atlas-edge correction after
+Maintainers accepted the in-game apex alignment and atlas-edge correction after
 playtesting. Slot 16 now uses its adjusted pivot and an isolated, transparently
 padded copy of the same artwork to prevent neighboring atlas pixels from appearing
 under bilinear filtering. The Editor preparation regenerates the texture and
@@ -20,7 +20,7 @@ textures received only disconnected-alpha speck cleanup for the reported edge
 pixel; original poses, timing, pivots and physics are unchanged.
 
 The added inbetween preview was rejected as substantially worse. Do not integrate
-it or continue generating replacement pose sheets by default. The user retained
+it or continue generating replacement pose sheets by default. Maintainers retained
 the actual game character and requested a small improvement using existing images.
 The next runtime adjustment only stabilizes pose selection: apex hysteresis
 (enter at 2.2 m/s, exit beyond 2.8 m/s) and an 80 ms cosmetic pre-contact grace
@@ -28,37 +28,37 @@ for brief surface-probe misses. Upward motion, grounding and reset clear reach
 history immediately. No drawings, run frames, pivots or physics are changed.
 
 The latest direction keeps the actual in-game cat and rejects the cute legacy
-sample. The user requests more images specifically between existing transition
+sample. Maintainers request more images specifically between existing transition
 poses. [Existing-game inbetweens](movement-completion/in-game-inbetweens/README.md)
 provides eight additional complete drawings between unchanged game endpoints,
 with before/after loops at identical duration. It is review-only; Unity remains
 unchanged. Preserve the original four-frame run and resolve visual review first.
 
-The user subsequently requested a [small cuter legacy-inspired example](movement-completion/legacy-cute-example/README.md),
+Maintainers subsequently requested a [small cuter legacy-inspired example](movement-completion/legacy-cute-example/README.md),
 with a curved jumping posture and head/gaze following the arc. This sample uses
 the generated cat atlas from the supplied Java checkout as a style reference.
 It is a bounded alternative, not a replacement of the active Unity character.
 
-The user additionally rejected revision 2's changing proportions: Mika becomes
+Maintainers additionally rejected revision 2's changing proportions: Mika becomes
 smaller during the jump. [Proportion review 3](movement-completion/revision-3/README.md)
 uses one complete eight-pose sheet, a single global scale and a fixed-shoulder
 diagnostic loop. It is review-only and has not changed the Unity playtest.
 
-The user reported that jump/landing transitions are still too abrupt after the
+Maintainers reported that jump/landing transitions are still too abrupt after the
 completion preview. PR #45 is back in draft; issue #10 is incomplete. Earlier
 green CI is not visual acceptance. [Revision 2](movement-completion/revision-2/README.md)
 provides a shallower takeoff and additional recovery drawings for comparison only.
 It is not integrated; the current Unity playtest is unchanged. Resolve this
 feedback before claiming completion or repeating final merge validation.
 
-The active complete-character set retains the user-selected four-frame run and
+The active complete-character set retains the maintainer-selected four-frame run and
 adds authored flight/landing bridges. See [movement completion](movement-completion/README.md)
 for provenance, registration and state mapping, and the [integration review](integration-review.md)
 for actual-prefab tests and recorded playback. Final exact-head validation is
 tracked on PR #45; no merge or release is performed by the authoring workflow.
 
 Rejected code, assets and tests are now outside Unity in the hash-verified
-[archive](archive/README.md). Historical Assets/tools paths in the older notes
+archive. Historical Assets/tools paths in the older notes
 below resolve relative to that archive. They are not active authoring commands.
 
 ## Historical decisions and experiments
@@ -71,7 +71,7 @@ Rejected experiment cleanup and final animation acceptance remain separate work.
 
 ## Current prototype: original four-frame run (2026-10-24)
 
-After comparing animated loops, the user preferred the first four run drawings
+After comparing animated loops, maintainers preferred the first four run drawings
 and explicitly requested their integration into the movement prototype. The
 course now loads the Editor-generated `Resources/MikaOriginal.prefab`, using
 original candidate poses 4–7, driven by measured travel over the original 2.4 m
@@ -96,22 +96,22 @@ historical. This approval covers the four-frame prototype, not completion of #10
 
 ## Current decision: rig rejected; restart with a reviewed run loop (2026-10-24)
 
-The user explicitly rejected the articulated revision as substantially worse:
+Maintainers explicitly rejected the articulated revision as substantially worse:
 feet/legs are much too thin and the jump animation is inappropriate. The earlier
 optical-flow running experiment was also rejected. These attempts are retained
 as negative examples and provenance, not accepted artwork or a production base.
 
-The user agreed to return to complete-character frame animation. First finish a
+Maintainers agreed to return to complete-character frame animation. First finish a
 consistently drawn run cycle matching the earlier complete-cat visual reference,
 with stable anatomy, adequate paw size, registration and clear support contacts.
 Show it as a short loop, also slowed down, for review **before gameplay integration**.
 Then author coherent takeoff, flight/apex, descent and landing image sequences.
 Do not repeat optical-flow smoothing or tune the rejected procedural rig as the
-default next step. A future rig would require a new user decision and artwork
+default next step. A future rig would require a new maintainer decision and artwork
 actually designed for it, not reuse of these unsuitable generated parts.
 
 Passing five mechanical tests and the recorded reach/contact metrics below did
-not validate visual quality. The user rejection takes precedence over those earlier
+not validate visual quality. Maintainers rejection takes precedence over those earlier
 technical results and optimistic progress descriptions. Read the authoritative
 [animation decision](../art-direction.md#mika-animation-decision--2026-10-24).
 
@@ -152,7 +152,7 @@ landing and stopping. This is visual authoring playback, not the full test suite
 Provenance: `mika-rig-source.png` was generated with the built-in OpenAI image tool
 on 2026-10-24 using the earlier original Mika sheet as identity reference; exact
 model ID was not exposed. `tools/prepare-mika-rig.py` extracts eight parts, cleans
-alpha specks and registers bone axes under the user's local-edit authorization.
+alpha specks and registers bone axes under the maintainers' local-edit authorization.
 Pillow/numpy/OpenCV remain authoring-only tools. `rig-part-*.png` and the
 Editor-generated `MikaRigCandidate.prefab` use `ASSET-LICENSE.md` where rights
 exist; no third-party character/font/music asset is imported. Human direction:
@@ -160,7 +160,7 @@ natural orange/cream quadruped, smooth movement, planted paw contacts. Implement
 decisions: fixed torso/head shape, fixed-length limbs, diagonal support pattern,
 and restrained tail motion. Prompt: [rig-generation-prompt.txt](rig-generation-prompt.txt).
 
-The user subsequently rejected this rig. Its technical results below are retained
+Maintainers subsequently rejected this rig. Its technical results below are retained
 for diagnosis only and do not override that decision.
 
 Validation of the articulated revision: Unity compilation/import passed; the five
@@ -171,8 +171,8 @@ review after current-main integration reported maximum ankle reach error 0.00000
 and grounded sole offset 0.00500 m (the intentional 5 mm visual overlap to hide the
 physics skin gap). No full suite or Windows/Linux builds were run for this draft.
 
-The [60 Hz movement recording](rig-movement-review.mp4) shows idle, run, reversal,
-held jump, short jump, landing and stopping. [Selected frames](rig-review-strip.png)
+The 60 Hz movement recording shows idle, run, reversal,
+held jump, short jump, landing and stopping. Selected frames
 support comparison. `rig-standing.png` shows all four resting paws on the floor;
 `rig-running.png` shows the alternating support/swing pose. No runtime optical-flow
 or pose crossfade is used. These captures are actual Unity rendering, not generated
@@ -196,7 +196,7 @@ the Rigidbody or collider. Grounded pivots are measured independently per frame.
 Airborne torso anchors stay fixed to avoid pulling tucked feet toward the ground.
 
 Updated provenance: built-in OpenAI image generation, exact model ID not exposed,
-generated 2026-10-23, refined/imported 2026-10-24. The user requested planted paws
+generated 2026-10-23, refined/imported 2026-10-24. Maintainers requested planted paws
 and smoother jump/landing movement and explicitly authorized local image cleanup.
 `mika-movement-refined-source.png` preserves the generated 6-by-4 source.
 `tools/prepare-mika-sprites.py` removes isolated alpha specks and registers unscaled
@@ -291,8 +291,6 @@ the complete diff reports Unity-generated empty-field trailing spaces in metadat
 sprites and the prefab, which are preserved as generated. Tests were added but not
 executed; no player/launcher builds or full final validation were run for this
 unfinished draft.
-
-![Unity-rendered candidate contact sheet](candidate-preview.png)
 
 This is an actual Unity Camera.Render capture, created by **LegendOfCat > Mika >
 Capture candidate contact sheet**, not a movement recording. Rows show idle, run,

@@ -112,7 +112,7 @@ The local Windows development build succeeded and its packed-art audit verified 
 
 ### Grounded rubble and ruin travel correction — 2026-11-08
 
-The user rejected the grass-topped shelf used as a ground obstacle and reported the large ruin appearing to stop. All three fallen-masonry obstacles now use the new flat-based `finale-rubble-v1` painting, native proportions, a stepped solid outline and registered terrace grass in front of their feet. The peak is 0.82 units above the terrace, and the base is embedded approximately 0.005 units. Suspended pier artwork remains on actual suspended steps.
+Maintainers rejected the grass-topped shelf used as a ground obstacle and reported the large ruin appearing to stop. All three fallen-masonry obstacles now use the new flat-based `finale-rubble-v1` painting, native proportions, a stepped solid outline and registered terrace grass in front of their feet. The peak is 0.82 units above the terrace, and the base is embedded approximately 0.005 units. Suspended pier artwork remains on actual suspended steps.
 
 The unique finale ruin now uses a constant 0.22 camera-travel factor instead of 0.08. There is no late clamp, switch or position accumulation. It passes through a more localized scenic encounter rather than appearing attached to the camera throughout the finale. Near/far panorama factors remain unchanged. Regression checks sample the ruin's screen-relative displacement across forward traversal to the exit and returning to earlier positions.
 

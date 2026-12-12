@@ -130,6 +130,7 @@ public sealed class MovementCourse : MonoBehaviour
     public static readonly int OverlookIndex = AscentPlatforms.Length - 1;
     public static readonly Vector2 UpperRouteRejoin = new Vector2(AscentPlatforms[OverlookIndex].x, 13.12f);
     public static readonly Vector2 LevelOneExit = new Vector2(FinaleRoute.Last.x + 4.5f, FinaleRoute.Last.y + 1.27f);
+    public static readonly Vector2 LevelOneGateCenter = new Vector2(FinaleRoute.Last.x + 1f, FinaleRoute.Last.y + 1.27f);
     Vector3[] ActivePlatforms => LevelOne ? CompletePlatforms : Platforms;
     public static readonly Vector2 LabFinish = new Vector2(100, 0.52f);
     public LevelProgress Progress { get; private set; }
@@ -145,7 +146,14 @@ public sealed class MovementCourse : MonoBehaviour
     // Configure before enabling the object. The movement lab retains its original course.
     public bool LevelOne;
     public event System.Action ExitReached;
+    public event System.Action<LevelCompletion> Completed;
+    public const float FinishPresentationDuration = 2.2f;
+    public LevelCompletion Completion { get; private set; }
     public bool HasReachedExit { get; private set; }
+    public float FinishPresentationElapsed { get; private set; }
+    public bool FinishMenuReady => HasReachedExit && (!LevelOne || FinishPresentationElapsed >= FinishPresentationDuration);
+    public void RevealFinishMenuNow() { if (HasReachedExit) FinishPresentationElapsed = FinishPresentationDuration; }
+    SceneryRenderer sceneryRenderer;
     // Session time includes retries, excludes pauses; frozen on the first checkpoint.
     public float IntroductionSeconds { get; private set; } = -1;
     float ascentFinished = -1, ascentStarted = -1;
@@ -267,6 +275,8 @@ public sealed class MovementCourse : MonoBehaviour
         bars.cullingMask = 0;
         var follow = courseCamera.gameObject.AddComponent<CatCamera>();
         follow.target = player.transform;
+        if (LevelOne && !FindFirstObjectByType<AudioListener>())
+            courseCamera.gameObject.AddComponent<AudioListener>();
         follow.courseRoot = transform;
         follow.fixedHeight = true;
         var last = ActivePlatforms[ActivePlatforms.Length - 1];
@@ -275,7 +285,7 @@ public sealed class MovementCourse : MonoBehaviour
         Cat.ReturnedToStart += follow.Snap;
         var scenery = new GameObject("Golden River scenery");
         scenery.transform.SetParent(transform, false);
-        var sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
+        sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
         if (LevelOne) {
             sceneryRenderer.FloatingPlatforms = LevelOneFloatingPlatforms;
             sceneryRenderer.RootPlatforms = LevelOneRootPlatforms;
@@ -356,6 +366,7 @@ public sealed class MovementCourse : MonoBehaviour
         }
         // Main-route landmarks and platform silhouettes communicate progression without floating labels.
         if (!LevelOne) Label("FINISH / return or retry", LabFinish + Vector2.up * .48f);
+        if (LevelOne) gameObject.AddComponent<GoldenRiverAudio>().Initialize(this);
     }
     GameObject Block(string name, Vector2 position, Vector2 size, Color color)
     {
@@ -389,7 +400,8 @@ public sealed class MovementCourse : MonoBehaviour
         if (Run.Paused) return;
         Vector2 position = transform.InverseTransformPoint(catBody.position);
         Vector2 finish = LevelOne ? LevelOneExit : LabFinish;
-        bool atExit = Cat.Grounded && position.x >= finish.x - 1 &&
+        float exitMinX = LevelOne ? LevelOneGateCenter.x - 0.15f : finish.x - 1;
+        bool atExit = Cat.Grounded && position.x >= exitMinX &&
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
         if (!LevelOne && !Cat.Grounded) return;
@@ -408,10 +420,30 @@ public sealed class MovementCourse : MonoBehaviour
             }
         }
         if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0,AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
+        if (HasReachedExit && LevelOne) {
+            if (FinishPresentationElapsed < FinishPresentationDuration)
+                FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + Time.deltaTime);
+            sceneryRenderer?.SetFinishPresentation(true, FinishPresentationElapsed);
+            return;
+        }
         if (atExit && !HasReachedExit) {
             HasReachedExit = true;
+            FinishPresentationElapsed = 0;
             finaleFinished = FinaleSeconds;
             Run.Complete();
+            if (LevelOne) {
+                Completion = new LevelCompletion("golden-river", Run.ElapsedSeconds, Run.Retries);
+                if (Mathf.Abs(position.x - LevelOneGateCenter.x) <= 1.5f) {
+                    var gateWorld = transform.TransformPoint(LevelOneGateCenter);
+                    catBody.position = new Vector2(gateWorld.x, catBody.position.y);
+                    Cat.transform.position = new Vector3(gateWorld.x, Cat.transform.position.y, Cat.transform.position.z);
+                }
+                Cat.SetPaused(true);
+                Cat.GetComponentInChildren<MikaSpritePresentation>()?.SetFinishIdlePose(1);
+                foreach (var support in supports) support.SynchronizePause();
+                sceneryRenderer?.SetFinishPresentation(true, 0);
+                Completed?.Invoke(Completion);
+            }
             ExitReached?.Invoke();
         }
     }
@@ -441,11 +473,20 @@ public sealed class MovementCourse : MonoBehaviour
     public void RestartRun() { finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
     void RespawnWithProgress(Vector2 spawn, bool preview = false)
     {
+        Completion = null;
+        FinishPresentationElapsed = 0;
+        sceneryRenderer?.SetFinishPresentation(false, 0);
         Cat.RespawnAt(transform.TransformPoint(spawn));
         Progress.Reset(spawn, Run.Checkpoint, preview);
     }
 
-    public void TogglePause() => Cat.SetPaused(Run.TogglePause());
+    public void TogglePause()
+    {
+        if (LevelOne && HasReachedExit) return;
+        Cat.SetPaused(Run.TogglePause());
+        foreach (var support in supports) support.SynchronizePause();
+        GetComponent<GoldenRiverAudio>()?.SynchronizePause();
+    }
 
     void LateUpdate()
     {
@@ -453,6 +494,7 @@ public sealed class MovementCourse : MonoBehaviour
             courseCamera.rect = MenuLayout.Letterbox16By9(Screen.width, Screen.height);
             courseCamera.aspect = 16f / 9f;
         }
+        if (Cat.Paused) return;
         var velocity = Cat.Motion.Velocity;
         if (originalMika) return;
         if (Mathf.Abs(velocity.x) > 0.1f) facing = Mathf.Sign(velocity.x);
