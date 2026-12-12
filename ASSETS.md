@@ -1089,3 +1089,317 @@ In response to PR #89 review feedback (`Suzkapu`: earlier river loop sounded lik
 - **Sparse woodland birds (`Assets/Game/Resources/GoldenRiverAudio/bird-01.wav`–`bird-04.wav`):** Source: *WoodThrushinMorningShawneeForestMay272012.wav* by kvgarlic, https://freesound.org/people/kvgarlic/sounds/156826/, CC0 1.0. Unmodified HQ preview retained with SHA-256 in `art/audio/pr89-review-auditions/README.md`. Adapted via FFmpeg and `tools/prepare-pr89-review-auditions.py` into four connected 8.7–10.0 s multi-phrase song passages (950 Hz high-pass, 7.8 kHz low-pass, soft fade-in/out, -24 LUFS) after playtest feedback requested longer phrases instead of brief single chirps; plays with non-repeating 10–20 s quiet intervals and becomes slightly clearer as Mika climbs.
 - **Finish sound (`Assets/Game/Resources/GoldenRiverAudio/finish.wav`):** Original 3.0 s warm D-major-add9 sunlit harmonic bloom synthesized in `tools/prepare-pr89-review-auditions.py` (no generative audio model or external sample; project license PolyForm Noncommercial 1.0.0). Owner explicitly selected option C over two CC0 harp/jingle auditions.
 - **Sunlit-gate finish presentation:** Reuses the existing painted `finale-gate-v1` gateway and `GoldenRiver/checkpoint-material` spark shader for a 2.2 s warm brightness bloom and 20 rising golden light motes before revealing the completion menu (skippable via Enter/Space/Esc). No new external artwork, texture or image generator was used. Settings > Sound credits updated accordingly.
+
+## Golden River background review concepts - 2026-12-06
+
+Two original generated paintovers for issue #73 are stored in
+docs/design/golden-river-backgrounds/examples/: a-wooded-ridges.png and
+b-open-ruins.png. Generator: built-in OpenAI image generation tool; the exact
+underlying model identifier was not exposed. Inputs are the owner's attached
+gameplay screenshot and the project's existing finale-16-960.png capture.
+No external stock images, characters, fonts or third-party references were
+introduced. These project-owned generated derivatives follow ASSET-LICENSE.md;
+existing input asset notices remain applicable.
+
+Human direction preserves the painted gold/violet/teal world, replaces angular
+ridge contours with irregular forested hills, and creates breathing room and
+layered valley depth around later ruins. Exact prompts, input roles and review
+limits are recorded in the examples README. These are unapproved background
+direction concepts, outside Unity's Assets directory. Generated changes to the
+cat or playable platforms are not accepted replacements or layout requirements.
+No runtime assets have been changed; still-image review does not satisfy the
+subsequent in-game motion, small-window, grayscale or performance review gates.
+
+Owner review update (2026-12-06): both background concept directions and their
+visual quality are approved. Preserve that quality without visible pixelation or
+stretched artwork. Additional generated paintings are permitted where useful;
+adjacent edges must match without sudden changes. This supersedes the pending
+concept approval above. Actual Unity integration and in-motion acceptance remain
+outstanding; no generated cat/platform changes are approved.
+
+## Golden River ascent trial paintings - 2026-12-06
+
+Assets/Game/Editor/BackgroundAscentArt/wooded-valley-v1.png and
+distant-ridges-v1.png are original generated transparent paintings. Source:
+built-in OpenAI image generation tool; exact model identifier not exposed.
+Style input: the approved project concept a-wooded-ridges.png. No third-party
+references introduced; ASSET-LICENSE.md applies to the extent applicable rights
+exist. Human direction selects forested gold/teal/violet terrain, irregular
+skyline contours, separate near/far depth planes and no gameplay objects.
+Exact prompts are in docs/design/golden-river-backgrounds/ascent-generation.json.
+
+These are Editor-only trial assets, not replacements in player packages. The
+review uses native 100 texels per course unit, uniform aspect-preserving scale,
+and two adjacent regions of each continuous source sharing the exact same UV
+boundary. This proves an internal panel join; transitions from this bounded
+trial to the existing whole-level artwork remain future work. New paintings
+and their actual Unity appearance still require review.
+
+## Golden River checkpoint connection - 2026-12-06
+
+The owner approved the first actual Unity trial and requested expansion to the
+second checkpoint. New original paintings wooded-valley-continuation-v1.png and
+distant-ridges-continuation-v1.png use the corresponding first trial layers as
+style and spatial references. Generator: built-in OpenAI image generation tool;
+exact underlying model identifier not exposed. Exact prompts and human direction
+are in docs/design/golden-river-backgrounds/continuation-generation.json.
+No external references or new third-party licenses were introduced. These assets
+follow ASSET-LICENSE.md to the extent applicable rights exist.
+
+Human direction continues the existing landforms through a shared 384-pixel
+context, retaining gold/teal/violet brushwork, native detail and transparent sky.
+PhotoCraft CLI 0.24.1 (0cae04336, 2026-12-05) places each new 2172x724 painting at
+(1788,0) alongside its original, at 100 percent scale, yielding 3960x724.
+The hand-positioned overlap is joined using PhotoCraft's panorama Auto-Blend
+with seamless tones and haloControl 1; the source layers, masks and result are
+retained in sources/near-connection-v1.pcraft and far-connection-v1.pcraft.
+A simple hard mask showed a color break and was superseded. No source stretching,
+perspective warp, mirrored tiling or runtime crossfade is used. The reproducible
+native composition command is tools/prepare-background-ascent-connection.ps1.
+
+The connected exports and source paintings remain Editor-only review assets.
+Their actual Unity connection and coverage are subject to review; this is not
+whole-level acceptance or final release validation.
+
+## Golden River Milestone 1 courtyard forest-plus-ruin sample - 2026-12-07
+
+`Assets/Game/Editor/BackgroundCourtyardArt/courtyard-ruin-magenta-v1.png`
+(`1376x768`), `courtyard-flank-left-v1.png`, and `courtyard-taper-right-v1.png`
+are original generated paintings produced on 2026-12-06/07 using the built-in
+Antigravity `image-generator` tool (exact underlying image model identifier not
+exposed), anchored on the owner-approved project references
+`examples/b-open-ruins.png`, `examples/a-wooded-ridges.png`, and
+`BackgroundAscentArt/wooded-valley-v1.png`. No external third-party stock or
+licensed references were introduced. Terms: `ASSET-LICENSE.md` to the extent
+applicable rights exist.
+
+Owner review identified white edge specks and inverted sharpness on earlier
+white-background (`#FFFFFF`) iterations and established the production workflow:
+single-attempt generation on flat chroma magenta (`#FF00FF`) extracted with
+`tools/extract-chroma-alpha.ps1` (spill suppression and edge decontamination).
+PhotoCraft CLI 0.24.1 (`tools/prepare-courtyard-sample.ps1`) composes the final
+`courtyard-ruin-connected-v1.png` (`2220x768`, placed at `108 tx/u` ahead of
+receding `wooded-valley-connected-v1.png` at `_Fog=0.34` and
+`distant-ridges-connected-v1.png` at `_Fog=0.45`), preserving editable PhotoCraft
+sources in `docs/design/golden-river-backgrounds/sources/`.
+
+Accepted by the owner on 2026-12-07 as the Milestone 1 baseline before batched
+Milestone 2 production. All artwork and `BackgroundCourtyardReview.cs` remain
+Editor-only and outside player packages.
+
+## Golden River Milestone 2 second-half backgrounds - 2026-12-07 / 2026-12-08
+
+`Assets/Game/Editor/BackgroundFinaleArt/` contains Editor-only painted scenery
+for the continuous Checkpoint 2 / Overlook through Sunlit Gateway / Exit route
+(`x = 1198.3` to `2093.3+`):
+
+- Original single-attempt generated paintings (produced on 2026-12-07 and
+  2026-12-08 via the built-in Antigravity `image-generator` tool on flat chroma
+  magenta `#FF00FF`; exact underlying model identifier not exposed; anchored on
+  existing project style reference `BackgroundAscentArt/wooded-valley-v1.png`
+  with no third-party stock or external licenses introduced; terms:
+  `ASSET-LICENSE.md` where applicable rights exist):
+  - `finale-roof-gardens-v2.png` (`1376x720`): sunlit stepped hanging stone
+    terraces, timber pergolas, and mossy gazebo.
+  - `finale-crown-keep-v2.png` (`1376x768`): asymmetric hilltop medieval castle
+    keep tower, round bastion, and curtain wall.
+  - `finale-watchtower-v1.png` (`1376x768`): lone weathered cliffside
+    watchtower turret and broken stone stair.
+  - `finale-exit-valley-v1.png` (`1376x768`): crisp wooded valley continuation
+    matching `wooded-valley-v1.png`.
+- Local alpha extraction and reproducible composition (no additional AI calls):
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted clean
+    halo-free alpha with spill suppression.
+  - `tools/prepare-finale-landmarks.ps1` used PhotoCraft CLI 0.24.1
+    (`edit.autoBlendLayers`, `seamlessTones: true`) to stitch continuous
+    near-valley (`17,520x724`, 9 joins) and far-ridge (`13,470x724`, 5 joins)
+    masters at 100% scale with skyline-tucked overlaps, sliced into zero-seam
+    `3960px` tiles.
+  - `tools/extend-finale-bottoms.ps1` extended `finale-near-valley-a..d-v1.png`
+    (`3960x1284`) and `finale-far-ridges-a..c-v1.png` (`3960x1164`) downward
+    for full-depth river-fall coverage.
+  - `tools/build-deep-mountain-bases.ps1` extended all four mid-distance
+    landmarks (`*-grounded.png`) downward by `+323..366 px` using PhotoCraft
+    blended solid-core slopes from the same artwork so falls to river level
+    (`camY = 1..2`) never reveal bottom edges or floating fades.
+- Human creative decisions: rejected early arch-clone drafts and hazy valley
+  mismatches; required four genuinely distinct architectural silhouettes,
+  1:1-verified seamless transitions, world-grounded vertical parallax
+  (`TravelY = 0.26/0.24/0.16`), and solid mountain bases down to the river.
+  Accepted by the owner on 2026-12-08 after live Unity review and 1:1 seam
+  inspection. All assets and `BackgroundFinaleReview.cs` remain Editor-only
+  outside player packages until Milestone 4 integration.
+
+## Golden River Milestone 3 intro, ascent, and seamless sky backgrounds - 2026-12-08
+
+`Assets/Game/Editor/BackgroundIntroArt/` contains painted scenery for the first
+half of Golden River (`x = -17` to Overlook / Checkpoint 2 `x = 1198.3`) and the
+whole-level non-mirrored sunset sky:
+
+- Original single-attempt generated paintings (produced on 2026-12-08 via the
+  built-in Antigravity `image-generator` tool; exact underlying model identifier
+  not exposed; anchored on existing project style references
+  `BackgroundAscentArt/wooded-valley-v1.png` and `BackgroundStudy/painted-atlas.png`
+  with no third-party stock or external licenses introduced; terms:
+  `ASSET-LICENSE.md` where applicable rights exist):
+  - `intro-watermill-v1.png` (`1376x768`, `#FF00FF` chroma): timber-framed
+    riverside watermill with wooden waterwheel and conifers.
+  - `intro-aqueduct-v1.png` (`1376x768`, `#FF00FF` chroma): three-arch ruined
+    limestone aqueduct on a pine hill.
+  - `intro-cat-king-castle-v1.png` (`1376x768`, `#FF00FF` chroma): mossy ruined
+    watchtower with crowned Stone Cat King statue on a battlement pedestal.
+  - `intro-willow-v1.png` (`1376x768`, `#FF00FF` chroma): gnarled weeping willow
+    with mossy stone shrine arch at its roots.
+  - `ascent-hillside-fortress-v1.png` (`1376x768`, `#FF00FF` chroma): five-arch
+    hillside colonnade fortress with golden tree, bell tower, and stone steps.
+  - `golden-river-sky-seamless-v1.png` (`1096x768`): warm golden-peach sunset
+    sky and drifting clouds, wrapped seamlessly without horizontal mirroring via
+    `tools/prepare-seamless-sky.ps1`.
+- Local alpha extraction and reproducible composition (no additional AI calls):
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted halo-free
+    alpha with spill suppression for all five landmarks.
+  - `tools/prepare-intro-panoramas.ps1` used PhotoCraft CLI 0.24.1
+    (`edit.autoBlendLayers`, `seamlessTones: true`) to stitch continuous
+    near-valley (`intro-near-valley-a..e-v1.png`, `3960x1284` each) and
+    far-ridge (`intro-far-ridges-a..c-v1.png`, `3960x1164` each) tiles with
+    downward river-fall extensions.
+  - `tools/build-intro-mountain-bases.ps1` extended all five landmarks
+    (`*-grounded.png`) downward using PhotoCraft blended solid-core forested
+    slopes (with a wider `2256px` slope on the Hillside Fortress) so falls to
+    river level never expose cut-off bottom edges.
+- Human creative decisions: eliminate horizontal sky mirroring/Rorschach cloud
+  symmetry, match the painterly gouache style directly at image generation,
+  preserve the Stone Cat King and willow shrine story beats, and verify every
+  tile join at 1:1 zoom before whole-level runtime integration.
+
+## Golden River Milestone 4 unified whole-level runtime scenery - 2026-12-08
+
+`Assets/Game/Resources/GoldenRiver/Scenery/` contains the unified runtime
+background set wired into `Assets/Game/Scripts/SceneryRenderer.cs` for the full
+Golden River course (`x = -17` through Sunlit Gateway / Exit `x = 2093.3+`):
+
+- No new AI image generations were introduced in Milestone 4; all runtime
+  textures are composed deterministically from the owner-reviewed Milestone 1–3
+  sources via `tools/build-runtime-golden-river-scenery.ps1` and PhotoCraft CLI
+  0.24.1:
+  - `bg-sky-seamless-v1.png` (`1096x768`, `TextureWrapMode.Repeat`): non-mirrored
+    sunset sky rendered through `LegendOfCat/BackgroundStudy` (`TRANSFORM_TEX`).
+  - `bg-near-valley-00..08.png` (9 tiles, `3960x1284` each, `35,640 px` total)
+    and `bg-far-ridges-00..05.png` (6 tiles, `3960x1164` each, `23,760 px`
+    total): built via rolling-window single-master skyline-tucked PhotoCraft
+    blending with zero skyline jumps (`<= 20 px` across all `59,400 px`,
+    regression-tested in `SceneryRendererTests.cs`) and solid river-depth
+    downward forest extensions.
+  - 9 unique grounded landmarks (`bg-landmark-watermill-v1.png`,
+    `bg-landmark-aqueduct-v1.png`, `bg-landmark-cat-king-v1.png`,
+    `bg-landmark-willow-v1.png`, `bg-landmark-fortress-v1.png`,
+    `bg-landmark-roof-gardens-v1.png`, `bg-landmark-courtyard-v1.png`,
+    `bg-landmark-crown-keep-v1.png`, `bg-landmark-watchtower-v1.png`) with
+    `_WillowMotion` canopy sway and world-grounded vertical parallax
+    (`TravelY = 0.24..0.26`); `_MillMotion` is kept disabled on the
+    3/4-perspective watermill so the painted wheel, spokes, and stone pier stay
+    crisp without 2D rim smear.
+- Packaging, compression, and cleanup:
+  - All 25 runtime scenery textures use desktop `CompressedHQ` (BC7) at
+    `maxTextureSize = 4096` and `mipmapEnabled = false` (`BuildScenery.cs`),
+    with camera-windowed activation (`VisibilityMargin = 36` units) in
+    `SceneryRenderer.ApplyView`.
+  - Removed 10 superseded background PNGs (`near-extended-panorama-v1`,
+    `far-extended-panorama-v1`, `valley-panorama-v3`, `far-valley-panorama-v4`,
+    `landmark-waterwheel-hill-v2`, `landmark-viaduct-hill-v2`,
+    `landmark-willow-hill-v2`, `landmark-hillside-fortress-v1`,
+    `finale-hillside-v1`, `finale-watchtower-v1`) from
+    `Assets/Game/Resources/GoldenRiver/` so player builds do not ship dead art.
+  - `MovementLab` (`Assets/Game/Resources/BackgroundStudy/`) remains unchanged.
+
+## Golden River grand ruins & highland biome progression - 2026-12-08
+
+Added two monumental ascent ruins and a visible second-half highland/alpine
+biome progression requested during owner review:
+
+- Original single-attempt generated paintings (produced on 2026-12-08 via the
+  built-in Antigravity `image-generator` tool on flat chroma magenta `#FF00FF`;
+  exact underlying model identifier not exposed; anchored on existing project
+  style references `BackgroundAscentArt/wooded-valley-v1.png` and
+  `BackgroundAscentArt/distant-ridges-v1.png`; no third-party stock or external
+  licenses introduced; terms: `ASSET-LICENSE.md` where applicable rights exist):
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-ruins-v1.png`
+    (`1344x756`, grounded to `2224x1081` → `Scenery/bg-landmark-abbey-ruins-v1.png`):
+    roofless Gothic abbey nave with broken rose-window gable, open lancet arches,
+    and autumn birch trees on a broad wooded hill (`AnchorX = 575`, Lower Ascent).
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-cliff-citadel-v1.png`
+    (`1344x756`, grounded to `2224x1081` → `Scenery/bg-landmark-cliff-citadel-v1.png`):
+    multi-tiered cliffside sanctuary with slender spire, broken viaduct arches,
+    and sunlit canyon waterfall (`AnchorX = 1140`, Upper Ascent root-island gorge).
+  - `Assets/Game/Editor/BackgroundIntroArt/biome-autumn-crags-valley-v1.png`
+    (`1344x756`): sunlit granite cliff bluffs, highland waterfalls, and warm
+    golden-autumn canopies seamlessly blended into the second-half near-valley
+    tiles (`bg-near-valley-04..08`).
+  - `Assets/Game/Editor/BackgroundIntroArt/biome-high-peaks-ridges-v1.png`
+    (`1344x756`): tall sunlit alpine mountain peaks with peach-gold alpenglow
+    seamlessly blended into the second-half far-ridge tiles (`bg-far-ridges-02..05`).
+- Local processing & runtime integration:
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted halo-free
+    alpha; `tools/build-intro-mountain-bases.ps1` grounded both ruins cleanly
+    from `y = 0` down to river level with zero floating side edges;
+    `tools/build-runtime-golden-river-scenery.ps1` rebuilt both single-master
+    panoramas (`35,640 px` near valley, `23,760 px` far ridges) with zero
+    skyline jumps (`<= 20 px` across all `59,400 px`).
+  - `SceneryRenderer.cs` applies a continuous camera-X atmospheric warming curve
+    (shared identically across adjacent panorama tiles for zero tint seams) from
+    cool river-valley haze to warm golden sunset alpenglow toward the exit.
+
+## Golden River sprawling multi-screen ruin complexes & wide rolling landmark flanks - 2026-12-09
+
+Expanded both ascent ruins into multi-screen sprawling complexes that stay
+alongside the player over extended runs (~285–325 world units each), and
+extended all 11 route highlights with wide, gently descending forested foothill
+flanks so no landmark terminates in a steep cut edge:
+
+- Original single-attempt generated architectural wing paintings (produced on
+  2026-12-08 via the built-in Antigravity `image-generator` tool on flat chroma
+  magenta `#FF00FF`; exact underlying model identifier not exposed; anchored on
+  the existing project paintings `ascent-abbey-ruins-v1.png` and
+  `ascent-cliff-citadel-v1.png`; no third-party stock or external licenses
+  introduced; terms: `ASSET-LICENSE.md` where applicable rights exist):
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-west-wing-v1.png`
+    (`1344x756`): crenellated abbey gatehouse and gothic cloister arcade joining
+    into the rose-window facade of the Great Sunken Abbey.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-abbey-east-wing-v1.png`
+    (`1344x756`): eastern ruined chapter house and terraced stone steps
+    continuing from the main abbey nave.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-citadel-west-viaduct-v1.png`
+    (`1344x756`): five-arch canyon viaduct with central watchtower leading toward
+    the cliffside waterfall sanctuary.
+  - `Assets/Game/Editor/BackgroundIntroArt/ascent-citadel-east-walls-v1.png`
+    (`1344x756`): sweeping eastern ramparts, double-tier bridge arches, stone
+    staircases, and round bastion tower extending past the waterfall sanctuary.
+- Local processing & runtime integration:
+  - `tools/extract-chroma-alpha.ps1` (`-KeyMode magenta`) extracted clean alpha;
+    `tools/build-opaque-tree-highlights.ps1` and `tools/build-all-highlights-final.ps1`
+    rebuilt all **11 highlights** (9 single landmarks + both 3-screen complexes)
+    at 100% opacity (`AlphaFloor = 0.40f`, zero semi-transparent ghosting) with
+    100% uncut original silhouettes, sky-flood-stripped distant lavender ridges
+    on Abbey outer corners, native 1:1 PhotoCraft `autoBlendLayers`
+    (`seamlessTones`) painted tree/bush/rock outer flanks, and bottom-aligned
+    `0.76x` Citadel West Viaduct joining directly into Citadel Center's ruined
+    round tower with full architectural depth.
+  - All 15 panorama tiles (`bg-near-valley-00..08.png` and
+    `bg-far-ridges-00..05.png`) received gentle 3x3 skyline anti-aliasing paired
+    with `alphaFloor = 0.10f` in `SceneryRenderer.cs` for smooth mountain ridge
+    silhouettes against the sunset sky.
+  - Both complexes split cleanly into edge-aligned runtime halves
+    (`bg-landmark-abbey-west-v1.png` + `bg-landmark-abbey-east-v1.png`,
+    `bg-landmark-citadel-west-v1.png` + `bg-landmark-citadel-east-v1.png`),
+    replacing the superseded single-screen `bg-landmark-abbey-ruins-v1.png` and
+    `bg-landmark-cliff-citadel-v1.png`, wired via `AlignEdge` in
+    `SceneryRenderer.cs` and BC7 `CompressedHQ` (`maxTextureSize = 4096`) in
+    `BuildScenery.cs`.
+  - Final edge & chroma-fringe audit (2026-12-11): fixed remaining vertical/horizontal
+    silhouette cuts on `crown-keep`, `abbey-west`, `willow`, `citadel-east`, and
+    `aqueduct` plus pink-magenta alpha-edge fringes on `watchtower` and all other
+    landmarks via `tools/build-all-highlights-final.ps1`. Pruned superseded
+    Milestone 1–3 Editor review scripts (`Background*Review.cs`), intermediate
+    `tools/` scripts, temporary review captures, and raw `Assets/Game/Editor/Background*Art/`
+    source images from the repository before merge so only the final runtime scenery,
+    code, tests, and provenance remain in Git.
