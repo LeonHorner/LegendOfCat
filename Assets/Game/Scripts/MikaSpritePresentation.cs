@@ -66,7 +66,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
 
     public void RenderPose(float deltaTime)
     {
-        if (!controller) return;
+        if (!controller || controller.Paused) return;
         Vector3 position = controller.transform.position;
         Animation.LandingSoon = false;
         if (shape && !controller.Grounded && controller.Motion.Velocity.y < 0) {
@@ -85,6 +85,16 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     {
         if (frames != null && frames.Length == MikaAnimation.FrameCount) target.sprite = frames[Animation.Frame];
         target.flipX = Animation.Facing < 0;
+    }
+
+    public void SetFinishIdlePose(int facing = 1)
+    {
+        if (!target) target = GetComponent<SpriteRenderer>();
+        Animation.Reset();
+        if (frames != null && frames.Length == MikaAnimation.FrameCount) target.sprite = frames[0];
+        if (target) target.flipX = facing < 0;
+        if (controller) previousPosition = controller.transform.position;
+        AlignPaws(0, true);
     }
 
     void OnDisable()
