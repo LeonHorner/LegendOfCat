@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/lake-splash-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game effect sprite sheet, stylized-illustration):
+- Landscape 1536x1024, highest quality, on a plain flat solid pure BLACK (#000000) background, because these sprites are drawn additively.
+- A sprite sheet of 4 separate water effects for the foot of a thin cave waterfall that lands in a shallow lake, side view for a side-scrolling game, with wide black space between them; no item touches another or the image edge:
+  1. (top left) a churning splash of white foam and spray droplets where the falling water hits the lake: a low mound about 520 pixels wide and 280 tall with a flat level bottom edge, densest at the bottom centre;
+  2. (top right) a soft drifting mist cloud, very soft edges, pale grey-white, about 560 pixels wide and 320 tall, brightest near its bottom;
+  3. (bottom left) a thin band of floating foam and tiny bubbles on the water surface, about 640 pixels wide and 60 tall, fading out at both ends;
+  4. (bottom right) a few concentric ripple rings on a water surface seen from a low side angle, as thin flattened pale ellipses, about 560 pixels wide and 80 tall.
+- Colours: white, pale aqua and soft teal light only, matching the river water in the references. Hand-painted storybook style, soft painterly brushwork. No text, no labels, no frames.

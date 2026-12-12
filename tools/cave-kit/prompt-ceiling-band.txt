@@ -1,9 +1,11 @@
-Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-ceiling-band-raw.png. Do not write any other files. Reply with the final path only.
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/ceiling-raw.png. Do not write any other files. Reply with the final path only.
 
-Image spec (use case: game texture, stylized-illustration). Match the attached reference paintings exactly in style: hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same violet/lavender/indigo stone palette with olive-gold moss accents.
-
+Image spec (use case: game texture, stylized-illustration):
 - Landscape 1536x1024, highest quality.
 - A single horizontal BAND of a cave ROOF EDGE seen from the side, running across the full width, for a side-scrolling game. It must tile seamlessly left-to-right: left and right edges continue into each other, nothing cut off or ending at either side. Strictly side-on orthographic view, no perspective.
-- Layout: the band sits in the vertical middle of the image and is about 25% of the image height: a row of short, rounded, water-worn overhanging rock lobes and drips of mixed sizes. Its TOP silhouette is irregular, made by the upper curves of the lobes. Its BOTTOM silhouette is nearly level, the lobes hanging down by only small amounts, with olive moss on the lower lips and at most three short clusters of thin trailing roots or tiny ferns hanging below.
+- Layout: the band sits in the vertical middle of the image and is about 25% of the image height: a row of overhanging blocky rock lobes of mixed sizes, made of the same faceted mauve-grey rock with ochre lichen as the attached stone tile and the overhang in the approved cave entrance painting. Its TOP silhouette is irregular, made by the upper back edges of the rock blocks. Its BOTTOM silhouette is nearly level, the blocks hanging down by only small amounts, with olive moss on some lower lips and at most three short clusters of teal ivy or thin roots hanging below.
 - Everything above and below the band is plain flat solid pure magenta (#FF00FF), with no shadow, no rock mass, nothing else.
-- Lighting: soft even ambient light, slightly darker lower lips with a thin warm rim on the lowest edges; no cast shadows, no left-to-right gradient. Uniform density. No text, no border.
+- Colour: muted mauve-grey, grey dominating; NOT blue, NOT saturated purple.
+- Lighting: soft ambient light, slightly darker undersides with a thin warm rim on the lowest edges; no cast shadows, no left-to-right gradient. Uniform density. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

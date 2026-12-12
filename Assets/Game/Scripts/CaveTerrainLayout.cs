@@ -16,8 +16,8 @@ public static class CaveTerrainLayout
         public Section(string name,Vector2[] outline,params Vector3[] treads){Name=name;Outline=outline;Treads=treads;}
     }
     public static readonly Vector3[] Floors={
-        // A flood bench breaks into shorter shelves above the fountain outflow.
-        new Vector3(58.7f,-13.6f,7.6f), new Vector3(68,-15,4.9f),
+        // From the crest of the descending fountain bed, a running jump crosses to shorter shelves.
+        new Vector3(68,-15,4.9f),
         new Vector3(74,-16.6f,3), new Vector3(77,-18.5f,4),
         // Four precise shelves cross the waterfall. A miss drops onto the catch and costs a climb back.
         new Vector3(85.2f,-19.9f,2.8f), new Vector3(92,-19.9f,2.4f),
@@ -38,16 +38,46 @@ public static class CaveTerrainLayout
     public static readonly Vector3[] Recovery={new Vector3(96.1f,CatchHeight,7.9f),new Vector3(91.7f,-25.2f,2.3f),
         new Vector3(87,-23.9f,3),new Vector3(84,-22.6f,1),new Vector3(77.8f,-21.3f,4.4f)};
     public static readonly Vector2[][] RecoveryAir={Box(78,-28,27,8.5f)};
-    public static readonly Vector2[] LeftShore=RoundWetShore(new[]{new Vector2(-2.65f,-.045f),new Vector2(2.9f,-.045f),
-        // A clear bank edge, like every other surface gap. Only a deliberate drop finds the cave.
-        new Vector2(3.05f,-.1f),new Vector2(3.15f,-.35f),new Vector2(3.2f,-.8f),
-        new Vector2(3.26f,-1.3f),new Vector2(3.45f,-1.6f),new Vector2(3.9f,-1.8f),new Vector2(5,-2.2f),
+    // Convex corners that carry a painted corner piece are circular arcs of the painted radius
+    // times the piece's scale, so turf and boulders wrap the same curve that Mika walks on.
+    public const float CornerArtRadius=262/170f;
+    public static float CornerRadius(float scale)=>CornerArtRadius*scale;
+    public sealed class CornerPiece
+    {
+        public readonly Vector2 Vertex,Top,Face;
+        public readonly float Scale;
+        public readonly bool Turf;
+        // Previous and next are the neighbouring knots: the steeper side is the face.
+        public CornerPiece(Vector3 previous,Vector3 vertex,Vector3 next,bool turf)
+        {
+            Vertex=vertex;Turf=turf;Scale=vertex.z/CornerArtRadius;
+            var a=((Vector2)previous-Vertex).normalized;var b=((Vector2)next-Vertex).normalized;
+            bool previousIsFace=Mathf.Abs(a.y)>Mathf.Abs(b.y);
+            Face=previousIsFace?a:b;Top=previousIsFace?b:a;
+        }
+    }
+    static readonly List<CornerPiece> corners=new List<CornerPiece>();
+    public static IReadOnlyList<CornerPiece> Corners=>corners;
+    static Vector3[] Pieces(bool turf,Vector3[] knots)
+    {
+        for(int i=1;i<knots.Length-1;i++)if(knots[i].z>0)corners.Add(new CornerPiece(knots[i-1],knots[i],knots[i+1],turf));
+        return knots;
+    }
+    // The bank edge rounds over into a short drop: only a deliberate drop finds the cave.
+    static readonly Vector3 EntranceEdge=new Vector3(3.5f,-.045f,CornerRadius(.75f));
+    public static readonly Vector2[] LeftShore=RoundWetShore(RoundedEdge(Pieces(true,new[]{new Vector3(-2.65f,-.045f),EntranceEdge,
+        new Vector3(3.58f,-1.72f,-.12f),new Vector3(5,-2.2f)}),0),new[]{
         new Vector2(8,-3.95f), new Vector2(12,-6.95f), new Vector2(16,-9.57f),
         new Vector2(18.5f,-11.46f), new Vector2(19.7f,-12), new Vector2(20.34f,-12),new Vector2(20.34f,Bottom),new Vector2(-14,Bottom),
         new Vector2(-14,-7),new Vector2(-11.8f,-6.4f),new Vector2(-10.6f,-5.9f),new Vector2(-10.1f,-5.4f),
         new Vector2(-9.7f,-5.3f),new Vector2(-9.1f,-4.9f),new Vector2(-8.9f,-4.4f),new Vector2(-8.2f,-4.2f),
         new Vector2(-8,-3.7f),new Vector2(-7.3f,-3.6f),new Vector2(-7.1f,-3.05f),new Vector2(-6.6f,-2.85f),
         new Vector2(-6.4f,-2.6f),new Vector2(-5.8f,-2.55f),new Vector2(-5.5f,-2.1f),new Vector2(-4.2f,-1.45f),new Vector2(-3.3f,-.7f)});
+    static Vector2[] RoundWetShore(Vector2[] top,Vector2[] rest)
+    {
+        var source=new List<Vector2>(top);source.AddRange(rest);
+        return RoundWetShore(source.ToArray());
+    }
     static Vector2[] RoundWetShore(Vector2[] source)
     {
         var result=new List<Vector2>();bool wet=false;
@@ -90,6 +120,40 @@ public static class CaveTerrainLayout
                 float t=k*.25f;
                 edge.Add(Vector2.Lerp(Vector2.Lerp(start,p,t),Vector2.Lerp(p,end,t),t));
             }
+        }
+        edge.Add(knots[knots.Length-1]);
+        return edge.ToArray();
+    }
+    // Per-knot rounding: z>0 is a circular arc of that radius, z<0 a quadratic fillet cutting -z
+    // metres, and z==0 the shared quadratic fillet of the given radius (none when it is zero).
+    public static Vector2[] RoundedEdge(Vector3[] knots, float radius)
+    {
+        var edge=new List<Vector2> { knots[0] };
+        for (int i=1;i<knots.Length-1;i++) {
+            Vector2 p=knots[i],incoming=p-(Vector2)knots[i-1],outgoing=(Vector2)knots[i+1]-p;
+            float limit=.5f*Mathf.Min(incoming.magnitude,outgoing.magnitude);
+            if (knots[i].z>0) {
+                float turn=Vector2.Angle(incoming,outgoing)*Mathf.Deg2Rad;
+                float tangent=Mathf.Min(knots[i].z*Mathf.Tan(turn/2),limit);
+                if (turn<.001f||tangent<.001f) {edge.Add(p);continue;}
+                float arc=tangent/Mathf.Tan(turn/2);
+                var start=p-incoming.normalized*tangent;
+                var inward=new Vector2(-incoming.y,incoming.x).normalized;
+                if (Vector2.Dot(inward,outgoing)<0) inward=-inward;
+                var centre=start+inward*arc;
+                int samples=Mathf.Max(4,Mathf.CeilToInt(turn*arc/.12f));
+                float from=Mathf.Atan2(start.y-centre.y,start.x-centre.x);
+                float sweep=Vector2.SignedAngle(incoming,outgoing)*Mathf.Deg2Rad;
+                for (int k=0;k<=samples;k++) {
+                    float angle=from+sweep*k/samples;
+                    edge.Add(centre+arc*new Vector2(Mathf.Cos(angle),Mathf.Sin(angle)));
+                }
+                continue;
+            }
+            float cut=knots[i].z<0?Mathf.Min(-knots[i].z,limit):Mathf.Min(radius,.38f*Mathf.Min(incoming.magnitude,outgoing.magnitude));
+            if (cut<.0001f) {edge.Add(p);continue;}
+            var a=p-incoming.normalized*cut;var b=p+outgoing.normalized*cut;
+            for(int k=0;k<=4;k++) {float t=k*.25f;edge.Add(Vector2.Lerp(Vector2.Lerp(a,p,t),Vector2.Lerp(p,b,t),t));}
         }
         edge.Add(knots[knots.Length-1]);
         return edge.ToArray();
@@ -140,24 +204,28 @@ public static class CaveTerrainLayout
         return outline[0].y;
     }
     // Broad rests divide the outer bank into a shaded hollow, the daylight sill and the last climb.
-    public static readonly Vector2[] ExitBank=RoundedEdge(new[] {
-        new Vector2(188,-8.14f),new Vector2(192.6f,-8.14f),new Vector2(193,-9.7f),
-        // A near-vertical riser, so leaving the hollow takes a hop.
-        new Vector2(197.55f,-9.7f),new Vector2(197.65f,-9.6f),new Vector2(197.7f,-8.3f),
-        new Vector2(197.8f,-8.14f),new Vector2(202.7f,-8.14f),
-        new Vector2(205.12f,-6.65f),new Vector2(206.2f,-6.65f),new Vector2(208,-6.05f),
-        new Vector2(212.4f,-3.88f),new Vector2(214,-3.5f),new Vector2(217.1f,-3.5f),
-        new Vector2(219.5f,-2.15f),new Vector2(222.1f,-2.15f),new Vector2(224.5f,-.85f),
+    public static readonly Vector2[] ExitBank=RoundedEdge(Pieces(false,new[] {
+        new Vector3(188,-8.14f),new Vector3(192.55f,-8.14f,CornerRadius(.7f)),new Vector3(192.95f,-9.7f,-.15f),
+        // A worn rock step leaning at about 67 degrees, steeper than the walkable limit, so
+        // leaving the hollow still takes a hop. Its rounded top carries a boulder corner; its foot
+        // stays crisp, so running into it never ramps Mika up the face.
+        new Vector3(196.73f,-9.7f),new Vector3(197.13f,-9.7f,-.02f),
+        new Vector3(197.8f,-8.14f,CornerRadius(.7f)),new Vector3(202.7f,-8.14f),
+        new Vector3(205.12f,-6.65f),new Vector3(206.2f,-6.65f),new Vector3(208,-6.05f),
+        new Vector3(212.4f,-3.88f),new Vector3(214,-3.5f),new Vector3(217.1f,-3.5f),
+        new Vector3(219.5f,-2.15f),new Vector3(222.1f,-2.15f),new Vector3(224.5f,-.85f),
         // The last climb stays near 30 degrees, well inside the walkable slope limit, and passes
         // low enough under surface bank 38 (whose underside is about 5.4) for Mika's head.
-        new Vector2(225.6f,-.7f),new Vector2(234.2f,4.1f),
-        new Vector2(235.69f,5.205f),new Vector2(245.69f,5.205f)},.9f);
+        new Vector3(225.6f,-.7f),new Vector3(234.2f,4.1f),
+        new Vector3(235.69f,5.205f),new Vector3(245.69f,5.205f)}),.9f);
     // Two gullies under the seep shelves. Neither leads forward: the first returns up the
     // spillway slope, the second climbs a rock column back to the widest shelf.
+    // The bed's collision crest, for heights along it.
+    public static Vector2[] BedCrest=>bedCrest??(bedCrest=RoundedEdge(BedKnots,1.3f));
+    static Vector2[] bedCrest;
     public static readonly Vector2[] SeepGully={
         new Vector2(145.4f,-16.1f),new Vector2(149,-18.55f),new Vector2(153,-18.4f),new Vector2(158,-17.7f),
-        new Vector2(164.6f,-17.6f),new Vector2(164.9f,-14.9f),new Vector2(165.3f,-14.6f),new Vector2(167,-14.6f),
-        new Vector2(167.2f,-14.9f),new Vector2(167.6f,-16.4f),
+        new Vector2(164.6f,-17.6f),new Vector2(164.85f,-14.6f),new Vector2(167.25f,-14.6f),new Vector2(167.6f,-16.4f),
         new Vector2(172,-16.1f),new Vector2(178,-15.3f),new Vector2(185.05f,-14.6f),
         // A broken rock face rather than a straight wall. It leans back under the lip, so the
         // gully still never leads forward, and the lip still meets the last seep shelf.
@@ -165,8 +233,47 @@ public static class CaveTerrainLayout
         new Vector2(184.7f,-10.8f),new Vector2(184.85f,-10.2f),new Vector2(184.45f,-9.75f),
         new Vector2(184.6f,-9.6f),new Vector2(184.75f,-9.55f),ExitBank[0]};
 
-    // Adjacent banks share endpoints, so both the painted rim and the collider continue across each join.
-    static Section ChannelBed(string name,params Vector2[] crest)
+    // The water line of the shallow lake that the waterfall feeds. Mika wades through it.
+    public const float LakeLevel=-26.38f;
+    // One continuous bed runs from the entrance shore to the daylight bank, so every join
+    // between its stretches is rounded like any other bend.
+    static readonly Vector3[] BedKnots=Pieces(false,BuildBedKnots());
+    static Vector3[] BuildBedKnots()
+    {
+        var knots=new List<Vector3>{new Vector3(20.34f,-12),
+            // A rounded boulder in the fountain hall, steeper than the walkable limit: it takes a hop.
+            new Vector3(24.9f,-12,-.02f),new Vector3(25.45f,-10.95f,CornerRadius(.5f)),
+            new Vector3(28.1f,-10.95f,CornerRadius(.5f)),new Vector3(28.65f,-12,-.02f),
+            new Vector3(35.5f,-12),new Vector3(36.65f,-12.3f),new Vector3(37.9f,-12.3f),new Vector3(39.5f,-12.67f),new Vector3(56.1f,-12.67f),
+            // The bed descends to a short level lip, the takeoff for a running jump to the first shelf.
+            new Vector3(58.1f,-13.6f),new Vector3(60.2f,-13.6f),new Vector3(62.2f,-14.45f),new Vector3(64,-14.6f),new Vector3(66,-17.4f),new Vector3(71,-16.4f),
+            new Vector3(73,-18.05f),new Vector3(77.8f,-21.3f)};
+        // The catch steps down from the fountain bed to the lake.
+        for(int i=Recovery.Length-1;i>0;i--){
+            var ledge=Recovery[i];
+            if(((Vector2)knots[knots.Count-1]-new Vector2(ledge.x,ledge.y)).sqrMagnitude>.0001f)knots.Add(new Vector3(ledge.x,ledge.y));
+            knots.Add(new Vector3(ledge.x+ledge.z,ledge.y));
+        }
+        // A gently carved basin under the waterfall, a little deeper where the water lands.
+        knots.AddRange(new[]{new Vector3(Recovery[0].x,CatchHeight),new Vector3(97.9f,-26.62f),new Vector3(100.6f,-26.66f),
+            new Vector3(102.9f,-26.6f),new Vector3(104,CatchHeight,-.2f),
+            // The spillway wall closes the catch; its top rounds over under a boulder corner.
+            new Vector3(104.3f,-21.9f,CornerRadius(1)),new Vector3(109.6f,-21.9f),
+            new Vector3(110,-20.4f),new Vector3(111,-20.4f),new Vector3(111.4f,-18.7f),new Vector3(117.6f,-18.7f),new Vector3(120,-17.35f),new Vector3(125.3f,-17.35f),
+            new Vector3(127.7f,-15.95f),new Vector3(130.6f,-15.95f),new Vector3(133.2f,-16.12f),
+            new Vector3(138.7f,-16.05f),new Vector3(141.8f,-16.22f),
+            // The spillway rolls over into the seep gully on a long, soft curve.
+            new Vector3(145.4f,-16.1f,-1.75f)});
+        // The second gully's rock column carries a boulder corner on each side.
+        for(int i=1;i<SeepGully.Length;i++){
+            var p=SeepGully[i];
+            float z=p==new Vector2(164.85f,-14.6f)||p==new Vector2(167.25f,-14.6f)?CornerRadius(.55f):
+                p==new Vector2(164.6f,-17.6f)||p==new Vector2(167.6f,-16.4f)?-.15f:0;
+            knots.Add(new Vector3(p.x,p.y,z));
+        }
+        return knots.ToArray();
+    }
+    static Section ChannelBed(string name,Vector3[] crest)
     {
         var edge=RoundedEdge(crest,1.3f);
         var outline=new List<Vector2>(edge) {
@@ -177,12 +284,7 @@ public static class CaveTerrainLayout
     {
         var result=new List<Section>{ApproachShore(),new Section("Entrance shore",LeftShore),
             new Section("Massive entrance overhang",EntryRoof)};
-        result.Add(ChannelBed("Fountain channel bed",new Vector2(20.34f,-12),
-            new Vector2(25.2f,-12),new Vector2(25.35f,-11.9f),new Vector2(25.55f,-11.1f),new Vector2(25.75f,-10.95f),
-            new Vector2(28,-10.95f),new Vector2(28.2f,-11.1f),new Vector2(28.4f,-11.9f),new Vector2(28.55f,-12),new Vector2(35.5f,-12),new Vector2(36.65f,-12.3f),
-            new Vector2(37.9f,-12.3f),new Vector2(39.5f,-12.67f),new Vector2(56.1f,-12.67f),
-            new Vector2(58.1f,-13.6f),new Vector2(60.2f,-13.6f),new Vector2(64,-15),new Vector2(66,-17.4f),new Vector2(71,-16.4f),
-            new Vector2(73,-18.05f),new Vector2(77.8f,-21.3f)));
+        result.Add(ChannelBed("River cave bed",BedKnots));
         for(float x=34;x<183;x+=8){
             float right=Mathf.Min(183,x+8);var outline=new List<Vector2>();
             for(float sample=x;sample<right;sample+=.5f)outline.Add(new Vector2(sample,RiverbedSurface(sample)));
@@ -196,20 +298,6 @@ public static class CaveTerrainLayout
         for(int i=DaylightSoffit.Length-1;i>=0;i--)exitCliff.Add(DaylightSoffit[i]);
         result.Add(new Section("Main exit cliff",exitCliff.ToArray(),new Vector3(186.99f,4.755f,5),
             new Vector3(191.99f,4.155f,13.8f)));
-        var catchEdge=new List<Vector2>();
-        for (int i=Recovery.Length-1;i>=0;i--){
-            var ledge=Recovery[i];
-            catchEdge.Add(new Vector2(ledge.x,ledge.y));
-            catchEdge.Add(new Vector2(ledge.x+ledge.z,ledge.y));
-        }
-        result.Add(ChannelBed("Lower catch footing",catchEdge.ToArray()));
-        result.Add(ChannelBed("Spillway bank",
-            new Vector2(104,CatchHeight),new Vector2(104.3f,-22.4f),new Vector2(105.2f,-21.9f),new Vector2(109.6f,-21.9f),
-            new Vector2(110,-20.4f),new Vector2(111,-20.4f),new Vector2(111.4f,-18.7f),new Vector2(117.6f,-18.7f),new Vector2(120,-17.35f),new Vector2(125.3f,-17.35f),
-            new Vector2(127.7f,-15.95f),new Vector2(130.6f,-15.95f),new Vector2(133.2f,-16.12f),
-            new Vector2(138.7f,-16.05f),new Vector2(141.8f,-16.22f),new Vector2(145.4f,-16.1f)));
-        result.Add(ChannelBed("Upper seep bank",
-            SeepGully));
         foreach (var tread in Floors)
             // The first spillway tread is the bank stone itself, so it carries no separate shelf.
             if (tread.x<111 || tread.x>=147 && tread.x<187) result.Add(RootShelf(tread));
@@ -229,9 +317,12 @@ public static class CaveTerrainLayout
     }
     public static List<Vector3> Path()
     {
-        var result=new List<Vector3>{new Vector3(2.6f,-.045f,0),new Vector3(21.9f,-12,0),new Vector3(23.6f,-12,0),new Vector3(27.8f,-10.95f,1),
-            new Vector3(34,-12,0),new Vector3(37.5f,-12.3f,0),new Vector3(44,-12.67f,0),new Vector3(55.8f,-12.67f,0)};
-        float previous=-12.67f,end=57.106f,previousTarget=55.8f;
+        // The bed's crest above the dip is the takeoff for the first shelf.
+        const float crest=63.2f;
+        var result=new List<Vector3>{new Vector3(2.6f,-.045f,0),new Vector3(21.9f,-12,0),new Vector3(23.6f,-12,0),new Vector3(27.6f,-10.95f,1),
+            new Vector3(34,-12,0),new Vector3(37.5f,-12.3f,0),new Vector3(44,-12.67f,0),new Vector3(55.8f,-12.67f,0),
+            new Vector3(crest,AlongFace(BedCrest,crest),0)};
+        float previous=AlongFace(BedCrest,crest),end=crest+.4f,previousTarget=crest;
         for(int i=0;i<Floors.Length;i++){var p=Floors[i];
             float target=p.x+p.z-.7f;
             // Jump up, or across any gap wider than a walk-off clears.

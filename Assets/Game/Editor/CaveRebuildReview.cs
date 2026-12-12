@@ -102,6 +102,10 @@ public static class CaveRebuildReview
         cat.Motion.SetMove(1);for(int i=0;i<60;i++)Tick();cat.Motion.SetMove(0);
         if(CaveRoute.ToLocal(cat.transform.localPosition).x>197.9f)throw new System.InvalidOperationException("The daylight hollow can be left without a hop.");
         Reach(new Vector3(200.4f,-8.14f,1));
+        // The fountain hall's boulder also needs a hop: running into it stops at its face.
+        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(22.4f,-11.5f)));for(int i=0;i<20;i++)Tick();
+        cat.Motion.SetMove(1);for(int i=0;i<60;i++)Tick();cat.Motion.SetMove(0);
+        if(CaveRoute.ToLocal(cat.transform.localPosition).x>25.2f)throw new System.InvalidOperationException("The hall boulder can be crossed without a hop.");
         // A miss over the first seep gully returns only backwards, up the spillway slope.
         DropToFloor(160,-12,CaveTerrainLayout.AlongFace(CaveTerrainLayout.SeepGully,160));
         cat.Motion.SetMove(1);for(int i=0;i<120;i++)Tick();cat.Motion.SetMove(0);

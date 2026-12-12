@@ -1,9 +1,11 @@
-Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/cave-stone-tile-raw.png. Do not write any other files. Reply with the final path only.
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/stone-raw.png. Do not write any other files. Reply with the final path only.
 
 Image spec (use case: game texture, stylized-illustration):
 - Square 1024x1024, opaque, highest quality.
-- A seamlessly tileable 2D game texture: front-on, orthographic view of a cave rock face that fills the entire frame edge to edge. No horizon, no sky, no perspective, no border, no vignette, no frame, no text.
-- Subject: cool violet-blue slate cave stone made of broken, gently layered rock plates and softly rounded boulder forms of mixed sizes (mostly medium and small, a few larger), separated by thin dark cracks. Sparse olive-gold moss flecks and pale sea-green lichen spots, very small tiny fern sprigs at most two.
-- Style: match the attached reference paintings exactly: hand-painted storybook game art, soft painterly brushwork with fine grain, same violet/lavender/indigo palette with faint warm ochre veins.
-- Lighting: soft even ambient light, gentle top-left highlight on each stone; NO cast shadows, no light gradient across the image, no dark corners. Uniform detail density everywhere with no focal point, so repeating tiles do not show a pattern.
-- Medium-low contrast, so it works as the solid body of terrain behind a bright orange cat character.
+- A seamlessly tileable 2D game texture: front-on, orthographic view of a rock face that fills the entire frame edge to edge. No horizon, no sky, no perspective, no border, no vignette, no frame, no text.
+- Subject: faceted mauve-grey rock exactly like the cliff faces in the attached references (the tall cliff and the approved cave entrance painting): angular split rock blocks and flat planar facets of mixed sizes (mostly medium and small, a few large), separated by thin dark cracks. Ochre-orange lichen speckles and a few small lichen patches, olive moss in a few cracks, at most three tiny teal ivy leaves. No round boulders, no grass, no flowers.
+- Colour: muted mauve-grey and warm taupe-grey like the references, grey dominating; NOT blue, NOT saturated purple or lavender.
+- Lighting: soft light from above: upward-facing facet planes lighter and slightly warm, downward-facing planes darker, so neighbouring facets show clear value contrast; NO cast shadows, no light gradient across the image, no dark corners. Uniform detail density with no focal point, so repeating tiles do not show a pattern.
+- It is the solid body of terrain behind a bright orange cat: medium value, medium contrast.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot), and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.
