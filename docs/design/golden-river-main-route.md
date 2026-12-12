@@ -87,7 +87,7 @@ learning pauses. Do not label this the completed 4–6-minute course or claim th
 to manufacture duration. Use real playtest observations to decide how much
 additional authored traversal is needed while retaining the existing composition.
 
-The user agreed on 2026-11-01 to test the route. Record first-success time excluding
+Maintainers agreed on 2026-11-01 to test the route. Record first-success time excluding
 failures, total time including retries, falls per section, time from retry to the
 next meaningful attempt and any unclear edge/sign. Capture a complete route,
 review at 960x540 and in grayscale, and revise pacing/checkpoints from that evidence.
@@ -128,7 +128,7 @@ establish small-window or full-route motion readability.
 
 ## User playtest - 2026-11-01
 
-The user reported a 20-second complete traversal of the supplied Windows preview,
+Maintainers reported a 20-second complete traversal of the supplied Windows preview,
 then confirmed no falls and no unclear places. This is one user-reported run,
 not instrumented timing or a recorded gameplay capture. No failed-attempt time
 was reported; checkpoint recovery/replay cost was not exercised in this run.
@@ -141,7 +141,7 @@ responsiveness; do not manufacture duration with forced waits or slower movement
 
 ## Expanded introduction - 2026-11-01
 
-After the 20-second, no-fall playtest the user approved expanding and testing the
+After the 20-second, no-fall playtest maintainers approved expanding and testing the
 first section before sizing the remaining sections. This revision replaces the
 initial three-bank introduction with 23 level banks ending at checkpoint 1 at
 (420, 0.52). Its design target is 60-90 seconds including learning pauses, not
@@ -184,7 +184,7 @@ to checkpoint 1** and **72.20 seconds to the current exit**, with no retries.
 These are simulated uninterrupted traversal times, not human first-success times.
 Regression checks also cover the frozen introduction reading, full-restart reset,
 both exact camera limits, both checkpoint activations, pause and exit rearming.
-The user playtest of this longer revision is pending.
+The maintainers' playtest of this longer revision is pending.
 
 The updated Windows development preview build succeeded. Its local output is
 `Builds/GoldenRiverIntroPreview/LegendOfCatPreview.exe`; launch with
@@ -194,7 +194,7 @@ No release, installer or final Windows/Linux packaging gate was run.
 
 ## Variety correction after the 61-second playtest - 2026-11-01
 
-The user reported 61 seconds for the expanded introduction but found it very
+Maintainers reported 61 seconds for the expanded introduction but found it very
 boring, specifically requesting platforms at different heights, more different
 sizes, distinct floating-platform graphics and significant unique background
 locations. That rejection supersedes the flat introduction as the design target.
@@ -257,7 +257,7 @@ final exact-head merge validation and final user acceptance remain unrun/pending
 
 ## Composition review correction - 2026-11-01
 
-The user reported **60.7 seconds** for the varied introduction and supplied four
+Maintainers reported **60.7 seconds** for the varied introduction and supplied four
 in-game crops. Feedback: the mill appeared pasted into the scene; connected
 floating sequences mixed incompatible styles; mill/aqueduct boundaries looked
 cut out; the willow was too bright. This is a timing observation and rejection
@@ -305,7 +305,7 @@ packaging, merge-ready validation or release was performed.
 
 ## Lower crossings and landmark-base review - 2026-11-01
 
-The user circled residual detached painted mist/ground at the mill's lower
+Maintainers circled residual detached painted mist/ground at the mill's lower
 boundary, asked to address the same behavior on the other background paintings,
 and requested that suspended platforms can also lie closer to the water and
 below grounded platforms.
@@ -361,7 +361,7 @@ of PR #61 and user acceptance remain pending; no release was performed.
 
 ## Supported landmark hills - 2026-11-01
 
-The user rejected the most recent opacity blend as looking stranger and suggested
+Maintainers rejected the most recent opacity blend as looking stranger and suggested
 an actual background ground plane which runs downhill out of the picture without
 an abrupt or blurred boundary. This explicitly replaces the preceding partial-
 alpha/mist/base-feather experiments as the active composition direction.
@@ -425,12 +425,12 @@ no release was performed.
 
 ## Continuous scenery and matching platform shapes - 2026-11-02
 
-The user reported obvious repetition in the scenery immediately ahead of the
+Maintainers reported obvious repetition in the scenery immediately ahead of the
 clouds, mismatch between some suspended and grounded platforms, and excessive
 reuse of scaled copies. The inspected valley and canopy sources both contained
 recognizable ruins and were each mirrored/recycled. Golden River now uses one
 new continuous valley painting and one continuous canopy painting, with distinct
-once-only ruins and no duplicated panels. The user clarified that ruins should
+once-only ruins and no duplicated panels. Maintainers clarified that ruins should
 be varied rather than removed, and explicitly requested a larger ruin too. The existing .14/.08 distance factors are
 preserved; sky .05 and foreground water are unchanged. Movement Lab keeps its
 existing selected rendering for comparison.
@@ -462,14 +462,14 @@ positions and on reversal.
 
 ### Four authorized one-off easter eggs
 
-The user authorized all four proposed finds and asked to distribute them across
+Maintainers authorized all four proposed finds and asked to distribute them across
 sections, rather than putting everything in the introduction. Further feedback
 required physically plausible sleeping-cat support, drifting fish and a larger
 unique ruin. Their integrated locations/behavior are documented below.
 
 ## Unique ruins and one-off easter eggs - 2026-11-02
 
-The user clarified that the ruins were liked; the correction is unique varied
+Maintainers clarified that the ruins were liked; the correction is unique varied
 ruins without repeated copies, not removal of architecture. The valley panorama
 contains a left broken arch/pier group, one larger asymmetric ruined keep and a
 right circular-window remnant. The canopy has one different unequal-tower ruin
@@ -505,7 +505,7 @@ The watching fish now lose ground gradually to the current and recover with shor
 
 2026-11-02 local preview validation: 30/30 scoped EditMode tests passed after fish attention/stroke changes. Windows development preview built successfully at Builds/GoldenRiverDiscoveryPreview/LegendOfCatPreview.exe; packed-art validation confirmed 25 active paintings. This does not replace the remaining exact-head Windows/Linux merge gates or player-input playtest.
 
-The user rejected the separate stone-king cutout as visually disconnected. It is now painted directly into the unique central castle panorama; its runtime object is only a non-rendering review anchor. This guarantees shared depth, filtering, fog and physical masonry support. The original cutout is excluded from player resources.
+Maintainers rejected the separate stone-king cutout as visually disconnected. It is now painted directly into the unique central castle panorama; its runtime object is only a non-rendering review anchor. This guarantees shared depth, filtering, fog and physical masonry support. The original cutout is excluded from player resources.
 
 The latest user review supersedes the pale limestone and flat-mountain variants: broad banks now reuse the original painted bank, other bank forms derive directly from it, and the valley restores forested cliffs and waterfalls. River tiles alternate the original boulder painting with an authored flat slab/split-stone/pebble variant, selected by absolute tile index so returning does not reshuffle them. The round blue/gold fish now swim horizontally below the surface with turquoise attenuation and translucent water over their bodies. Their nearby-Mika reaction uses whole-head silhouette turning, not independent pupils.
 
@@ -514,7 +514,7 @@ Latest original-style revision: 30/30 scoped Unity EditMode tests passed in Temp
 The Windows development preview at Builds/GoldenRiverPaintedPreview/LegendOfCatPreview.exe built successfully and passed packed-art auditing (25 active paintings; archive excluded). Full Windows/Linux player/launcher gates remain pending while PR #77 is a draft.
 
 ### Nonrepeating river stones and supported statue refinement
-The user still recognized the alternating stone tiles, so stones are now removed from the repeated wave layer. Six unique atlas cells are rendered once at x=22,78,163,273,394,487, independently of water tile recycling. They have no colliders and do not reshuffle on camera movement or retry. The water mesh now retains headroom through v=0.5, preventing a new painting's visible upper alpha from being cut into a rectangular bar. The statue was refined from a close-up study, masked and composited in PhotoCraft onto the existing parapet; the rest of the panorama was retained. Review captures include all six rock anchors and both sides of a water-tile boundary.
+Maintainers still recognized the alternating stone tiles, so stones are now removed from the repeated wave layer. Six unique atlas cells are rendered once at x=22,78,163,273,394,487, independently of water tile recycling. They have no colliders and do not reshuffle on camera movement or retry. The water mesh now retains headroom through v=0.5, preventing a new painting's visible upper alpha from being cut into a rectangular bar. The statue was refined from a close-up study, masked and composited in PhotoCraft onto the existing parapet; the rest of the panorama was retained. Review captures include all six rock anchors and both sides of a water-tile boundary.
 
 Validation for this correction: 30/30 scoped Unity EditMode tests passed (Temp/water-statue-tests.xml). Both the lab and route water paintings have maximum alpha 1 above the retained v=0.5 mesh crop, so no visible paint is clipped at that upper edge. A pixel comparison against the previous committed panorama found zero visible changes outside the statue edit area. PhotoCraft used a fresh local MCP connection to the existing 127.0.0.1 bridge; no Codex configuration or credentials were changed.
 

@@ -50,9 +50,9 @@ Cat visuals include quadruped running, jump/fall poses, looking, grooming, stret
 
 ## How to use this reference
 
-Compare learning burden, jump precision, attack density, damage windows and retry cost, rather than copying constants. Prototype and obtain user decisions for unresolved movement, weapon and reward systems. The six new themes and exact boss placement are not fixed. Native GitHub blocked-by relationships define implementation order.
+Compare learning burden, jump precision, attack density, damage windows and retry cost, rather than copying constants. Prototype and obtain maintainer decisions for unresolved movement, weapon and reward systems. The six new themes and exact boss placement are not fixed. Native GitHub blocked-by relationships define implementation order.
 
-This is a source-derived behavioral snapshot, not an archived executable or a complete asset inventory. Historical subjective difficulty still needs playtesting; do not claim identical difficulty based on this document alone. If a new feature needs an undocumented legacy detail, ask the user and record the answer here rather than referencing a private path. No legacy assets are required to build the Unity project. Do not import old third-party assets without independent provenance and redistribution checks.
+This is a source-derived behavioral snapshot, not an archived executable or a complete asset inventory. Historical subjective difficulty still needs playtesting; do not claim identical difficulty based on this document alone. If a new feature needs an undocumented legacy detail, ask maintainers and record the answer here rather than referencing a private path. No legacy assets are required to build the Unity project. Do not import old third-party assets without independent provenance and redistribution checks.
 
 ## Source traceability
 

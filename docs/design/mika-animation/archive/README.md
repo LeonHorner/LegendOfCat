@@ -1,6 +1,6 @@
 # Rejected Mika experiments
 
-Archived on 2026-10-24 at the user's request. Everything here is outside Unity's
+Archived on 2026-10-24 at the maintainers' request. Everything here is outside Unity's
 Assets tree, so it is neither imported nor compiled. Original relative paths
 are retained below this directory, including Unity .meta files and GUIDs.
 `manifest.json` records every original path and SHA-256; all moves/copies were

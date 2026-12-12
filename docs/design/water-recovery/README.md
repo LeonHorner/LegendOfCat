@@ -1,8 +1,8 @@
 # Mika water recovery — approved storyboard revision
 
-Issue #60. The user authorized an integrated first version on 2026-10-31 after
+Issue #60. Maintainers authorized an integrated first version on 2026-10-31 after
 requesting a splash, sinking face close-up, short blackout and checkpoint return.
-The user liked the first version's zoom and fade, rejected its floating-body
+Maintainers liked the first version's zoom and fade, rejected its floating-body
 animation, and approved the six-panel storyboard for implementation. The current
 revision follows that storyboard; final in-game acceptance and merge validation
 remain open.
@@ -61,7 +61,7 @@ not change the physics water-entry plane. No persistent format, checkpoint polic
 or movement ability is added.
 
 The surface is a level plane matching the prototype river, not per-pixel buoyancy
-or freely swimmable water. The waterline mask has a small wave. The user accepted
+or freely swimmable water. The waterline mask has a small wave. Maintainers accepted
 the revised animation; the subsequent foreground placement still awaits in-game
 review. The approved
 [storyboard](storyboard/approved-storyboard.png) sets the staging; it is not a

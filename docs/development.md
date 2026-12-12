@@ -242,7 +242,7 @@ Update availability is independent of these events.
 
 Escape or the desktop close command cancels startup. After 30 seconds a recovery
 panel offers Keep waiting (W), Show game (S), and Cancel (Escape). Show game
-explicitly hands the existing player to the user. A failed start or early player
+explicitly hands the existing player to maintainers. A failed start or early player
 exit records an error. If splash initialization fails the player starts normally.
 
 Set `LEGENDOFCAT_STARTUP_TRACE=1` for timing and handoff diagnostics. Look for
