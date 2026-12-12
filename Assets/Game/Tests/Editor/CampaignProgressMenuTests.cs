@@ -88,22 +88,29 @@ public class CampaignProgressMenuTests
             yield return Finish(course, 150);
             Assert.That(File.Exists(path), Is.True, "Completion writes the campaign save.");
             var summary = Summary(menu);
-            Assert.That(summary[0], Does.Match(@"^Time 02:3\d\.\d\d, 1 retry$"));
+            Assert.That(summary[0], Does.Match(@"^Time 02:3\d\.\d\d, 1 fall or retry$"));
             Assert.That(summary, Does.Contain("New best time!"));
-            Assert.That(summary.Last(), Does.StartWith("Finish without a retry"));
+            Assert.That(summary.Last(), Does.StartWith("Finish without falling"));
+
+            // The retry key cannot reopen the finished run; the finish menu offers Play again instead.
+            var completion = Read(course, "Completion");
+            var input = ((Component)Read(course, "Cat")).GetComponent(Runtime("CatInput"));
+            ((Action)Field(input, "RetryCheckpoint"))();
+            Assert.That(Read(course, "Completion"), Is.SameAs(completion));
+            Assert.That(Read(course, "HasReachedExit"), Is.True);
 
             // Restart, then a slower run without retries: no overall record, a new clean record.
             Call(course, "RestartRun");
             Assert.That(Summary(menu), Is.Empty, "Restart clears the finished result.");
             yield return Finish(course, 170);
             summary = Summary(menu);
-            Assert.That(summary[0], Does.EndWith("no retries"));
+            Assert.That(summary[0], Does.EndWith("no falls"));
             Assert.That(summary[1], Does.Match(@"^Best time 02:3\d\.\d\d$"));
-            Assert.That(summary[2], Is.EqualTo("New best without retries!"));
+            Assert.That(summary[2], Is.EqualTo("New best without a fall!"));
 
             Call(menu, "CloseCourse");
             Assert.That(Call(menu, "LevelSummary", "golden-river"),
-                Does.Match(@"^Completed - best 02:3\d\.\d\d, without retries 02:5\d\.\d\d$"));
+                Does.Match(@"^Completed - best 02:3\d\.\d\d, without a fall 02:5\d\.\d\d$"));
 
             // A new menu after restarting the game reads the same records.
             var reopened = Menu(path);

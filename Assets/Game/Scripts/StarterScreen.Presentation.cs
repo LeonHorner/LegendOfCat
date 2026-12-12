@@ -418,8 +418,9 @@ public sealed partial class StarterScreen
             if (wide) { GUILayout.BeginHorizontal(); GUILayout.BeginVertical(GUILayout.Width(220)); }
             else gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
             resume = !finished && Button("Resume", fixedNavigation: true);
-            retry = Button("Retry", fixedNavigation: true);
-            restart = Button("Restart", fixedNavigation: true);
+            // After the Golden River finish a checkpoint retry could only add time; offer a fresh run.
+            retry = !levelFinished && Button("Retry", fixedNavigation: true);
+            restart = Button(levelFinished ? "Play again" : "Restart", fixedNavigation: true);
             settings = !finished && Button("Settings", fixedNavigation: true);
             menu = Button("Main menu", fixedNavigation: true);
             if (wide) {

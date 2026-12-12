@@ -88,7 +88,7 @@ The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json
 `{ "schemaVersion": 0, "levels": { "golden-river": { "completed": true, "layout": 1, "bestSeconds": 182.5, "bestCleanSeconds": 190.25, "retiredRecords": [ { "layout": 0, "bestSeconds": 140 } ] } } }`
 
 - Keys of `levels` are stable level IDs. `completed` is a boolean and `layout` the level's layout revision when its records were set.
-- `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry. Both are optional positive numbers; a clean record implies an overall record that is no slower.
+- `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry; falls count as retries. Both are optional positive numbers; a clean record implies an overall record that is no slower.
 - When a level's route changes enough that times are no longer comparable, increase its entry in `CampaignProgress.CampaignLayouts`. This is not a schema change. On the next completion the old times move to `retiredRecords`; completion and unlocks are kept. Records from a newer layout than the running game knows are shown as no record and never overwritten.
 - Levels unlock in `CampaignProgress.CampaignLevels` order: the first level is always available, each later level after the previous one is completed.
 - Only a successful level completion writes the file. Retry, restart and quitting a run never change it, and opening it never creates it.

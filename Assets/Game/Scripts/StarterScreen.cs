@@ -271,16 +271,17 @@ public sealed partial class StarterScreen : MonoBehaviour
         int retries = lastCompletion.Retries;
         var lines = new List<string> {
             "Time " + CampaignProgress.FormatSeconds(lastCompletion.ElapsedSeconds) + ", " +
-            (retries == 0 ? "no retries" : retries == 1 ? "1 retry" : retries + " retries")
+            (retries == 0 ? "no falls" : retries == 1 ? "1 fall or retry" : retries + " falls or retries")
         };
         if (lastResult == null) return lines.ToArray();
         if (!lastResult.Saved) { lines.Add(lastResult.Warning); return lines.ToArray(); }
         string id = lastCompletion.LevelId;
         lines.Add(lastResult.NewBest ? "New best time!" : "Best time " + CampaignProgress.FormatSeconds(campaign.BestSeconds(id).Value));
         double? clean = campaign.BestCleanSeconds(id);
-        lines.Add(lastResult.NewCleanBest ? "New best without retries!" :
-            clean.HasValue ? "Best without retries " + CampaignProgress.FormatSeconds(clean.Value) :
-            "Finish without a retry to set a best time without retries.");
+        // Falling returns Mika to a checkpoint and counts as a retry, so a clean run is a run without a fall.
+        lines.Add(lastResult.NewCleanBest ? "New best without a fall!" :
+            clean.HasValue ? "Best without a fall " + CampaignProgress.FormatSeconds(clean.Value) :
+            "Finish without falling to set a best time without a fall.");
         return lines.ToArray();
     }
 
@@ -291,7 +292,7 @@ public sealed partial class StarterScreen : MonoBehaviour
         string text = "Completed";
         double? best = campaign.BestSeconds(id), clean = campaign.BestCleanSeconds(id);
         if (best.HasValue) text += " - best " + CampaignProgress.FormatSeconds(best.Value);
-        if (clean.HasValue) text += ", without retries " + CampaignProgress.FormatSeconds(clean.Value);
+        if (clean.HasValue) text += ", without a fall " + CampaignProgress.FormatSeconds(clean.Value);
         return text;
     }
 
