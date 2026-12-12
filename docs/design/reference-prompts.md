@@ -17,3 +17,9 @@ SCENE: Moonlit Observatory. Preserve enormous moon, indigo woodland and warm glo
 ## Autumn Sky Mills
 
 SCENE: Autumn Sky Mills. Preserve orange maple leaves, distant lavender mountains, cozy timber windmill village, bronze clockwork machinery. Playable route: left broad timber ledge with cat, one shorter middle wooden platform, right broad wooden boss landing; clearly visible open gaps. All top edges crisp pale sunlit timber with dark front beams, vegetation kept away from collision edge. NO ropes or rails across gaps, no misleading background bridges behind gameplay surfaces. Distant windmills sit high on misty blue-lavender mountains, desaturated and softer than vivid foreground maple framing. No extra foreground walkway. Owl fully in frame above right arena telegraphing one swoop with restrained amber arc. Beautiful warm painterly world with unequivocal playable route.
+
+## Main menu backdrop
+
+New generation, not an edit, for `Assets/Game/Resources/Menu/painted-valley.png` (2026-10-23).
+
+Use case: stylized-concept. Asset type: original 2D game main-menu background, landscape 1536x1024. A charming hand-painted forest river valley at warm golden hour, soft atmospheric blue-green distant hills and old mossy stone ruins, amber foliage framing the far edges, winding glimmering stream toward the distance. Painterly gouache brushwork, entirely 2D, warm adventure mood. Composition: left half tranquil low-detail deep teal woodland shadow to support a separate opaque UI panel, right half luminous misty valley vista; no sharp foreground platforms or apparent gameplay routes. Natural lighting, restrained contrast, soft edges. No characters, animals, text, logos, UI, buttons, buildings with recognizable brands, or watermark. This is decorative menu scenery, not a level layout.

@@ -65,6 +65,7 @@ A single file larger than 10 MB needs a justification in the PR description. Whe
 
 - Use only original or generated assets, or assets whose license allows public source redistribution.
 - Record asset source, generator or model, date, license and human creative decisions in ASSETS.md.
+- Keep ASSETS.md a record of the current state: one entry per current asset or asset group, updated in place when the asset changes. List every third-party source in its table. Put review history and prompts in `docs/design`, not in ASSETS.md.
 - No unlicensed characters, brands, fonts, music or copied code. Pin new dependencies to a version, check their license and preserve their notices.
 
 ## Planning
