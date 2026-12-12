@@ -247,6 +247,8 @@ def grade_turf(rgb, alpha):
     leaves = grass_weight(rgb) * (alpha > 0.5)
     rocks = (alpha > 0.5) * (1 - np.clip(leaves * 3, 0, 1))
     rgb = match(rgb, leaves, GRASS, contrast=0.7)
+    # Rendered beside the main route's banks the grass read a touch greener; warm it slightly.
+    rgb = rgb * (1 - leaves[..., None] * np.array([0, 0.05, 0.02]))
     return match(rgb, rocks, BOULDERS, strength=0.9, contrast=0.7)
 
 

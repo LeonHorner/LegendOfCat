@@ -217,6 +217,8 @@ public sealed partial class CaveEntryStudy
         DrawBand(floor,moss,transition,-3.06f,true,true,from:entry-half,to:entry+half,uStart:entry+half,flip:-1);
         DrawBand(floor,moss,transition,-3.06f,true,true,from:exit-half,to:exit+half,uStart:-(exit-half));
         foreach(var corner in CaveTerrainLayout.Corners)DrawCorner(corner);
+        // The hall boulder sits on the boulder floor, which runs on beneath it.
+        DrawBand(new[]{new Vector2(24.3f,-12),new Vector2(29.25f,-12)},boulders,ledge,-3.02f,true,true);
         // The entrance crown and the upper path's exit cliff carry the surface turf. The cliff's
         // two treads share one band that rounds over the step between them.
         DrawBand(CaveTerrainLayout.EntranceCrown,grass,turf,-3.055f,true,true,
@@ -260,15 +262,17 @@ public sealed partial class CaveEntryStudy
     void DrawFloor(List<Vector2> line,float[] along,float from,float to,Material top,CaveTerrainKit.Band band,
         System.Func<float,float> depthOf,Material cliff)
     {
-        // Steep runs, measured on a short tangent so each face is found where it really is.
+        // Steep runs, measured on a short tangent so each face is found where it really is. Faces
+        // shorter than a metre (a boulder's flank) keep the top band, which wraps them whole.
+        const float shortest=.95f;
         var runs=new List<Vector2>();float runStart=-1;
         for(float s=from;s<=to;s+=.05f){
             var tangent=(PointAlong(line,along,s+.2f)-PointAlong(line,along,s-.2f)).normalized;
             bool steep=Mathf.Abs(tangent.y)>SteepSine;
             if(steep&&runStart<0)runStart=s;
-            if(!steep&&runStart>=0){if(s-runStart>.5f)runs.Add(new Vector2(runStart,s));runStart=-1;}
+            if(!steep&&runStart>=0){if(s-runStart>shortest)runs.Add(new Vector2(runStart,s));runStart=-1;}
         }
-        if(runStart>=0&&to-runStart>.5f)runs.Add(new Vector2(runStart,to));
+        if(runStart>=0&&to-runStart>shortest)runs.Add(new Vector2(runStart,to));
         bool Convex(float s){
             var before=(PointAlong(line,along,s)-PointAlong(line,along,s-.6f)).normalized;
             var after=(PointAlong(line,along,s+.6f)-PointAlong(line,along,s)).normalized;
@@ -294,6 +298,7 @@ public sealed partial class CaveEntryStudy
         foreach(var corner in CaveTerrainLayout.Corners)if((corner.Vertex-p).magnitude<CaveTerrainLayout.CornerRadius(corner.Scale)*1.6f+.3f)return true;
         return false;
     }
+    readonly Dictionary<CaveTerrainKit.Corner,Material> cornerMaterials=new Dictionary<CaveTerrainKit.Corner,Material>();
     // A painted convex corner, mapped by its two arms: image left along the top, image down along the face.
     void DrawCorner(CaveTerrainLayout.CornerPiece corner)
     {
@@ -305,32 +310,15 @@ public sealed partial class CaveEntryStudy
         mesh.vertices=new[]{At(0,art.Size.y),At(art.Size.x,art.Size.y),At(0,0),At(art.Size.x,0)};
         mesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
         mesh.triangles=new[]{0,2,1,1,2,3};mesh.RecalculateBounds();owned.Add(mesh);
-        var material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(art.Texture);
-        material.EnableKeyword("CAVE_SHELF");material.renderQueue=corner.Turf?2454:2453;
+        if(!cornerMaterials.TryGetValue(art,out var material)){
+            material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(art.Texture);
+            material.EnableKeyword("CAVE_SHELF");material.renderQueue=corner.Turf?2454:2453;
+            cornerMaterials.Add(art,material);
+        }
         var item=new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
         item.transform.SetParent(transform,false);
         item.GetComponent<MeshFilter>().sharedMesh=mesh;
         item.GetComponent<MeshRenderer>().sharedMaterial=material;
-    }
-    // The part of a left-to-right contour before (Until) or after (From) a given x.
-    static List<Vector2> Until(IList<Vector2> line,float x)
-    {
-        var result=new List<Vector2>();
-        for(int i=0;i<line.Count;i++){
-            if(line[i].x>=x){if(i>0)result.Add(Vector2.Lerp(line[i-1],line[i],Mathf.InverseLerp(line[i-1].x,line[i].x,x)));break;}
-            result.Add(line[i]);
-        }
-        return result;
-    }
-    static List<Vector2> From(IList<Vector2> line,float x)
-    {
-        var result=new List<Vector2>();
-        for(int i=0;i<line.Count;i++){
-            if(line[i].x<=x)continue;
-            if(result.Count==0&&i>0)result.Add(Vector2.Lerp(line[i-1],line[i],Mathf.InverseLerp(line[i-1].x,line[i].x,x)));
-            result.Add(line[i]);
-        }
-        return result;
     }
     static float[] ArcLengths(IList<Vector2> line)
     {
@@ -359,8 +347,16 @@ public sealed partial class CaveEntryStudy
         var full=ArcLengths(line);
         from=Mathf.Max(0,from);to=Mathf.Min(full[line.Count-1],to);
         if(to-from<.05f)return;
+        // Every vertex of the contour, plus a station every half metre, so the tapered ends (a
+        // distance interpolated across each quad) stay round even along long straight stretches.
         var stations=new List<float>{from};
-        for(int i=0;i<line.Count;i++)if(full[i]>from+.01f&&full[i]<to-.01f)stations.Add(full[i]);
+        for(int i=0;i<line.Count;i++){
+            float s=full[i];
+            if(s<=from+.01f||s>=to-.01f)continue;
+            while(stations[stations.Count-1]+.5f<s-.05f)stations.Add(stations[stations.Count-1]+.5f);
+            stations.Add(s);
+        }
+        while(stations[stations.Count-1]+.5f<to-.05f)stations.Add(stations[stations.Count-1]+.5f);
         stations.Add(to);
         int count=stations.Count;
         var vertices=new Vector3[count*2];

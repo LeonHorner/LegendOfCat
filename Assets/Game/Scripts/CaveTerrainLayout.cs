@@ -12,11 +12,10 @@ public static class CaveTerrainLayout
         public readonly Vector3[] Treads;
         internal TerrainArtProfile Shelf;
         internal Rect ArtFrame;
-        internal Vector2[] ExposedBed;
         public Section(string name,Vector2[] outline,params Vector3[] treads){Name=name;Outline=outline;Treads=treads;}
     }
     public static readonly Vector3[] Floors={
-        // From the crest of the descending fountain bed, a running jump crosses to shorter shelves.
+        // From the level lip of the descending fountain bed, a running jump crosses to shorter shelves.
         new Vector3(68,-15,4.9f),
         new Vector3(74,-16.6f,3), new Vector3(77,-18.5f,4),
         // Four precise shelves cross the waterfall. A miss drops onto the catch and costs a climb back.
@@ -40,6 +39,7 @@ public static class CaveTerrainLayout
     public static readonly Vector2[][] RecoveryAir={Box(78,-28,27,8.5f)};
     // Convex corners that carry a painted corner piece are circular arcs of the painted radius
     // times the piece's scale, so turf and boulders wrap the same curve that Mika walks on.
+    // (Keep each arc's tangent shorter than half of both neighbouring segments, or it shrinks.)
     public const float CornerArtRadius=262/170f;
     public static float CornerRadius(float scale)=>CornerArtRadius*scale;
     public sealed class CornerPiece
@@ -218,11 +218,11 @@ public static class CaveTerrainLayout
         // low enough under surface bank 38 (whose underside is about 5.4) for Mika's head.
         new Vector3(225.6f,-.7f),new Vector3(234.2f,4.1f),
         new Vector3(235.69f,5.205f),new Vector3(245.69f,5.205f)}),.9f);
-    // Two gullies under the seep shelves. Neither leads forward: the first returns up the
-    // spillway slope, the second climbs a rock column back to the widest shelf.
     // The bed's collision crest, for heights along it.
     public static Vector2[] BedCrest=>bedCrest??(bedCrest=RoundedEdge(BedKnots,1.3f));
     static Vector2[] bedCrest;
+    // Two gullies under the seep shelves. Neither leads forward: the first returns up the
+    // spillway slope, the second climbs a rock column back to the widest shelf.
     public static readonly Vector2[] SeepGully={
         new Vector2(145.4f,-16.1f),new Vector2(149,-18.55f),new Vector2(153,-18.4f),new Vector2(158,-17.7f),
         new Vector2(164.6f,-17.6f),new Vector2(164.85f,-14.6f),new Vector2(167.25f,-14.6f),new Vector2(167.6f,-16.4f),
@@ -241,9 +241,10 @@ public static class CaveTerrainLayout
     static Vector3[] BuildBedKnots()
     {
         var knots=new List<Vector3>{new Vector3(20.34f,-12),
-            // A rounded boulder in the fountain hall, steeper than the walkable limit: it takes a hop.
-            new Vector3(24.9f,-12,-.02f),new Vector3(25.45f,-10.95f,CornerRadius(.5f)),
-            new Vector3(28.1f,-10.95f,CornerRadius(.5f)),new Vector3(28.65f,-12,-.02f),
+            // A rounded boulder in the fountain hall. Its flanks lean at 70 degrees, so it takes a hop:
+            // a running start cannot carry Mika up them.
+            new Vector3(25.07f,-12,-.02f),new Vector3(25.45f,-10.95f,CornerRadius(.6f)),
+            new Vector3(28.1f,-10.95f,CornerRadius(.6f)),new Vector3(28.48f,-12,-.02f),
             new Vector3(35.5f,-12),new Vector3(36.65f,-12.3f),new Vector3(37.9f,-12.3f),new Vector3(39.5f,-12.67f),new Vector3(56.1f,-12.67f),
             // The bed descends to a short level lip, the takeoff for a running jump to the first shelf.
             new Vector3(58.1f,-13.6f),new Vector3(60.2f,-13.6f),new Vector3(62.2f,-14.45f),new Vector3(64,-14.6f),new Vector3(66,-17.4f),new Vector3(71,-16.4f),
@@ -278,7 +279,7 @@ public static class CaveTerrainLayout
         var edge=RoundedEdge(crest,1.3f);
         var outline=new List<Vector2>(edge) {
             new Vector2(edge[edge.Length-1].x,Bottom),new Vector2(edge[0].x,Bottom) };
-        return new Section(name,outline.ToArray()) { ExposedBed=edge };
+        return new Section(name,outline.ToArray());
     }
     public static List<Section> Build()
     {
@@ -317,7 +318,7 @@ public static class CaveTerrainLayout
     }
     public static List<Vector3> Path()
     {
-        // The bed's crest above the dip is the takeoff for the first shelf.
+        // The bed's level lip above the dip is the takeoff for the first shelf.
         const float crest=63.2f;
         var result=new List<Vector3>{new Vector3(2.6f,-.045f,0),new Vector3(21.9f,-12,0),new Vector3(23.6f,-12,0),new Vector3(27.6f,-10.95f,1),
             new Vector3(34,-12,0),new Vector3(37.5f,-12.3f,0),new Vector3(44,-12.67f,0),new Vector3(55.8f,-12.67f,0),

@@ -77,3 +77,37 @@ Replaced textures are deleted with their `.meta` files; provenance goes into
   lake) in the editor; Unity runs on the owner's machine run short of memory, so
   run single targeted tests rather than the full suite.
 - Frame time in the first hall and at the lake must not be worse than before.
+
+## Result (2026-12-12)
+
+Rendered before (commit `c61f6f1`) and after, at the places of the owner's
+screenshots: [before/after sheet](cave-polish-round-3-before-after.jpg).
+
+| # | What changed |
+| --- | --- |
+| 1 | The whole kit was regenerated with the main-route paintings as references (prompts and processing in `tools/cave-kit/`, provenance in `ASSETS.md`) and graded to those paintings' colours. `CaveRock.shader` now applies the `StudyTerrain` grade (20 % desaturation, `0.95 0.98 1.02` tint, 6 % sage `0.57 0.64 0.57`) to every cave surface; inside the cave the same grade is darkened by a neutral `0.70 0.70 0.72` instead of the old blue `0.77 0.81 0.93`. Wet rock darkens just above the lake. |
+| 2 | The entrance bank's edge is a circular arc (radius 1.16 m) carrying the painted turf corner, so grass, ivy and boulders wrap the curve that Mika walks on. Floors are drawn by face angle: top bands on faces up to 58°, the generated cliff band on steeper faces longer than about a metre, and painted corner pieces on the convex corners that need them (entrance, hall boulder, spillway wall, seep column, hollow drop, riser). |
+| 3 | The first hall has a painted back wall of recesses and pillars (mirrored repeats, fading into the plain wall at both ends), seven mid-ground formations and ruin fragments, three light shafts from roof cracks with drifting dust, and grouped floor clusters. The box boulder is now a rounded boulder (70° flanks, 0.92 m arcs) sitting on the boulder floor; it still takes a hop. |
+| 4 | The flood bench, its plant and its reserved span are gone. The bed descends to a short level lip at about x 63.2, y −14.55; a running jump from it lands on the shelf at x 68, y −15 (about 4.3 m, slightly downhill). `Path()` and `CaveSpeedPilot` take off from the lip. |
+| 5 | A wide shallow lake fills the catch from x 95.6 to 104.2: the bed dips gently (−26.5 → −26.66), the water line sits at −26.38 (0.12–0.28 m deep). Behind Mika: a generated lake surface band and additive splash, mist, foam and ripple rings where the fall lands; in front of her: a clear layer up to the water line over her paws. Caustics ripple on the wall above the water. No water recovery; the catch steps and climb-back are unchanged. |
+| 6 | The fountain bed, catch, spillway and seep gully are one continuous bed now, so every join is rounded; the spillway rolls into the gully on a 1.75 m fillet. |
+| 7 | The daylight riser leans at about 67° with a 1.08 m arc at the top under a boulder corner and a crisp foot, so running into it does not ramp Mika up; it still takes a hop. |
+| 8 | The seep gully face, the spillway wall and the other faces steeper than 58° use the generated cliff band (vertical facets, same texel density) instead of a rotated top band. |
+| 9 | A generated transition piece (bare boulders gaining moss, then grass) covers both ends where turf meets the cave boulders, at x 8.6 (mirrored) and x 204. |
+
+Colour averages, measured from rendered stills the same way as the table above:
+
+| Surface | Main route | Cave before | Cave after |
+| --- | --- | --- | --- |
+| Grass mat | rgb 168 145 49, sat .69, value .66 | rgb 197 160 33, sat .81 | rgb 177 156 53, sat .68, value .70 |
+| Boulders under the grass | rgb 59 62 62, value .28 | pink-brown rgb 112 83 68 | rgb 51 58 63, value .26 |
+| Cave stone in the first hall | — | rgb 77 74 124, value .49 (blue) | rgb 53 53 66, value .26 (darker inside, no blue cast) |
+
+Checks run in the owner's editor on the final layout:
+
+- Route walk (`CaveRebuildReview.Run`, the body of `UpperRouteTests.ConnectedCaveSupportsTraversalCatchReverseWaterAndLifecycle`): the full forward path including the jump from the lip, the hops out of the daylight hollow and over the hall boulder, both seep gullies, the catch and lake with the climb back to the shelves, the entrance climb-back, the approach shore, water, pause, retry and restart all pass.
+- Full-speed race (the pilots of `UpperRouteTests.CaveIsFasterThanTheSurfaceAtFullSpeed`): cave 34.30 s, surface 36.06 s.
+- `CaveMaskBakingTests`, `DescentHazardTests`, `CaveGeometryTests` and `DescentCameraTests` (10 tests) pass. The whole-level tests were not run: the machine's swap was full.
+- Render time per frame at 1920 x 1080 with a one-pixel read-back (median of 90 frames, three runs each): first hall 4.79 ms before, 4.59 ms after; lake 4.58 ms before, 4.52 ms after; daylight exit 4.80 ms before, 4.49 ms after. Editor measurements, not a player benchmark.
+
+Still open: player acceptance of the new look and of the lake, the hall dressing density and the hop over the rounded boulder.
