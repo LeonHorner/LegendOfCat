@@ -1,11 +1,11 @@
 # Cute legacy-inspired motion example
 
-The user requested a small, cuter example toward the Java legacy game's style,
+Maintainers requested a small, cuter example toward the Java legacy game's style,
 with a curved jumping posture and a head/gaze that follows the motion instead
 of a rigid horizontal torso and constantly forward-facing head. This is a style
 sample, not approval to replace the current playable character or art direction.
 
-Reference: the generated cat atlas in the user-designated legacy checkout,
+Reference: the generated cat atlas in the maintainer-designated legacy checkout,
 assets/images/cat/cat-actions-v1.png and its JSON/PROMPT.md. The legacy prompt
 records built-in image generation; original generation date and exact model ID
 are unavailable. Reference cells 0 and 24–27 were cropped from the recorded bounds,
@@ -28,4 +28,4 @@ The anticipation timing is illustrative and does not alter game input or physics
 
 The legacy checkout and Unity assets are unchanged. No new production tests/builds
 are claimed for this documentation-only example. PR #45 remains draft and issue
-#10 remains subject to the user's visual feedback.
+#10 remains subject to the maintainers' visual feedback.

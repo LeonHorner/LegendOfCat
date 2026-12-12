@@ -11,7 +11,7 @@ finished runtime implementation.
 
 This handoff is self-contained for an independent AI environment. It requires no
 access to the originating conversation, model memory or internal sub-agent. No
-internal agent is continuing implementation. The user clarified that the next
+internal agent is continuing implementation. Maintainers clarified that the next
 implementation owner will be an independent agent selected by them.
 
 Start with [the authoritative full-level plan](full-level-plan.md). It contains
@@ -115,7 +115,7 @@ PR #89 changes those files, CatCamera and scene regression tests. Compare their
 current heads and reconcile these integration points before runtime background
 work.
 
-The user stopped Computer Use with physical Escape. No fresh desktop input is
+Maintainers stopped Computer Use with physical Escape. No fresh desktop input is
 authorized merely by this handoff. Leave the old preview alone and request fresh
 desktop interaction only when needed. Use CLI/Editor batch tooling in the new
 isolated project where possible. The previous work used built-in OpenAI ImageGen
@@ -125,7 +125,7 @@ worked at `C:/Program Files/PhotoCraft/photocraft-cli.exe`. An independent agent
 needs its own authorized image-generation and composition capabilities, the pinned
 Unity 6000.3.27f2 and GitHub access for PR work. It may inspect all committed PNGs,
 prompts and evidence without those authoring tools. Record any new tools/models
-and provenance; do not assume access to this chat's tools or credentials. Do not
+and provenance; do not assume access to tools or credentials from earlier sessions. Do not
 search/read authentication tokens to reconnect a tool. Other operating systems
 must adapt the reproduction commands and accurately report unavailable checks.
 

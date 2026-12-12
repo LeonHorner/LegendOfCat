@@ -1,10 +1,10 @@
 # Six-level adventure and challenge curve
 
 ## Status and scope
-Reward decision update, 2026-10-24: the user selected optional exploration keepsakes without gameplay bonuses for issue #15. See [reward scope](rewards.md). References below to undecided collectibles describe the original campaign approval; this later decision selects their category without fixing counts, artwork or campaign records.
+Reward decision update, 2026-10-24: maintainers selected optional exploration keepsakes without gameplay bonuses for issue #15. See [reward scope](rewards.md). References below to undecided collectibles describe the original campaign approval; this later decision selects their category without fixing counts, artwork or campaign records.
 
 
-Approved campaign plan for issue #8; see the user decision record below. This document establishes design scope; dependent implementation still requires its own issue and prototype gates. Read [game direction](game-direction.md), [art direction](art-direction.md), the [implementation plan](implementation-plan.md) and [legacy reference](legacy-gameplay-reference.md) alongside it.
+Approved campaign plan for issue #8; see the maintainer decision record below. This document establishes design scope; dependent implementation still requires its own issue and prototype gates. Read [game direction](game-direction.md), [art direction](art-direction.md), the [implementation plan](implementation-plan.md) and [legacy reference](legacy-gameplay-reference.md) alongside it.
 
 The journey takes Mika from a sheltered riverside through inhabited ruins and wind-powered heights into a dragon's mountain home. Themes and their order are approved; working titles and environmental connections do not establish additional lore requirements. All play remains fully 2D. No mandatory dash, double jump, power-up, currency quota or specific weapon is assumed.
 
@@ -49,9 +49,9 @@ Use the movement course, stomp prototype, ranged prototype and complete first sl
 
 Review the real game in motion at a small window size and in grayscale. Standable edges must remain crisp and continuous, backgrounds softer and lower contrast, and hazards readable independently of hue. Detours must not be implied by decorative roots or bridges. Validate that animation never delays input or disguises active collision timing. This document contains no playable or visual implementation, so those checks remain downstream gates, not completed validation.
 
-## User decision record
+## Maintainer decision record
 
-Approved by the user in this chat on 2026-10-23, after the six levels and the purpose of boss-free levels were explained. The user accepted the plan except for asking why harder routes were worthwhile, then explicitly approved the exploration incentive while leaving collectible rewards open. Accepted scope:
+Approved by maintainers on 2026-10-23, after the six levels and the purpose of boss-free levels were explained. Maintainers accepted the plan except for asking why harder routes were worthwhile, then explicitly approved the exploration incentive while leaving collectible rewards open. Accepted scope:
 
 1. River → ruins → mills → observatory → ridge → summit journey and boss order: stomp in 2, owl in 4, dragon in 6. Levels 1, 3 and 5 culminate in traversal challenges.
 2. A 36–48 minute successful-route budget, safe checkpoints roughly every 1–2 minutes and dedicated checkpoints directly before each boss.
@@ -59,4 +59,4 @@ Approved by the user in this chat on 2026-10-23, after the six levels and the pu
 
 Weapon identity, acquisition, aiming, resources and controls; currency/collectible counts; power-ups and additional movement abilities; boss identities beyond the retained concepts, health and exact phases; campaign unlock rules; timer/pause rules; records and legacy save import remain open. Approval of this plan must not be treated as approval of those systems.
 
-Revisit pacing and checkpoint placement after the first slice; material theme, boss-order or scope changes require a further user decision. The [implementation plan](implementation-plan.md) continues to define the bounded delivery steps, with dependencies tracked through native GitHub relationships.
+Revisit pacing and checkpoint placement after the first slice; material theme, boss-order or scope changes require a further maintainer decision. The [implementation plan](implementation-plan.md) continues to define the bounded delivery steps, with dependencies tracked through native GitHub relationships.

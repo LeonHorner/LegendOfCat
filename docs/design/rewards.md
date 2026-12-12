@@ -2,7 +2,7 @@
 
 ## Approved choice
 
-For issue #15, the user selected optional keepsakes for exploration, without a
+For issue #15, maintainers selected optional keepsakes for exploration, without a
 gameplay bonus, on 2026-10-24. Keepsakes give optional detours a visible reward
 without changing Mika's movement, combat strength or access to the main route.
 This choice does not approve coins, a shop, temporary powers or extra abilities.
@@ -11,14 +11,14 @@ Keep the approved [six-level adventure](six-level-adventure.md) and its
 ability-independent detours. Missing a keepsake must never prevent an exit,
 boss victory or campaign progression. No keepsake is consumed by gameplay.
 
-The user additionally selected permanent retention after level completion and a
+Maintainers additionally selected permanent retention after level completion and a
 collection menu showing collected keepsakes and previews of missing keepsakes.
 New pickups are pending during the run; successfully completing the level adds
 them to the saved collection. Previously saved keepsakes remain collected across
 retries, full-run restarts and application restarts. Do not save new pickups
 permanently at pickup time or erase saved collection entries on a later run.
 
-On 2026-12-05 the user decided the checkpoint retry rule for pending pickups
+On 2026-12-05 maintainers decided the checkpoint retry rule for pending pickups
 (recorded in #15): a pending keepsake survives a checkpoint retry when it was
 found before the active checkpoint was reached. A keepsake found after the
 active checkpoint is discarded on retry, its object returns and it can be found

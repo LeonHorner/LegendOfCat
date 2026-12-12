@@ -1,7 +1,7 @@
 # Golden River: selected scenery and historical study
 
 Issue [#50](https://github.com/LeonHorner/LegendOfCat/issues/50).
-On 2026-10-30 the user selected Subtle distance, requested removal of the chooser
+On 2026-10-30 maintainers selected Subtle distance, requested removal of the chooser
 and asked for animated foreground water. The runtime now has one fixed direction.
 Earlier A/B/C and connected-river studies remain archived evidence.
 
@@ -105,7 +105,7 @@ They are not measurements of gameplay frame pacing or a full input traversal.
 | Subtle distance, selected | Retains atmospheric separation with calmer motion behind landing edges | [C still](candidate-2.png), [video](candidate-2.mp4) |
 
 The [superseded subpixel water clip](water-animation.mp4) is retained as a record
-of the motion the user found imperceptible.
+of the motion maintainers found imperceptible.
 These A/B/C captures predate the water animation. The [separated-depth reversal](separated-depth-review.mp4)
 and [A/B/C comparison](comparison.gif) preserve the earlier comparison. The old
 world-shore-review.mp4 records a rejected connected-world experiment. None of the

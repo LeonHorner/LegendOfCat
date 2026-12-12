@@ -11,7 +11,7 @@ music or asset was imported. Terms: `ASSET-LICENSE.md` where rights exist; gener
 does not establish exclusivity or copyright.
 
 Human direction selected the natural orange-and-cream quadruped, modest head/eyes,
-striped tail, smooth motion and grounded paws. The user explicitly authorized local
+striped tail, smooth motion and grounded paws. Maintainers explicitly authorized local
 image cleanup/registration. `tools/prepare-mika-sprites.py` registers pose frames;
 `tools/interpolate-mika-sprites.py` produced experimental optical-flow inbetweens
 that were rejected for running. These pose experiments are retained for provenance
@@ -25,7 +25,7 @@ Implementation decisions: a fixed torso/head silhouette, constant limb lengths,
 alternating diagonal support feet, world-locked stance contacts, and leg flexion
 for landing. No whole-body scaling or gameplay timing change is used. Full prompts,
 review limitations and revision history are in `docs/design/mika-animation/`.
-The user rejected the articulated experiment on 2026-10-24: feet/legs are too thin,
+Maintainers rejected the articulated experiment on 2026-10-24: feet/legs are too thin,
 the assembled anatomy is unsuitable and the jump animation does not fit. The
 optical-flow run experiment was also rejected. These assets/captures remain only
 as provenance and negative examples, not accepted production content. The agreed
@@ -57,14 +57,14 @@ No third-party game assets have been imported.
 The bounded apex experiment generated one pre-apex candidate with built-in OpenAI
 image generation on 2026-10-24 (exact model ID not exposed). Source, endpoint
 reference, exact prompt and rejection notes are in movement-completion/apex-pair.
-Terms: ASSET-LICENSE.md where rights exist. The user requested two targeted added
+Terms: ASSET-LICENSE.md where rights exist. Maintainers requested two targeted added
 frames, conditional on the first being visually sound. The first still mismatches
 head/trunk proportions and was not integrated; no second candidate was created.
 An independent alpha-only cleanup removes disconnected specks from the four
 active transition textures, preserving RGB and connected silhouette pixels,
 dimensions and pivots. tools/clean-mika-transition-specks.py records the operation.
 
-The user rejected the cute legacy sample and retained the current in-game design.
+Maintainers rejected the cute legacy sample and retained the current in-game design.
 movement-completion/in-game-inbetweens contains eight new whole-character midpoint
 drawings generated with built-in OpenAI image generation on 2026-10-24 (exact
 model ID not exposed), followed by a targeted recovery-pose edit. Exact prompts,
@@ -97,7 +97,7 @@ global 0.72 scale, with translation-only shoulder registration and alpha cleanup
 Normal/slowed and stationary size-check loops remain documentation-only review
 artifacts. No Unity integration or user acceptance is claimed.
 
-Following the user's report of abrupt transitions, movement-completion/revision-2
+Following the maintainers' report of abrupt transitions, movement-completion/revision-2
 contains a review-only four-pose sheet from built-in OpenAI image generation,
 2026-10-24, exact model ID not exposed. Terms: ASSET-LICENSE.md where rights exist.
 Its identity reference uses the existing Mika drawings. The exact prompt and
@@ -140,7 +140,7 @@ pixels. Review evidence is not acceptance of the remaining movement artwork.
 
 ## Complete-character Mika run study
 
-On 2026-10-24 the user selected the earlier four-frame run for prototype
+On 2026-10-24 maintainers selected the earlier four-frame run for prototype
 integration after comparing animated loops. `Assets/Game/Art/Mika/Original/`
 contains Editor-created sprite metadata referencing the unchanged original
 `mika-movement-candidate.png`; `Assets/Game/Resources/MikaOriginal.prefab` is
@@ -184,7 +184,7 @@ Built-in OpenAI image generation produced it on 2026-10-23; the tool did not exp
 an exact model ID. Terms: ASSET-LICENSE.md where rights exist. No external font,
 character, music or image was imported.
 
-Human direction: the user selected a charming painted 2D adventure and required
+Human direction: maintainers selected a charming painted 2D adventure and required
 clear foreground/background separation. Implementation decisions: a quiet dark
 left area supports the readable menu panel; a warm valley vista fills wide windows.
 The image is decorative scenery and does not establish campaign themes or routes.
@@ -201,7 +201,7 @@ sampling border. No new image generator/model, drawing or scaling was used.
 Source: the previously documented generated Mika movement atlas; existing
 ASSET-LICENSE.md terms apply where rights exist. Human direction: remove the
 neighboring atlas speck and retain the accepted apex alignment (-2, -14 source
-pixels). The user accepted the in-game result after playtesting. Original visible
+pixels). Maintainers accepted the in-game result after playtesting. Original visible
 RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
 
 ## Mika natural look study, revision 3 â 2026-10-24
@@ -219,12 +219,12 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
 - Generator/model disclosure: Grab3D identifies an AI-assisted Meshy image-to-3D
   base, followed by cleanup, scaling, texturing and checking in Blender. Exact
   model revision and prompt are not provided. This source is not represented as
-  original Codex sculpture or as a generation made from the user's concepts.
+  original Codex sculpture or as a generation made from the maintainers' concepts.
 - Local work: Codex/Blender 5.2.3 LTS material adaptation to ginger and cream,
   preserving source facial colors and fur detail; slightly narrower trunk; packed
   project concept references and studio cameras for full-body and face review.
   Known concept-image provenance remains as recorded in the earlier entries.
-- Review: the user accepted the visible model on 2026-10-24 and requested a
+- Review: maintainers accepted the visible model on 2026-10-24 and requested a
   work-in-progress push linked to issue #49. This acceptance covers appearance
   only. Production topology, skeleton, animation, Unity validation and gameplay
   integration remain unfinished. Previous Blender models remain rejected.
@@ -249,7 +249,7 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
   FBX reimport passed. Motion appearance, Unity import/materials and game
   integration remain unaccepted/unverified. See the folder README and validation
   report. Keep issue #49 incomplete and the existing 2D playable character intact.
-- Revision 2, 2026-11-01: the user rejected the first gait as unnatural. Codex and
+- Revision 2, 2026-11-01: maintainers rejected the first gait as unnatural. Codex and
   Blender reauthored the run with pelvis/spine/shoulder coordination, forward
   head/neck alignment, staggered contacts, gathered/extended recovery and a
   trailing tail. New side/three-quarter loops are actual Blender renders. The
@@ -266,17 +266,17 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
   capture data was extracted; the animation curves are locally authored. Actual
   Blender renders show the revised candidate. Visual acceptance remains pending.
 
-- Publication decision, 2026-11-02: the user approved pushing the current rig/run
+- Publication decision, 2026-11-02: maintainers approved pushing the current rig/run
   and moving PR #51 out of draft. Issue #78 records further motion improvements,
   varied runs with random selection, walking, idle animations and integration.
   Existing source, license and generator disclosures remain unchanged. This is
   approval of the authoring deliverable, not a Unity/gameplay validation result.
 
-- Tail revision 4, 2026-11-02: the user found the running tail too stiff. Codex
+- Tail revision 4, 2026-11-02: maintainers found the running tail too stiff. Codex
   and Blender 5.2.3 LTS authored progressively delayed joint flexion and subtle
   sideways follow-through. Only the Run tail curves changed; the same CC0-derived
   skin and textures are used. No external artwork or new generation was used.
-  The user reviewed the actual Blender previews and approved adding the tail
+  Maintainers reviewed the actual Blender previews and approved adding the tail
   refinement to the original PR on 2026-11-02.
 
 ## Golden River background study â 2026-10-24
@@ -284,7 +284,7 @@ RGBA and alpha are preserved; the atlas and sprite GUID remain intact.
 `Assets/Game/Resources/BackgroundStudy/painted-atlas.png` is original generated
 prototype scenery, made with the built-in OpenAI image generation tool. Exact
 model ID was not exposed. License: ASSET-LICENSE.md where rights exist. Source
-reference: our archived `docs/design/references/golden-river-ruins-v2.png`, used
+reference: the project's archived `docs/design/references/golden-river-ruins-v2.png`, used
 only for palette and painterly style. No external assets or fonts were imported.
 Human direction: compare approximately three depth layers with a calm panorama;
 retain warm painted 2D art, softer backgrounds and unambiguous gameplay edges.
@@ -300,11 +300,11 @@ Built-in generation prompt:
 
 `Assets/Game/Art/BackgroundStudyArchive/middle-cutout.png` and `near-cutout.png`
 are original RGBA paintings generated with the built-in OpenAI image tool; exact
-model ID was not exposed. Source reference: our archived Golden River Ruins v2,
+model ID was not exposed. Source reference: the project's archived Golden River Ruins v2,
 used for palette/style. License: ASSET-LICENSE.md where rights exist. No third-party
 asset or font was added. Original generated pixels are preserved. Prompts and
 composition constraints: docs/design/background-study/cutout-prompts.md.
-Human decision: the user identified insufficient lower scenery and blurry layer
+Human decision: maintainers identified insufficient lower scenery and blurry layer
 transitions in Unity. Implementation: enforce the existing 16:9 presentation,
 lower camera framing, use independent transparent silhouettes rather than broad
 strip crossfades, retain image proportions, reject low-alpha halos at runtime and
@@ -315,7 +315,7 @@ select A/B/C or approve final production backgrounds.
 
 `Assets/Game/Art/BackgroundStudyArchive/painted-terrain.png` and
 `foreground-corners.png` were generated with the built-in OpenAI image tool;
-exact model ID was not exposed. Source reference: our Golden River Ruins v2
+exact model ID was not exposed. Source reference: the project's Golden River Ruins v2
 archive for style/palette only. License: ASSET-LICENSE.md where rights exist.
 No external assets/fonts were added. Original PNG pixels are preserved; runtime
 sampling separates the turf cap from repeatable stone fill and rejects corner
@@ -332,7 +332,7 @@ background concept, level layout or campaign expansion.
 
 `Assets/Game/Resources/BackgroundStudy/foreground-river.png`, `meadow-surface.png`
 and `hanging-foliage.png` are original generations from the built-in OpenAI image
-tool, exact model ID not exposed. Source: our Golden River Ruins v2 archive for
+tool, exact model ID not exposed. Source: the project's Golden River Ruins v2 archive for
 style/palette. License: ASSET-LICENSE.md where rights exist. Original PNG pixels
 are preserved; the renderer samples foliage atlas columns and rejects low-alpha
 halos. Full prompts: docs/design/background-study/depth-and-foliage-prompts.md.
@@ -360,7 +360,7 @@ records a revision target, not user acceptance of final artwork or an A/B/C choi
 
 `Assets/Game/Art/BackgroundStudyArchive/connected-river.png` is an original RGBA
 painting generated with the built-in OpenAI image tool; exact model ID was not
-exposed. Source reference: our Golden River Ruins v2 archive for palette/style.
+exposed. Source reference: the project's Golden River Ruins v2 archive for palette/style.
 License: ASSET-LICENSE.md where rights exist. Original generated pixels are
 preserved. Full prompt: docs/design/background-study/connected-river-prompt.md.
 Human direction: foreground water must connect to background water, potentially
@@ -386,7 +386,7 @@ unchanged. These are human-directed prototype refinements, pending visual review
 Sources: painted-pillar-v2.png and painted-bank-v2.png under
 Assets/Game/Resources/BackgroundStudy/. Original generated PNG pixels are
 preserved. Built-in OpenAI image generation; exact model ID not exposed.
-Reference: our archived Golden River Ruins v2, for palette, brushwork and lighting.
+Reference: the project's archived Golden River Ruins v2, for palette, brushwork and lighting.
 License: ASSET-LICENSE.md where rights exist. Full prompts and output identifiers:
 docs/design/background-study/terrain-module-prompts.md.
 
@@ -413,7 +413,7 @@ final visual acceptance is pending.
 
 painted-shore-v2.png under Assets/Game/Resources/BackgroundStudy/ is an original
 transparent painting generated with the built-in OpenAI image tool; exact model
-ID not exposed. Style reference: our archived Golden River Ruins v2. License:
+ID not exposed. Style reference: the project's archived Golden River Ruins v2. License:
 ASSET-LICENSE.md where rights exist. Original generated pixels preserved. Full
 prompt/output identifier: docs/design/background-study/terrain-module-prompts.md.
 
@@ -427,7 +427,7 @@ acceptance remains pending.
 
 ## World-space shore and distant parallax â 2026-10-29
 
-The user rejected the moving shore contact and clipped middle/near trees, and
+Maintainers rejected the moving shore contact and clipped middle/near trees, and
 requested a more reliable layered composition. The lab now keeps connected river
 banks, water and platform contact in world coordinates in every preset. Only sky
 and an independent distant landscape parallax. The clipped near-cutout painting
@@ -441,7 +441,7 @@ New original generated PNGs under Assets/Game/Resources/BackgroundStudy/:
   no river or connected foreground, placed behind the fixed world-space banks.
 
 Generator: built-in OpenAI image generation, exact model ID not exposed.
-Date: 2026-10-29. Reference: our Golden River Ruins v2 for style/palette/lighting.
+Date: 2026-10-29. Reference: the project's Golden River Ruins v2 for style/palette/lighting.
 License: ASSET-LICENSE.md where rights exist. Original pixels preserved.
 Full prompts, output identifiers and creative decisions:
 docs/design/background-study/world-shore-prompts.md.
@@ -454,7 +454,7 @@ buttresses remain; no Mika source or movement physics changes were introduced.
 
 New original source: Assets/Game/Resources/BackgroundStudy/recessed-valley-v4.png.
 Built-in OpenAI image generation with transparent output; exact model ID not
-exposed. Reference: our Golden River Ruins v2 for style/palette/lighting. License:
+exposed. Reference: the project's Golden River Ruins v2 for style/palette/lighting. License:
 ASSET-LICENSE.md where rights exist. Original PNG pixels preserved. Full prompt
 and output identifier: docs/design/background-study/separated-depth-prompts.md.
 
@@ -580,7 +580,7 @@ See docs/design/background-study/review-2026-10-31.md for tests and limitations.
 
 - Moving-head/feedback revision (2026-10-31): user selected a moving vulnerable head, a brief hit flash and a discreet tone, excluding new heart-loss/health UI. The bounded sinusoidal patrol, original sprite flash shader and 120 ms softly enveloped descending sine tone were authored with Codex (GPT-6), under the repository project license. No external audio, image generator or source-art edits are used. `damage-moving-head.gif`/CSV capture actual Unity local-scene physics; `damage-tone.wav` exports the generated runtime waveform at the configured source volume. Exact tuning and final encounter acceptance remain provisional.
 
-- Damage-hop/contact-star revision (2026-10-31): the user rejected the lateral recoil and first sine tone, selected a vertical hop preserving running, and approved a small cream impact star with sparks and a reduced white flash. The star is original native six-point mesh geometry in StompArena, authored with Codex (GPT-6), under the repository project license; no raster generator or external asset is used. New contact-star/run-left/run-right evidence comes from actual Unity local-scene physics.
+- Damage-hop/contact-star revision (2026-10-31): maintainers rejected the lateral recoil and first sine tone, selected a vertical hop preserving running, and approved a small cream impact star with sparks and a reduced white flash. The star is original native six-point mesh geometry in StompArena, authored with Codex (GPT-6), under the repository project license; no raster generator or external asset is used. New contact-star/run-left/run-right evidence comes from actual Unity local-scene physics.
 - The three unselected `docs/design/stomp-prototype/sound-options/*.wav` previews are original deterministic filtered-noise synthesis from `tools/generate-stomp-sound-previews.py`, authored with Codex (GPT-6) on 2026-10-31 under the repository project license. No third-party samples or pitched voices are used. Human direction requested discreet alternatives without the rejected tone/pitch glide; selection remains pending and gameplay currently has no damage sound. Earlier `damage-tone.wav` is a rejected historical preview.
 
 - Cat damage vocal candidate (2026-10-31): **Angry Cat Meow** by **bevibeldesign**, source https://freesound.org/people/bevibeldesign/sounds/350411/, source license **CC0 1.0**, https://creativecommons.org/publicdomain/zero/1.0/. Original is a performed pitch-bent human voice; no AI generator/model is involved. The public HQ MP3 preview and source/derived SHA256 hashes are retained in `docs/design/stomp-prototype/sound-options/cat-reaction/`. Codex edited a 420 ms excerpt with short fades and restrained peak level, with no further pitch change; reproduce using `tools/prepare-cat-reaction-preview.py`. Human direction rejected the three abstract noise proposals and satisfied/attention-seeking meow, requesting an abrupt, surprised, slightly rough damage cry. This vocal candidate is unselected and not enabled in gameplay; subjective approval remains pending.
@@ -591,7 +591,7 @@ See docs/design/background-study/review-2026-10-31.md for tests and limitations.
 
 - Combat-signal refinement (2026-10-31): user requested both a better contact effect and clearer warning/attack/open-head cues. Codex (GPT-6) authored original native mesh geometry with an irregular feathered cream core, warm rim and tapered brush strokes, plus closed-head crosses, open-head chevrons, pulsing diagonal hatching and active strike marks within the collision band. No raster generator, external art or new audio was used; existing source artwork and selected voice remain unchanged. Prototype code follows the repository code license. `damage-signals.gif`, `signals-small-grayscale.gif`, refreshed contact/movement captures and the grayscale recovery PNG derive from actual Unity camera renders; FFmpeg creates the scaled/grayscale review copies. These are review evidence, not accepted production boss art.
 
-- Distinct enemy-hit feedback (2026-10-31): the user selected separate forms for player and enemy damage. Codex (GPT-6) authored an original native feathered annulus mesh for a flat expanding ring and a separate narrow head-edge overlay. The ring stays at the contact point; the overlay follows the head without changing closed-head marks. Existing warm player burst and selected real-cat voice remain unchanged. No new external asset, image generator or audio is introduced; code follows the repository code license. Color/grayscale camera captures document both hit types and terminal fade for review. User also requested main-menu order Movement lab, then Simple combat lab.
+- Distinct enemy-hit feedback (2026-10-31): maintainers selected separate forms for player and enemy damage. Codex (GPT-6) authored an original native feathered annulus mesh for a flat expanding ring and a separate narrow head-edge overlay. The ring stays at the contact point; the overlay follows the head without changing closed-head marks. Existing warm player burst and selected real-cat voice remain unchanged. No new external asset, image generator or audio is introduced; code follows the repository code license. Color/grayscale camera captures document both hit types and terminal fade for review. User also requested main-menu order Movement lab, then Simple combat lab.
 - Review corrections (2026-11-01): original procedural cap/flash geometry now ends at the existing collision surface; ring placement uses the uncorrected swept contact and the moving head interval. Native Unity Game View captures include the responsive HUD and letterboxed arena at small/narrow window sizes; FFmpeg produces grayscale review copies. Authored with Codex (GPT-6), under the repository code license. No new source artwork, generated bitmap asset, external dependency or audio edit was introduced. Human direction requested exact contact alignment and small-window motion readability while preserving the selected damage behavior.
 - Final-review readability pass (2026-11-01): the existing HUD title includes a compact phase hint in its original UI font, while world-space geometric signals stay unchanged. Pause is omitted on results. The `integration-review/` recordings are actual resized Unity Game View frames after normal main integration; FFmpeg encodes color/grayscale copies. Authored with Codex (GPT-6), under the repository code license. Human direction requested readable small-window labels without obstructing gameplay, preserving the approved artwork, audio and mechanics. No new art source, raster generator, font or audio edit was introduced.
 
@@ -600,13 +600,13 @@ See docs/design/background-study/review-2026-10-31.md for tests and limitations.
 - Source: five original transparent PNG paintings generated with the built-in OpenAI image generation tool; exact model identifier was not exposed. No third-party reference image, font, brand or character was supplied.
 - Runtime paths: `Assets/Game/Resources/GoldenRiver/{shelf-root,shelf-masonry,landmark-waterwheel,landmark-viaduct,landmark-willow}.png`. Generated source pixels and alpha are preserved; Unity imports clamp edges, disable mipmaps and use uncompressed textures with a 2048 maximum dimension.
 - License: project original-art policy in ASSET-LICENSE.md (CC BY-NC 4.0 only to the extent project rights holders own applicable rights; no copyright claim is created for otherwise unprotected AI output). No additional third-party dependency or license.
-- Human creative direction: the user measured the earlier introduction at 61 seconds but rejected it as very boring, requesting different platform heights/sizes, different floating-platform graphics and significant unique background locations. This authorizes this bounded gameplay/visual iteration, not final art acceptance or completion of #73.
+- Human creative direction: maintainers measured the earlier introduction at 61 seconds but rejected it as very boring, requesting different platform heights/sizes, different floating-platform graphics and significant unique background locations. This authorizes this bounded gameplay/visual iteration, not final art acceptance or completion of #73.
 - Creative implementation: rooted slate island and broken masonry shelf have distinct silhouettes and registered landing contacts, with their natural roughly 3:1 source proportions retained. One abandoned watermill, one broken aqueduct and one ancient willow mark separate sections; each is instantiated once with absolute anchor-based parallax, without tiling or mirrored duplicates. Atmospheric tint/saturation keep background landmarks behind the crisp playable plane. Existing bank, shelf, valley, water and Mika provenance remains applicable.
 - Exact generation prompts: `docs/design/golden-river-main-route/variety-prompts.md`. `GoldenRiverReview.Record` captures actual Unity course views at 960x540 and 640x360, plus grayscale versions of the smaller renders; these static authoring captures are not player-input recordings.
 
 ### Golden River composition refinement - 2026-11-01
 
-The user reported 60.7 seconds and rejected pasted/cut-out landmark boundaries,
+Maintainers reported 60.7 seconds and rejected pasted/cut-out landmark boundaries,
 mixed styles within floating sequences and the pale willow. The existing five
 generated source PNGs remain unchanged. Original shader/code changes preserve
 painted landmark partial alpha, apply per-landmark brightness/fog and assign one
@@ -617,7 +617,7 @@ model disclosure and original-art license caveat above remain authoritative.
 
 ### Landmark base transitions and lower crossings - 2026-11-01
 
-The user circled remaining lower mill mist/ground patches and requested the same
+Maintainers circled remaining lower mill mist/ground patches and requested the same
 correction across the other landmark paintings, together with lower floating
 supports near the water. All three landmark materials now use the same local
 source-UV base/side alpha transition. The five original source PNGs and their
@@ -631,7 +631,7 @@ also cover lower boundaries and the two low crossings.
 - Source: built-in OpenAI image generation EDIT tool, two separate edit passes per landmark (six calls total); exact model identifier not exposed. First pass referenced the original project landmark; second pass referenced its intermediate solid-hill composition. Final source PNGs retain generated pixels/alpha without manual raster processing.
 - Active files: `Assets/Game/Resources/GoldenRiver/landmark-{waterwheel,viaduct,willow}-hill-v2.png`. The two shelf PNGs keep their existing paths and provenance. Original isolated landmark PNGs and their GUID-bearing metadata are retained under `Assets/Game/Art/GoldenRiverArchive/`, moved with Unity AssetDatabase and excluded from player packages. The intermediate edit outputs are not runtime assets.
 - License: the same original-art policy in ASSET-LICENSE.md, CC BY-NC 4.0 only to the extent project rights holders own applicable rights; no copyright claim in otherwise unprotected AI output. No third-party artwork or license was introduced.
-- Human creative direction: the user rejected the latest mist/opacity blend as stranger than before and requested a real ground plane under the landmark, descending out of the image like a hill without an abrupt or blurred edge. This supersedes the local base/side feathering approach above.
+- Human creative direction: maintainers rejected the latest mist/opacity blend as stranger than before and requested a real ground plane under the landmark, descending out of the image like a hill without an abrupt or blurred edge. This supersedes the local base/side feathering approach above.
 - Creative decisions: paint complete rounded supporting hills in the same layer as each landmark, expand the surrounding landscape/headroom, retain recognizable landmark identity, render the source's natural grass/stone silhouette with the existing cutout policy, and position the solid lower canvas below the camera. Remove the experimental opacity feather and partial-alpha halo path; keep existing brightness/fog grading, reversible unique anchors, independent foreground river and gameplay geometry.
 - Full prompts: `docs/design/golden-river-main-route/hill-prompts.md`. Final edited composition remains subject to in-game review. Static Unity center/entry/exit/low-crossing captures document the proposed result, not final acceptance.
 
@@ -677,7 +677,7 @@ Two original PNGs, landmark-hillside-fortress-v1 and shelf-ascent-masonry-v1, ge
 The fortress received one additional built-in image edit to fit its entire silhouette inside the canvas and remove the clipped left boundary. The final PNG replaces the intermediate at the same path; its Unity GUID is preserved.
 
 ## Ascent preview corrections â 2026-11-04
-The user rejected clipped shelf ends, bare guides and stretched cliff banks. The built-in OpenAI image generation tool edited the original generated masonry shelf to create a complete broken end without the raised buttress. A new original tall cliff source was generated for high banks. Exact model identifier is not exposed. Existing ASSET-LICENSE.md original/generated-art policy applies. Human direction preserves golden foliage, blue-violet rock and teal ivy. Full prompts are appended to ascent-prompts.md. Shader grading retains more aqueduct/willow color without brightening the willow. Physics changes and removal of debug-like guides introduce no external asset or dependency.
+Maintainers rejected clipped shelf ends, bare guides and stretched cliff banks. The built-in OpenAI image generation tool edited the original generated masonry shelf to create a complete broken end without the raised buttress. A new original tall cliff source was generated for high banks. Exact model identifier is not exposed. Existing ASSET-LICENSE.md original/generated-art policy applies. Human direction preserves golden foliage, blue-violet rock and teal ivy. Full prompts are appended to ascent-prompts.md. Shader grading retains more aqueduct/willow color without brightening the willow. Physics changes and removal of debug-like guides introduce no external asset or dependency.
 
 Final tall-bank source bank-tall-ascent-v1.png is 1060x1484. The renderer retains its native aspect ratio and anchors the authored grass row to the collision surface; the full rocky foot remains below the foreground river. It is used only for high banks after the intro. One late narrow high bank was widened to preserve a submerged base at native proportions. The corrected shelf uses full UVs; the earlier cropped-left treatment is superseded. Bare platform guide lines are removed following user rejection.
 
@@ -688,7 +688,7 @@ Five built-in OpenAI image-generation edits (model identifier not exposed): two 
 Codex authored original native polygon geometry against the five existing root/masonry shelf paintings. Contours follow the load-bearing stone body, excluding hanging foliage and roots, and share the exact rendered source registration. No bitmap pixels, character drawings, third-party asset or image-generation request were introduced. Human direction requested silhouette-matched hitboxes, smoother camera motion and correction of an edge-induced airborne hold. Geometry/code follow the repository code license; existing painting provenance remains applicable.
 # Golden River checkpoint landmarks â 2026-11-05
 
-Original generated artwork: `Assets/Game/Resources/GoldenRiver/checkpoint-states-v1.png`, `checkpoint-tree-v1.png`, and `checkpoint-arch-v1.png`. Created with the built-in image generation tool; underlying model identifier not exposed. No external asset/license dependency; generated for this repository and public redistribution. Human decisions: distinct tree/ruin checkpoint settings, clean transparent cutouts, complete grounded feet, blue-violet stone and golden foliage; dark unvisited paw, warm glowing current paw, dark burnt-orange passed paw without emission. The user rejected the initial pale passed state. Final sprite atlas removes the intermediate white halo. Runtime shader adds restrained engraving-only pulsing, no external bloom. Prompt specifications and generation/edit decisions: [checkpoint authoring](docs/design/golden-river-main-route/checkpoints-and-pacing.md).
+Original generated artwork: `Assets/Game/Resources/GoldenRiver/checkpoint-states-v1.png`, `checkpoint-tree-v1.png`, and `checkpoint-arch-v1.png`. Created with the built-in image generation tool; underlying model identifier not exposed. No external asset/license dependency; generated for this repository and public redistribution. Human decisions: distinct tree/ruin checkpoint settings, clean transparent cutouts, complete grounded feet, blue-violet stone and golden foliage; dark unvisited paw, warm glowing current paw, dark burnt-orange passed paw without emission. Maintainers rejected the initial pale passed state. Final sprite atlas removes the intermediate white halo. Runtime shader adds restrained engraving-only pulsing, no external bloom. Prompt specifications and generation/edit decisions: [checkpoint authoring](docs/design/golden-river-main-route/checkpoints-and-pacing.md).
 
 2026-11-05 checkpoint grounding correction: original code-authored, UV-registered grass overlap meshes reuse the corresponding existing platform painting/material without editing bitmap pixels. Stone, tree roots and arch feet are embedded 0.08 world units. No new generator, third-party asset or license dependency. Human direction: visible contact should activate the checkpoint, with vegetation hiding the pasted-looking bottom seams.
 
@@ -739,7 +739,7 @@ The existing near panorama is extended to 14332×1448 using an original generate
   ID was not exposed. Uses project `ASSET-LICENSE.md` where rights exist.
 - Reference: original generated six-panel storyboard archived at
   `docs/design/water-recovery/storyboard/approved-storyboard.png`, accepted by the
-  user in this chat after rejecting the first version's floating-body animation.
+  user after rejecting the first version's floating-body animation.
   The storyboard itself used existing Mika and the game screenshot as references.
   No third-party input or new outside dependency is used.
 - Human decisions: preserve the accepted zoom/fade; submerge chest/shoulders early;
@@ -824,7 +824,7 @@ The existing near panorama is extended to 14332×1448 using an original generate
 - **Run stopwatch**, 2026-11-14. Runtime asset
   `Assets/Game/Resources/Menu/run-stopwatch.png`. Original artwork generated
   with the built-in OpenAI ImageGen tool (exact model revision undisclosed).
-  The user supplied a painted river and waterwheel scene as a style reference
+  Maintainers supplied a painted river and waterwheel scene as a style reference
   and asked for a fresh, detailed clock with no HUD backdrop. The generation
   brief specified a weathered brass stopwatch, an ivory face with bold hands,
   and gold-green ivy. The selected image was cropped and downsampled to fit a
@@ -837,13 +837,13 @@ The existing near panorama is extended to 14332×1448 using an original generate
   a decorative hand that snaps forward 30 degrees each elapsed second.
 
   The simplified HUD trial uses a built-in ImageGen edit of the handless
-  revision. At the user's request the brief reduced detail to a clean brass
+  revision. At the maintainers' request the brief reduced detail to a clean brass
   rim, ivory dial, four hour marks, simple crown, and one ivy leaf. The icon
   was cropped and downsampled with alpha, and the moving hand was aligned
   to the new dial pin.
 
   The pointer is an original code-drawn tapered hand with filtered alpha
-  edges. The user requested a classic profile and more consistent visual
+  edges. Maintainers requested a classic profile and more consistent visual
   weight across tick positions. No new image model or external asset was used.
 
 
@@ -949,27 +949,27 @@ Source/credit remains Fantasy Achievement Unlock - Magical Stinger by TommasoMot
 - Existing MikaOriginal artwork is reused with its recorded provenance unchanged.
 
 
-Ranged lab update (2026-11-15): the user selected a shared attack button, weapon
+Ranged lab update (2026-11-15): maintainers selected a shared attack button, weapon
 switching, independent magazines and active-weapon-only reload. The original
 procedural presentation now labels the selected weapon, remaining rounds, charge
 and reload percentage; no additional external or generated artwork was used.
 
-The user requested filled/hollow ammunition dots on 2026-11-15. The HUD reuses
+Maintainers requested filled/hollow ammunition dots on 2026-11-15. The HUD reuses
 the original procedural disc texture to draw cream circles with dark centers
 for spent rounds; no additional artwork or external asset was introduced.
 The follow-up HUD adds a reload progress bar and reuses the pulse/orb silhouettes
 as selected-weapon icons, alongside their English names.
-The compact weapon/ammo/reload HUD is anchored at bottom center at the user's
+The compact weapon/ammo/reload HUD is anchored at bottom center at the maintainers'
 request; the former upper control/debug panel is removed.
 
-Accepted initial visual revision (2026-11-15): the user selected an original
+Accepted initial visual revision (2026-11-15): maintainers selected an original
 procedural paw with a small light spark to replace the pulse HUD stripe. The paw
 uses five existing disc-texture stamps and a small cross-shaped spark. The
 permanent blue facing bar in front of Mika is removed. No external artwork, new
 image model or additional source asset was used.
 
 The local direct-attack trial shows the paw and orb indicators together, retaining
-their original procedural symbols and filled/hollow ammunition dots. The user
+their original procedural symbols and filled/hollow ammunition dots. Maintainers
 requested a larger pause menu with directly visible input descriptions. No new
 external artwork or image generator is involved; the owner accepted this initial prototype on 2026-11-15.
 

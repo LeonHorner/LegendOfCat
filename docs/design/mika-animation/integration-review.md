@@ -1,6 +1,6 @@
 # Mika presentation integration review
 
-Follow-up to merged PR #41 and the user's 2026-10-24 review. Related issue #10
+Follow-up to merged PR #41 and the maintainers' 2026-10-24 review. Related issue #10
 is completed by the active movement set, subject to final exact-head validation.
 The approved four-frame run remains unchanged; authored full-character flight
 and landing bridges are documented in movement-completion/README.md.
@@ -14,7 +14,7 @@ those components or its existing tests. Integration tests consume their public
 behavior and the actual Resources/MovementCourse and Resources/MikaOriginal
 prefabs. Visual inspection additionally exposed a stray-pixel pivot in original
 run pose 6. This branch owns the Editor contact-pivot helper and its regenerated
-sprite metadata; #44 does not modify them. At the user's request the scope now
+sprite metadata; #44 does not modify them. At the maintainers' request the scope now
 includes character animation/import tools, four complete-character transition
 drawings, the character prefab and archival cleanup. Controller/input/course,
 settings, scenes and package configuration are not independently modified.

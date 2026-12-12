@@ -1,6 +1,6 @@
 # Extended painted prototype and input response
 
-2026-10-30 follow-up to the initial checkpoint integration, requested by the user.
+2026-10-30 follow-up to the initial checkpoint integration, requested by maintainers.
 The playable route grows from 52 to 109 world units, preserving the first seven
 platforms and adding seven more. All thirteen gaps use the existing motor/jump
 constants. Four safe checkpoints are at (9, 0.52), (34, 1.52), (65, 1.52) and
@@ -26,12 +26,12 @@ as historical evidence rather than overwritten.
 
 ## Jump feedback
 
-The user reported approximately 26 fps in the Unity Editor, with delay most
+Maintainers reported approximately 26 fps in the Unity Editor, with delay most
 noticeable in Mika's jump. At that rate a render frame lasts about 38.5 ms;
 dynamic input followed by fixed physics and interpolation can add visible delay.
 This does not establish why that particular Editor runs at 26 fps.
 
-Update (2026-10-31): the user now observes approximately 300–400 FPS in the
+Update (2026-10-31): maintainers now observes approximately 300–400 FPS in the
 Unity Editor. This supersedes the earlier observation; no controlled comparison
 or measured improvement caused by this PR is claimed.
 

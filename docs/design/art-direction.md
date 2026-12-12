@@ -1,7 +1,7 @@
 # Art direction
 
 ## Chosen direction
-Charming hand-painted 2D worlds, atmospheric depth and warm adventure. The protagonist uses the natural orange-and-cream quadruped proportions from the first original study: modest head and eyes, graceful limbs and striped tail. The clockwork owl takes the expressive outlined cartoon influence from the second study. Match palette and lighting so characters belong in the painted world. The user rejected the 2.5D study.
+Charming hand-painted 2D worlds, atmospheric depth and warm adventure. The protagonist uses the natural orange-and-cream quadruped proportions from the first original study: modest head and eyes, graceful limbs and striped tail. The clockwork owl takes the expressive outlined cartoon influence from the second study. Match palette and lighting so characters belong in the painted world. Maintainers rejected the 2.5D study.
 
 ## Initial reference archive
 These revised concepts were requested for documentation after feedback that the moonlit scene made platforms and background hard to distinguish. They document the initial direction, not fixed layouts or a user-approved final production asset set.
@@ -25,12 +25,12 @@ Smooth idle/run/turn/jump/fall/landing transitions with grounded feet and consis
 
 ### Mika animation decision — 2026-10-24
 
-The user rejected the current cutout/IK rig as substantially worse than the earlier
+Maintainers rejected the current cutout/IK rig as substantially worse than the earlier
 complete-cat artwork: feet/legs are much too thin, assembled anatomy looks unnatural,
 and calculated jump poses do not fit a cat. Optical-flow run inbetweens were also
 rejected because they distorted the paws and degraded motion. These are discarded
 experiments, not production candidates awaiting routine approval. Do not resume
-either approach under the current direction without a new user decision.
+either approach under the current direction without a new maintainer decision.
 
 A 2D skeletal rig is not inherently unsuitable, but requires purpose-designed,
 well-overlapping artwork and an appropriate joint structure. These generated pieces
@@ -61,7 +61,7 @@ See [Mika character authoring](mika-animation/README.md) for retained negative
 examples and implementation status. No final Mika movement set has been accepted;
 issue #10 remains incomplete.
 
-Subsequent loop review on 2026-10-24: the user preferred the original four-frame
+Subsequent loop review on 2026-10-24: maintainers preferred the original four-frame
 run over both added inbetweens and the new sixteen-pose study, and explicitly
 authorized putting that four-frame run into the movement prototype. Use original
 candidate poses 4–7 without interpolation. This selects the prototype run only;
@@ -95,7 +95,7 @@ lab now spans 109 world units, with ten grounded cliff fronts, four suspended ro
 platforms, receding painted meadow tops, varied ivy/moss/fern patches and a closer
 river layer. These are painted depth cues within the 2D test; they do not change
 the movement/collision contract or approve 3D gameplay or final Level 1 artwork.
-On 2026-10-27 the user rejected the high water, exaggerated slab-like surface
+On 2026-10-27 maintainers rejected the high water, exaggerated slab-like surface
 perspective and Mika's front-rim stance, requesting a unified composition closer
 to the concept. The follow-up lowers the river, registers it with the platforms,
 quiets its saturation, narrows the grass bands around the unchanged contact line
@@ -118,13 +118,13 @@ See the [legacy boss design archive](references/legacy-bosses/README.md) for ori
 
 ## Blender character study — 2026-10-24
 
-The user requested an editable 3D cat for Blender/Unity animation authoring, then
+Maintainers requested an editable 3D cat for Blender/Unity animation authoring, then
 rejected two procedural Blender models for their anatomy, colors, eyes and ears.
 The new instruction prioritizes natural appearance against the supplied concept
 art before adding bones. Those rejected local experiments are not included in
 the published candidate. The earlier cutout/optical-flow rejection still applies.
 
-The user accepted the appearance of the CC0-based natural cat study in
+Maintainers accepted the appearance of the CC0-based natural cat study in
 [art/blender/mika-v3](../../art/blender/mika-v3/README.md) and requested publishing
 it as work in progress for [issue #49](https://github.com/LeonHorner/LegendOfCat/issues/49).
 Source, licensing, AI provenance and local adaptations are recorded in ASSETS.md.
@@ -143,20 +143,20 @@ not approve the motions: inspect the shoulder/underarm deformation and natural
 gait at normal/slowed speed before any output enters gameplay. Unity activation
 currently blocks Editor validation. This work remains isolated outside `Assets`.
 
-On 2026-11-01 the user rejected that first running candidate as unnatural.
+On 2026-11-01 maintainers rejected that first running candidate as unnatural.
 Revision 2 reauthors the gait with coordinated body movement, forward gaze,
 gathered/extended phases and revised foot timing. Its side and three-quarter
 normal/slowed renders are a fresh review candidate; prior contact/export checks
 do not override the rejection. Do not integrate either run without acceptance.
 
-The user found revision 2 better but requested more body movement matching its
+Maintainers found revision 2 better but requested more body movement matching its
 paired-leg running gait, supplying a local animated reference. Revision 3 adds
 stronger spinal gather/extension, hip tuck, body pitch/heave and tail follow-through.
 The accepted model and non-run actions are unchanged. Review the new revision 3
 side and three-quarter loops at normal/slowed speed before acceptance. The
 reference GIF is not redistributed; its creator/license are unverified.
 
-On 2026-11-02 the user approved publishing the current rig/run and requested
+On 2026-11-02 maintainers approved publishing the current rig/run and requested
 PR #51 leave draft status. Its deliverable is the editable Blender character,
 rig and exported motion baseline. [Issue #78](https://github.com/LeonHorner/LegendOfCat/issues/78)
 continues animation improvements, varied runs with random selection, walking,
@@ -166,13 +166,13 @@ establish actual-game acceptance or accept every exploratory action.
 The next review on 2026-11-02 identified a stiff running tail. Local revision 4
 adds delayed flexion increasing toward the tip and slight lateral follow-through.
 The current run's body and paw animation remain intact. Normal/slowed previews
-and baked tail-joint verification accompany the candidate. The user reviewed it
+and baked tail-joint verification accompany the candidate. Maintainers reviewed it
 and approved adding the tail refinement to PR #51 on 2026-11-02; further work
 on #78 is deferred until later.
 
 ### Terrain system correction — 2026-10-28
 
-The user rejected the latest tall-wall preview, especially its right platform,
+Maintainers rejected the latest tall-wall preview, especially its right platform,
 as too far from Golden River Ruins. The lab now replaces repeated surface
 textures and separate caps/leaves with complete painted pillar and wide-bank
 silhouettes. Contact registration is independent of decorative flowers and the
@@ -193,7 +193,7 @@ Visual coherence remains under user review.
 
 ### Right bank and paw contact — 2026-10-28
 
-User feedback identified an abrupt right bank connection and a slight apparent
+Maintainer feedback identified an abrupt right bank connection and a slight apparent
 hover. Low boulder/fern buttresses now join selected grounded formations to their
 surroundings below the playable plane. Painted contact UVs follow actual central
 grass rows rather than upper leaf highlights. Mika's presentation and collision
@@ -203,9 +203,9 @@ and terrain-module-prompts.md for the new shore source. Visual review is pending
 
 ### World-space shore experiment — 2026-10-29
 
-The user rejected the moving background's contact with grounded platforms, clipped
+Maintainers rejected the moving background's contact with grounded platforms, clipped
 trees, and compressed standing-pillar artwork on suspended platforms. After
-discussing retained distant parallax and reuse for a five-minute level, the user
+discussing retained distant parallax and reuse for a five-minute level, maintainers
 asked to continue the bounded experiment.
 
 Connected riverbanks/water, terrain and nearby shore buttresses now belong to one
@@ -222,7 +222,7 @@ all-depths-moving records above describe superseded experiments.
 
 ### Separate foreground/background test — 2026-10-29
 
-The user rejected the world-space connected-river variant as unsuitable, proposed
+Maintainers rejected the world-space connected-river variant as unsuitable, proposed
 separating foreground from background, and explicitly authorized a test. The
 current lab replaces the connected-river artwork/pass with a recessed valley
 background and an independently authored foreground-water painting. Gameplay
@@ -237,7 +237,7 @@ See background-study/README.md, separated-depth-prompts.md and ASSETS.md.
 
 ### Selected subtle distance and water motion — 2026-10-30
 
-The user selected Subtle distance as the fixed direction, requested removal of
+Maintainers selected Subtle distance as the fixed direction, requested removal of
 the chooser, and asked for animated foreground water. This resolves the preset
 selection gate for #50. The separated background/gameplay/foreground composition
 remains the selected prototype basis; final production assets/layout remain #16.
@@ -257,7 +257,7 @@ establish measured production performance or a complete five-minute level.
 
 ### Visible water-flow correction — 2026-10-30
 
-The user reported no visible water movement. The previous refraction was below
+Maintainers reported no visible water movement. The previous refraction was below
 one pixel in the small view and left bright foam largely stationary. The shader
 now refracts cyan water and neutral foam more clearly and adds travelling light
 streaks. Original warm/dark rock colors and authored alpha stay fixed. Normal
@@ -271,7 +271,7 @@ selected subtle-distance factors and separated composition.
 
 ### Water response while running — 2026-10-30
 
-The user requested faster animation and more waves while running. Actual grounded
+Maintainers requested faster animation and more waves while running. Actual grounded
 horizontal body velocity now smoothly increases water activity in either
 direction. At full run speed, extra integrated flow time adds 1.2 to the native
 clock rate (approximately 2.2 times total), with denser fine crests and 35% stronger
@@ -297,7 +297,7 @@ motion alone does not change the water pixels.
 
 ### Checkpoint prototype scenery integration - 2026-10-30
 
-The user requested merging current main into the feature branch and applying the
+Maintainers requested merging current main into the feature branch and applying the
 selected graphics to the existing checkpoint prototype. Main cb524b0 was already
 an ancestor of the branch; the normal merge reported already up to date.
 The menu's MovementCourse now reuses the fixed subtle-distance scenery, painted
@@ -310,7 +310,7 @@ See background-study/README.md for entry points, evidence and reproduction.
 
 ### Longer course, compact overlay and early takeoff feedback - 2026-10-30
 
-The user requested a longer playable prototype and a smaller, quieter overlay,
+Maintainers requested a longer playable prototype and a smaller, quieter overlay,
 then reported about 26 fps in the Editor and perceived delay especially in Mika's
 jump. The course now spans 109 units with fourteen platforms and checkpoints at
 x=9/34/65/83. Original opening geometry and the existing run lifecycle are retained.
@@ -321,14 +321,14 @@ physics step. The body is not moved or simulated by the callback; the next fixed
 step follows the existing trajectory and release rules. No new animation artwork
 or movement ability is introduced. Airborne coyote/buffering remains fixed-step.
 Water geometry omits empty source space without changing its authored mapping or
-animation. Measurements do not establish an FPS gain or explain the user's low
+animation. Measurements do not establish an FPS gain or explain the maintainers' low
 Editor frame rate. See background-study/extended-prototype/README.md for evidence,
 regressions and limits. The earlier seven-platform integration record is historical.
 
 
 ### Golden River introduction variety - 2026-11-01
 
-The user timed the expanded introduction at 61 seconds but rejected it as very
+Maintainers timed the expanded introduction at 61 seconds but rejected it as very
 boring. The requested correction is different platform heights, much more varied
 platform sizes, different drawings for floating supports and significant unique
 background locations. Duration alone did not meet the gameplay goal.
@@ -356,11 +356,11 @@ boundaries. This feedback does not approve the previous composition as final.
 
 ### Landmark bases and lower suspended supports - 2026-11-01
 
-The user circled detached lower mist/ground patches and requested the equivalent
+Maintainers circled detached lower mist/ground patches and requested the equivalent
 correction on the other background landmarks. The three landmark paintings share
 an artwork-local base/side opacity transition so their painted ground skirts
 recede into the valley. Source pixels, distant repeating-layer policy and
-foreground water remain unchanged. The user also explicitly requested suspended
+foreground water remain unchanged. Maintainers also explicitly requested suspended
 supports below grounded banks and nearer the water; two descending crossings now
 use contacts down to -1 and retain reachable rising exits. Keep families consistent
 within each crossing and verify the low landings against actual water/readability.
@@ -368,7 +368,7 @@ within each crossing and verify the low landings against actual water/readabilit
 
 ### Supported background hills replace opacity blending - 2026-11-01
 
-The user rejected the latest faded landmark foot as stranger than before. The
+Maintainers rejected the latest faded landmark foot as stranger than before. The
 requested replacement is a real supporting ground plane on that background layer,
 with a hillside descending out of view and naturally painted contours, without
 abrupt cutoffs or soft blur. This supersedes the prior base/side alpha-feathering
@@ -384,7 +384,7 @@ landmark anchors. New hill artwork still requires in-game user review.
 
 ### Continuous distance scenery and terrain family - 2026-11-02
 
-The user found strong repetition in the layer ahead of the clouds, inconsistent
+Maintainers found strong repetition in the layer ahead of the clouds, inconsistent
 suspended/grounded platform appearance and too much scaling of a few shapes.
 Golden River replaces mirrored valley/canopy ruins with single nonrepeating
 natural panoramas over the current route, preserving the selected distance
@@ -397,9 +397,9 @@ final scenery and remaining long-route composition still require review.
 
 ### Unique ruins and sparse decorative jokes - 2026-11-02
 
-The user clarified that ruins are welcome, including a larger ruin, provided they
+Maintainers clarified that ruins are welcome, including a larger ruin, provided they
 are different and do not repeat. The continuous panoramas now contain distinct
-once-only structures, including a larger asymmetric keep. The user also authorized
+once-only structures, including a larger asymmetric keep. Maintainers also authorized
 four once-only easter eggs across sections: stone cat king, watching fish pair,
 "No cats" sign with a sleeping cat and subtle cat-shaped rock. The sign must support
 the cat on a broad roof; fish should independently drift/bob in the water. Keep the
@@ -407,17 +407,17 @@ sign/rock beyond the intro, avoid collision/collectible behavior and maintain cl
 landing silhouettes. These additions still require in-game review.
 
 ### Golden River style restoration — 2026-11-02
-The user prefers the original painted platforms and forested background. Variety means new silhouettes, geology and distinct ruins within that style, not replacing it with pale realistic limestone or broad bare mountains. Keep golden leafy edges, blue-violet shaded rock and deep ivy. Round fish are preferred over slender trout; render them swimming beneath the water. River rocks need distinct authored formations.
+Maintainers prefer the original painted platforms and forested background. Variety means new silhouettes, geology and distinct ruins within that style, not replacing it with pale realistic limestone or broad bare mountains. Keep golden leafy edges, blue-violet shaded rock and deep ivy. Round fish are preferred over slender trout; render them swimming beneath the water. River rocks need distinct authored formations.
 
 ### Golden River ascent — 2026-11-04
 The approved next-section plan allows the camera to rise beyond the foreground river. Keep the river fixed in world space, preserve intro framing and maintain crisp visible landing edges through the height change. New supported fortress artwork and masonry shelf follow the restored golden foliage, violet stone and teal ivy direction. Far panoramas retain native proportions with reduced travel beyond the intro, and reduced vertical camera coupling reveals elevation. See golden-river-main-route/ascent.md and ASSETS.md. Final motion/art acceptance remains a player review gate.
 
 ### Grounded finale obstacles and perceptible landmark travel — 2026-11-08
-The user rejected a grass-topped floating pier painting placed on a roof terrace and reported the large background ruin appearing to stop. Ground obstacles now use their own low, flat-based fallen-masonry painting without a lawn or suspended underside, with matching stepped collision and source-registered grass at the foot. The unique finale ruin uses a constant 0.22 camera-travel factor instead of 0.08; it never switches to a frozen late segment and must remain perceptibly moving on forward and reverse travel. The far panorama's separate 0.08 factor is unchanged. See golden-river-main-route/finale-art.md for provenance and integration.
+Maintainers rejected a grass-topped floating pier painting placed on a roof terrace and reported the large background ruin appearing to stop. Ground obstacles now use their own low, flat-based fallen-masonry painting without a lawn or suspended underside, with matching stepped collision and source-registered grass at the foot. The unique finale ruin uses a constant 0.22 camera-travel factor instead of 0.08; it never switches to a frozen late segment and must remain perceptibly moving on forward and reverse travel. The far panorama's separate 0.08 factor is unchanged. See golden-river-main-route/finale-art.md for provenance and integration.
 
 ### Water-entry review prototype — 2026-10-31
 
-For #60 the user requested a first playable version after discussing splash,
+For #60 maintainers requested a first playable version after discussing splash,
 face-focused zoom, sinking head and a short fade back to the last checkpoint.
 Four new complete-character reaction drawings are confined to water recovery;
 existing locomotion artwork is retained. This explicit integration request permits
@@ -428,9 +428,9 @@ playback, implementation limits and outstanding review.
 
 ### Approved water-entry storyboard — 2026-10-31
 
-The user liked the first water prototype's zoom/fade but rejected the cat's
+Maintainers liked the first water prototype's zoom/fade but rejected the cat's
 above-water pose and disconnected animation. After reviewing the six-panel
-storyboard, the user approved implementation of its three-quarter glance toward
+storyboard, maintainers approved implementation of its three-quarter glance toward
 the camera, connected head/neck motion, submerged shoulders and early splash
 overlap. The revised sequence continues the real falling drawing briefly through
 impact, then uses eight registered head-turn/blink drawings while sinking. This
@@ -439,7 +439,7 @@ locomotion artwork and accepted zoom/fade remain unchanged. Concept approval is
 not final in-game acceptance. See [water recovery](water-recovery/README.md), its
 approved storyboard, source prompt and normal/slowed Unity-rendered previews.
 
-The user subsequently accepted the revised animation and requested placement
+Maintainers subsequently accepted the revised animation and requested placement
 farther into the foreground river. The close-up presentation now shifts Mika and
 her water effects 0.65 course units below the far-bank edge, blended with the zoom.
 Her local submersion mask follows the same shift so the face remains readable
