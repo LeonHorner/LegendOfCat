@@ -25,3 +25,13 @@ Start any build with `--frame-log <folder>` and play through Golden River. On qu
 Build the cave preview with `BuildGame.BuildLinuxCavePreview` (it also re-bakes the cave masks) and run the executable. It starts at the bank 10 lip. Use A/D or the arrow keys to move and Space to jump. R returns to the first main checkpoint. The regular game starts at the beginning.
 
 Review images and recordings of earlier cave prototypes were removed on 2026-11-27 to keep the repository small. They remain in Git history at commit `02b664e`.
+
+## Terrain kit, 2026-12-04 revision
+
+The cave and its sunlit mouths are skinned with a modular kit instead of single paintings stretched over each piece. One seamless stone tile (`cave-kit-stone`) fills every solid body and the back wall in world space. Three seamless bands are laid over it as cut-outs and follow the contours by arc length: boulders along floors and walls (`cave-kit-ledge`), lobes under the roof (`cave-kit-ceiling`) and sunlit turf on banks (`cave-kit-turf`). Everything is drawn at 170 source pixels per metre. Bands carry no rock of their own below the edge, so their irregular silhouettes sit on the shared stone instead of meeting it at a line. Free band ends taper to a rounded point. At both cave mouths the turf band overlaps the boulder band by a metre and tapers out over it.
+
+To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the kit follows without new artwork. Band sizes and the contour row of each band are in `CaveTerrainKit.cs`: the contour sits at the deepest gap between boulder tops or roof lobes, so the straight edge of a solid body never shows between them. New kit textures are generated with the prompts in `tools/cave-kit/` and made seamless with `tools/make-seamless-texture.py` (`--strip` for bands, `--both` for the tile). The fern grotto, root buttress, fountain ruin, spillway, plants and rooted shelves stay as single paintings.
+
+Plants, hanging roots and vines come from two kit sprite sheets and are scattered along the same contours from a fixed seed (`CaveDecorations.cs`), with a larger dimmed layer on the back wall. They sit just behind the rock, so the stone hides their bases, and never hang more than about half way down to the path. The waterfall lands in a shallow pool on the catch floor. It is scenery only: Mika walks through it.
+
+`CaveKitReview.Capture` (call it in play mode) renders stills along the whole cave for a visual check of seams and scale.

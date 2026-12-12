@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/lake-surface-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Landscape 1536x1024, highest quality.
+- A single horizontal BAND of the surface of a calm, shallow underground lake, seen from the side at a low angle for a side-scrolling game, painted like the river water in the attached in-game screenshot and river painting. It must tile seamlessly left-to-right: the left and right edges continue into each other.
+- Layout: the band sits in the vertical middle of the image and is about 20% of the image height. Its TOP edge is the far shore line of the water (level, soft). Inside the band: the receding water surface with gentle ripples, soft lighter reflections and a thin bright line along the near edge; it gets slightly lighter towards the near (bottom) edge. The BOTTOM edge of the band is a straight level line.
+- Everything above and below the band is plain flat solid pure magenta (#FF00FF).
+- Colour: the same teal and sea green as the river in the references, but deeper and calmer, in the dim warm light of a cave; NO yellow sun glints, no white grid of highlight lines. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

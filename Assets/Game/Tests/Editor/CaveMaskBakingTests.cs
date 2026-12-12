@@ -12,10 +12,8 @@ public sealed class CaveMaskBakingTests
     [Test]
     public void PreparedMasksPreserveEveryGeneratedCoveragePixel()
     {
-        var layout=Runtime("CaveTerrainLayout");
-        var frames=(Rect[])layout.GetField("EntranceFrames").GetValue(null);
-        foreach(int index in new[]{-1,3,5}){
-            string name=index<0?"cave-coverage-v1":"entry-boundary-"+index+"-v1";
+        {
+            const string name="cave-coverage-v1";
             string path="Assets/Game/Resources/GoldenRiver/Descent/"+name+".png";
             var importer=AssetImporter.GetAtPath(path) as TextureImporter;
             Assert.That(importer,Is.Not.Null,"Missing prepared mask: "+name);
@@ -25,11 +23,7 @@ public sealed class CaveMaskBakingTests
             Texture2D expected=null;
             try{
                 actual.LoadImage(File.ReadAllBytes(path));
-                if(index<0)expected=(Texture2D)Runtime("CaveRoute").GetMethod("CreateMask").Invoke(null,new object[]{true});
-                else{
-                    var outline=(Vector2[])layout.GetField("EntryRoof").GetValue(null);
-                    expected=(Texture2D)Runtime("CaveEntryStudy").GetMethod("EntranceBoundary").Invoke(null,new object[]{outline,frames[index],true});
-                }
+                expected=(Texture2D)Runtime("CaveRoute").GetMethod("CreateMask").Invoke(null,new object[]{true});
                 Assert.That(actual.width,Is.EqualTo(expected.width));Assert.That(actual.height,Is.EqualTo(expected.height));
                 var saved=actual.GetPixels32();var generated=expected.GetPixels32();
                 for(int pixel=0;pixel<saved.Length;pixel++)if(!saved[pixel].Equals(generated[pixel]))

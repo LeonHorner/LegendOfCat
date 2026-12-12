@@ -1,0 +1,12 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/corner-turf-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite, stylized-illustration):
+- Square 1024x1024, highest quality.
+- ONE convex corner piece of a grassy bank for a side-scrolling game, seen strictly from the side (orthographic, no perspective), built from exactly the same grass mat, ivy and dark slate boulders as the attached turf band and bank paintings.
+- Geometry: the bank's top surface enters from the LEFT edge of the image at about 35% of the image height and runs level to the right; at about 62% of the image width it rounds over a smooth convex corner (radius about 130 pixels), and the bank's side face then runs straight down to the BOTTOM edge of the image. So the piece is an L-shaped band about 260 pixels thick that follows this rounded corner: a horizontal arm along the top and a vertical arm down the right side.
+- Content: the grass mat with tiny white flowers runs along the top arm and wraps over the rounded corner, thinning as it curls a short way down the side face; ivy strands hang down the side face; rounded dark slate boulders fill the band under the mat and wrap around the corner, smaller boulders stacked down the vertical arm.
+- Plain flat solid pure magenta (#FF00FF) everywhere outside the band: above the top surface, right of the side face, AND inside the L (the lower-left area of the image below the top arm and left of the vertical arm). The inner edge of the band is the irregular back edge of the boulders.
+- The top arm is cut straight by the left image edge and the vertical arm by the bottom image edge.
+- Lighting: soft daylight from above; no cast shadows. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

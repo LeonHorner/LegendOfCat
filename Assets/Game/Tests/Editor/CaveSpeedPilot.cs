@@ -5,8 +5,9 @@ using UnityEngine;
 // Unlike the review pilot it never stops on a ledge, so its time is comparable with the surface pilot.
 public sealed class CaveSpeedPilot
 {
-    // Local cave x of each takeoff: boulder, four waterfall shelves and the bank, six seep shelves, daylight hollow.
-    public static readonly float[] Takeoffs = { 24.3f, 80.65f, 87.65f, 94.05f, 100.65f, 107.45f,
+    // Local cave x of each takeoff: boulder, the fountain bed's lip, four waterfall shelves and the bank,
+    // six seep shelves, daylight hollow.
+    public static readonly float[] Takeoffs = { 24.3f, 63.75f, 80.65f, 87.65f, 94.05f, 100.65f, 107.45f,
         145f, 151.25f, 157.75f, 164.05f, 172.25f, 178.25f, 195.9f };
     readonly Component cat;
     readonly object motion;

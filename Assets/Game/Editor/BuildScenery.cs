@@ -31,7 +31,7 @@ public static class BuildScenery
         foreach (string name in new[] { "background-material", "terrain-material", "water-material" })
             if (!paths.Contains(ResourcesDirectory + name + ".mat"))
                 throw new BuildFailedException("Missing scenery shader-reference material: " + name);
-        foreach (string name in new[] { "cave-rock-material", "cave-grass-material" })
+        foreach (string name in new[] { "cave-rock-material" })
             if (!paths.Contains("Assets/Game/Resources/GoldenRiver/Descent/" + name + ".mat"))
                 throw new BuildFailedException("Missing cave shader-reference material: " + name);
         foreach(string name in CaveTerrainImport.MaskNames)
@@ -47,14 +47,15 @@ public static class BuildScenery
             .Sum(n => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(
                 AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Resources/GoldenRiver/" + n + ".png")));
         Debug.Log("Dry descent imported texture bytes: " + descentBytes);
-        Debug.Log("Packed scenery verified: " + (ActiveLayers.Length + GoldenRiverArt.Length) + " active paintings and five shader-reference materials; historical art excluded.");
+        Debug.Log("Packed scenery verified: " + (ActiveLayers.Length + GoldenRiverArt.Length) + " active paintings and four shader-reference materials; historical art excluded.");
     }
 
     public static readonly string[] GoldenRiverArt = {
-        "Descent/concept-entry-roof-v1", "Descent/concept-entry-recess-v1",
-        "Descent/concept-entry-rock-v1", "Descent/river-cut-slate", "Descent/fountain-fissure-wall", "Descent/rooted-channel-wall", "Descent/fern-falls", "Descent/fern-arch", "Descent/old-spillway", "Descent/cave-plants", "Descent/mossy-bedrock", "Descent/rooted-vault",
-        "Descent/entry-module-3-v1", "Descent/entry-module-5-v1",
-        "Descent/terrain-stone-v1", "Descent/ruin-v1",
+        "Descent/cave-kit-stone", "Descent/cave-kit-ledge", "Descent/cave-kit-ceiling", "Descent/cave-kit-turf",
+        "Descent/cave-kit-side", "Descent/cave-kit-transition", "Descent/cave-kit-corner-turf", "Descent/cave-kit-corner-ledge",
+        "Descent/cave-kit-back-wall", "Descent/cave-kit-hall-dressing", "Descent/cave-kit-lake-surface", "Descent/cave-kit-lake-splash",
+        "Descent/cave-kit-floor-props", "Descent/cave-kit-hanging-props",
+        "Descent/fern-falls", "Descent/fern-arch", "Descent/old-spillway", "Descent/cave-plants", "Descent/ruin-v1",
         "finale-watchtower-v1", "finale-rubble-v1", "finale-hillside-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",
         "checkpoint-states-v1", "checkpoint-tree-v1", "checkpoint-arch-v1",
         "near-extended-panorama-v1", "far-extended-panorama-v1", "bank-tall-ascent-v1", "shelf-ascent-masonry-v1", "landmark-hillside-fortress-v1", "shelf-root", "shelf-masonry", "landmark-waterwheel-hill-v2", "landmark-viaduct-hill-v2", "landmark-willow-hill-v2",
@@ -113,7 +114,8 @@ public static class BuildScenery
             if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
         }
         foreach (string name in GoldenRiverArt) {
-            if(name.StartsWith("Descent/entry-module-", System.StringComparison.Ordinal)||name.StartsWith("Descent/concept-entry-", System.StringComparison.Ordinal)) continue;
+            // The tiling kit has its own import settings (CaveTerrainImport.PrepareKit).
+            if(name.StartsWith("Descent/cave-kit-", System.StringComparison.Ordinal)) continue;
             var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Game/Resources/GoldenRiver/" + name + ".png");
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;

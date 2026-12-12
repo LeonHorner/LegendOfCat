@@ -1,0 +1,13 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/corner-ledge-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite, stylized-illustration):
+- Square 1024x1024, highest quality.
+- ONE convex corner piece of a mossy cave ledge for a side-scrolling game, seen strictly from the side (orthographic, no perspective), built from exactly the same rounded dark slate boulders and sparse moss as the attached cave ledge band.
+- Geometry: the ledge's top surface enters from the LEFT edge of the image at about 35% of the image height and runs level to the right; at about 62% of the image width it rounds over a smooth convex corner (radius about 130 pixels), and the ledge's side face then runs straight down to the BOTTOM edge of the image. So the piece is an L-shaped band about 260 pixels thick that follows this rounded corner: a horizontal arm along the top and a vertical arm down the right side.
+- Content: rounded, water-worn dark slate boulders of mixed sizes along the top arm, a large rounded boulder forming the corner itself, and smaller boulders and broken rock stacked down the vertical arm; sparse muted olive moss caps on a few tops and one or two tiny fern sprigs in cracks.
+- Plain flat solid pure magenta (#FF00FF) everywhere outside the band: above the top surface, right of the side face, AND inside the L (the lower-left area of the image below the top arm and left of the vertical arm). The inner edge of the band is the irregular back edge of the boulders.
+- The top arm is cut straight by the left image edge and the vertical arm by the bottom image edge.
+- Colour: dark slate grey with only a faint cool cast and warm grey highlights; NOT purple, NOT blue.
+- Lighting: soft light from above, gentle highlight on top of each boulder; no cast shadows. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

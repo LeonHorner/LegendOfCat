@@ -14,6 +14,9 @@ public sealed class CatCamera : MonoBehaviour
     public Transform courseRoot;
     public System.Func<Vector2,float> HeightGuide;
     public System.Func<Vector2,float?> PassageHeightGuide;
+    // Optional zoom for a stretch of the level (1 is the normal view), eased in and out.
+    public System.Func<Vector2,float> PassageZoom;
+    float zoom = 1;
     bool snap = true;
     public void Snap() { snap = true; }
     void LateUpdate() => Follow(Time.deltaTime);
@@ -26,7 +29,9 @@ public sealed class CatCamera : MonoBehaviour
         if(!view) view=GetComponent<Camera>();
         var camera=view;
         float scale = courseRoot ? courseRoot.lossyScale.x : 1;
-        if (courseRoot) camera.orthographicSize = 5.5f * scale;
+        float zoomTarget = PassageZoom != null && courseRoot ? PassageZoom(courseRoot.InverseTransformPoint(target.position)) : 1;
+        zoom = snap ? zoomTarget : Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-2.5f * deltaSeconds));
+        if (courseRoot) camera.orthographicSize = 5.5f * zoom * scale;
         float halfWidth = camera.orthographicSize * (16f / 9f);
         float left = courseRoot ? courseRoot.TransformPoint(new Vector3(leftBoundary, 0)).x : leftBoundary;
         float right = courseRoot ? courseRoot.TransformPoint(new Vector3(rightBoundary, 0)).x : rightBoundary;
@@ -60,7 +65,13 @@ public sealed class CatCamera : MonoBehaviour
         var desired = new Vector3(Mathf.Clamp(target.position.x + lookAhead * scale, halfWidth + left, right - halfWidth),
             fixedHeight ? floor : Mathf.Clamp(target.position.y + 1.2f, 2.5f, 5), -10);
         var next = Vector3.Lerp(transform.position, desired, 1 - Mathf.Exp(-8 * deltaSeconds));
-        if (ascent || HeightGuide!=null || passage.HasValue) {
+        if (passage.HasValue) {
+            // The cave view glides instead of jumping, but never lets Mika leave the frame.
+            next.y = Mathf.SmoothDamp(transform.position.y, desired.y, ref verticalVelocity,
+                desired.y > transform.position.y ? 0.2f : 0.16f, 30 * scale, deltaSeconds);
+            float half = camera.orthographicSize;
+            next.y = Mathf.Clamp(next.y, target.position.y - half * .62f, target.position.y + half * .78f);
+        } else if (ascent || HeightGuide!=null) {
             float smoothTime = desired.y > transform.position.y ? 0.22f : 0.12f;
             next.y = Mathf.SmoothDamp(transform.position.y, desired.y, ref verticalVelocity,
                 smoothTime, 24 * scale, deltaSeconds);

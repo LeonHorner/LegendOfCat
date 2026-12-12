@@ -4,35 +4,14 @@ using System.Linq;
 
 public static class CaveTerrainImport
 {
-    public static readonly string[] MaskNames=new[]{"cave-coverage-v1"}.Concat(
-        CaveTerrainLayout.PaintedEntranceModules.Select(index=>"entry-boundary-"+index+"-v1")).ToArray();
+    public static readonly string[] MaskNames={"cave-coverage-v1"};
     [InitializeOnLoadMethod]static void Install(){EditorApplication.playModeStateChanged-=BeforePlay;EditorApplication.playModeStateChanged+=BeforePlay;}
     static void BeforePlay(PlayModeStateChange state){if(state==PlayModeStateChange.ExitingEditMode)BakeMasks();}
     public static void Prepare()
     {
         ArchiveRejectedTerrain();
-        foreach(var name in new[]{"concept-entry-roof-v1","concept-entry-recess-v1","concept-entry-rock-v1"}){
-            string path="Assets/Game/Resources/GoldenRiver/Descent/"+name+".png";
-            var importer=AssetImporter.GetAtPath(path) as TextureImporter;if(!importer)continue;
-            importer.textureType=TextureImporterType.Default;importer.alphaIsTransparency=false;importer.wrapMode=TextureWrapMode.Clamp;
-            importer.npotScale=TextureImporterNPOTScale.None;importer.mipmapEnabled=false;importer.isReadable=false;
-            importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;
-            var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=4096;
-            platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);importer.SaveAndReimport();
-        }
-        foreach(int i in CaveTerrainLayout.PaintedEntranceModules){
-            string path="Assets/Game/Resources/GoldenRiver/Descent/entry-module-"+i+"-v1.png";
-            var importer=AssetImporter.GetAtPath(path) as TextureImporter;if(!importer)continue;
-            importer.textureType=TextureImporterType.Default;importer.alphaIsTransparency=true;importer.wrapMode=TextureWrapMode.Clamp;
-            importer.npotScale=TextureImporterNPOTScale.None;
-            importer.mipmapEnabled=false;importer.isReadable=false;importer.maxTextureSize=2048;importer.textureCompression=TextureImporterCompression.Uncompressed;
-            var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=2048;
-            platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);
-            importer.SaveAndReimport();
-            var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-            if(texture.width<1152||texture.height<1152)throw new System.InvalidOperationException("Entrance module falls below 192 source pixels per world unit: "+path);
-        }
-        foreach(var pair in new[]{new[]{"cave-rock-material","LegendOfCat/CaveRock"},new[]{"cave-grass-material","LegendOfCat/CaveGrass"}}){
+        PrepareKit();
+        foreach(var pair in new[]{new[]{"cave-rock-material","LegendOfCat/CaveRock"}}){
             string path="Assets/Game/Resources/GoldenRiver/Descent/"+pair[0]+".mat";
             if(AssetDatabase.LoadAssetAtPath<Material>(path))continue;
             var shader=Shader.Find(pair[1]);if(!shader)throw new System.InvalidOperationException("Missing cave terrain shader: "+pair[1]);
@@ -53,9 +32,7 @@ public static class CaveTerrainImport
         }
         if(MaskNames.All(name=>AssetImporter.GetAtPath(folder+name+".png") is TextureImporter importer&&importer.userData==hash))return;
         for(int i=0;i<MaskNames.Length;i++){
-            int index=i==0?-1:CaveTerrainLayout.PaintedEntranceModules[i-1];
-            var texture=i==0?CaveRoute.CreateMask(true):CaveEntryStudy.EntranceBoundary(
-                CaveTerrainLayout.EntryRoof,CaveTerrainLayout.EntranceFrames[index],true);
+            var texture=CaveRoute.CreateMask(true);
             string path=folder+MaskNames[i]+".png";
             try{var bytes=texture.EncodeToPNG();if(!System.IO.File.Exists(path)||!System.IO.File.ReadAllBytes(path).SequenceEqual(bytes))System.IO.File.WriteAllBytes(path,bytes);}
             finally{Object.DestroyImmediate(texture);}
@@ -63,9 +40,29 @@ public static class CaveTerrainImport
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.Default;
             importer.sRGBTexture=false;importer.alphaIsTransparency=false;importer.mipmapEnabled=false;importer.isReadable=false;
             importer.npotScale=TextureImporterNPOTScale.None;importer.wrapMode=TextureWrapMode.Clamp;importer.filterMode=FilterMode.Bilinear;
-            importer.maxTextureSize=i==0?4096:256;importer.textureCompression=TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;
             var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=importer.maxTextureSize;
             platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);importer.userData=hash;importer.SaveAndReimport();
+        }
+    }
+    // The kit wraps in every direction it is sampled. Mipmaps keep the minified tiles calm
+    // and cheap to sample; block compression keeps the whole kit at a few megabytes.
+    public static void PrepareKit()
+    {
+        foreach(var name in System.Linq.Enumerable.Concat(CaveTerrainKit.Textures,CaveTerrainKit.Sprites)){
+            string path="Assets/Game/Resources/"+CaveTerrainKit.Folder+name+".png";
+            var importer=AssetImporter.GetAtPath(path) as TextureImporter;
+            if(!importer)throw new System.InvalidOperationException("Missing cave kit texture: "+path);
+            bool stone=name==CaveTerrainKit.StoneTexture,sprite=System.Array.IndexOf(CaveTerrainKit.Sprites,name)>=0;
+            importer.textureType=TextureImporterType.Default;importer.alphaIsTransparency=!stone;
+            importer.wrapModeU=sprite?TextureWrapMode.Clamp:TextureWrapMode.Repeat;importer.wrapModeV=stone?TextureWrapMode.Repeat:TextureWrapMode.Clamp;
+            importer.npotScale=TextureImporterNPOTScale.None;importer.mipmapEnabled=true;importer.isReadable=false;
+            importer.filterMode=FilterMode.Trilinear;importer.anisoLevel=1;
+            importer.maxTextureSize=2048;importer.textureCompression=TextureImporterCompression.CompressedHQ;
+            var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=2048;
+            platform.format=TextureImporterFormat.BC7;platform.compressionQuality=100;importer.SetPlatformTextureSettings(platform);
+            importer.mipMapsPreserveCoverage=!stone;importer.alphaTestReferenceValue=.5f;
+            importer.SaveAndReimport();
         }
     }
     public static void ReportBudget()

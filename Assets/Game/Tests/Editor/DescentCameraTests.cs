@@ -14,7 +14,7 @@ public sealed class DescentCameraTests
     static void Call(object value,string method,params object[] args)=>value.GetType().GetMethod(method,
         System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(value,args);
     [UnityTest]
-    public IEnumerator CaveCameraShowsTheFloorBelowJumpsWithoutChangingZoomOrRenderers()
+    public IEnumerator CaveCameraShowsTheFloorBelowJumpsWithTheWideCaveViewAndSameRenderers()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         yield return new EnterPlayMode();
@@ -43,7 +43,8 @@ public sealed class DescentCameraTests
                 float bottom=camera.transform.position.y-camera.orthographicSize,top=camera.transform.position.y+camera.orthographicSize;
                 Assert.That(top,Is.LessThan(-3.2f),"The main route and river must be above the cave view.");
                 Assert.That(cat.transform.position.y,Is.InRange(bottom,top));
-                Assert.That(camera.orthographicSize,Is.EqualTo(5.5f));
+                // The cave opens the view; the main river stays above it all the same.
+                Assert.That(camera.orthographicSize,Is.EqualTo(5.5f*1.3f).Within(.02f));
                 Assert.That(camera.transform.position.z,Is.EqualTo(-10).Within(.001f));
                 Assert.That(camera.cullingMask,Is.EqualTo(mask));
                 if(p.x==99.4f)Assert.That(-26.3f,Is.InRange(bottom,top),"The catch below the waterfall shelves is visible before takeoff.");
