@@ -7,7 +7,7 @@ $ascentArt = Join-Path $checkout 'Assets/Game/Editor/BackgroundAscentArt'
 $finaleArt = Join-Path $checkout 'Assets/Game/Editor/BackgroundFinaleArt'
 $introArt  = Join-Path $checkout 'Assets/Game/Editor/BackgroundIntroArt'
 $outDir    = Join-Path $checkout 'Assets/Game/Resources/GoldenRiver/Scenery'
-$scratch   = 'C:\Users\Leon\.gemini\antigravity\brain\5423681a-11d6-4f71-91f7-1568ae8eb62b\scratch\rolling-build'
+$scratch   = Join-Path ([System.IO.Path]::GetTempPath()) 'legendofcat-rolling-build'
 New-Item -ItemType Directory -Force -Path $outDir  | Out-Null
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 

@@ -97,10 +97,10 @@ and composition feature under #16, not a platform or level-layout redesign.
   segments and abrupt changes of slope contrast with the painted platforms.
   The remote hills read as broad bands behind a much more textured forest.
 - Existing [ascent views](golden-river-main-route/ascent-evidence/) and finale
-  views [0](golden-river-main-route/finale-evidence/finale-0-960.png),
-  [8](golden-river-main-route/finale-evidence/finale-8-960.png),
-  [16](golden-river-main-route/finale-evidence/finale-16-960.png) and
-  [20](golden-river-main-route/finale-evidence/finale-20-960.png): angular ridge
+  views 0,
+  8,
+  16 and
+  20: angular ridge
   contours recur; large architecture and dense vegetation often occupy most of
   the later frame. Background masonry can compete with playable stone.
 - Runtime panoramas: `near-extended-panorama-v1.png` (14332 x 1448) and

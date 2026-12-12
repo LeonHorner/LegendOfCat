@@ -120,11 +120,10 @@ preview output directory together. This local development build is not a release
 The local Windows development preview build completed successfully with the pinned
 Editor. Windows/Linux release-style packaging and launcher builds remain unrun.
 
-[Rendered start view](golden-river-main-route/start.png): the Windows player loaded
+Rendered start view: the Windows player loaded
 the route and Mika/scenery correctly. The saved preview display settings selected
 1280x720 despite the requested 960x540 launch size; this single still does not
 establish small-window or full-route motion readability.
-
 
 ## User playtest - 2026-11-01
 
@@ -237,10 +236,10 @@ small-image separation. These are static authoring renders with numerical water
 time, not live player-input screenshots or motion capture; no new in-motion
 acceptance is claimed.
 
-- [First suspended steps](golden-river-main-route/variety-evidence/suspended-steps-960.png)
-- [Watermill](golden-river-main-route/variety-evidence/watermill-960.png)
-- [Aqueduct](golden-river-main-route/variety-evidence/aqueduct-960.png)
-- [Willow, small grayscale](golden-river-main-route/variety-evidence/willow-640-gray.png)
+- First suspended steps
+- Watermill
+- Aqueduct
+- Willow, small grayscale
 
 The three landmark paintings are unique within this course, but the original
 far valley/sky still recycle. Repeated underlying castle silhouettes remain a
@@ -292,10 +291,10 @@ Updated center, side-boundary and sequence renders were inspected at 960x540 and
 mill/aqueduct boundaries instead of leaving the former jagged cutoff; the willow
 is visibly darker. These are static rendering checks, not final user acceptance:
 
-- [Mill boundary](golden-river-main-route/variety-evidence/watermill-edge-960.png)
-- [Aqueduct boundary](golden-river-main-route/variety-evidence/aqueduct-edge-960.png)
-- [Consistent masonry sequence](golden-river-main-route/variety-evidence/masonry-sequence-960.png)
-- [Darker willow](golden-river-main-route/variety-evidence/willow-960.png)
+- Mill boundary
+- Aqueduct boundary
+- Consistent masonry sequence
+- Darker willow
 
 The Windows development preview build for this correction succeeded, including
 packed-art checks. Local output:
@@ -349,9 +348,9 @@ background-base transition and both low platform families. Landings remain above
 the foreground water and distinct from the distant scenery in these static views;
 actual gameplay review remains required.
 
-- [Mill lower base](golden-river-main-route/variety-evidence/watermill-base-960.png)
-- [Low rooted crossing](golden-river-main-route/variety-evidence/low-root-crossing-960.png)
-- [Low masonry crossing](golden-river-main-route/variety-evidence/low-masonry-crossing-960.png)
+- Mill lower base
+- Low rooted crossing
+- Low masonry crossing
 
 The updated Windows development preview build succeeded, including packed-art
 checks. Local output is
@@ -377,10 +376,8 @@ No screen-height or object-base opacity fade is used. The standard authored-cuto
 edge treatment rejects generated glow outside the grass/architecture silhouettes.
 Existing per-landmark brightness/fog grading is retained.
 
-Original isolated cutouts are archived with unchanged GUIDs under
-`Assets/Game/Art/GoldenRiverArchive`; the active Resources paintings use the
-`-hill-v2` suffix. The packed-art validator requires the new hills and rejects
-archive content. ASSETS.md and hill-prompts.md record source, editing calls,
+Original isolated cutouts were archived under `Assets/Game/Art/GoldenRiverArchive` (removed from the repository on 2026-12-12; available in Git history); the active Resources paintings use the
+`-hill-v2` suffix. The packed-art validator requires the new hills. ASSETS.md and hill-prompts.md record source, editing calls,
 model disclosure, license caveats and human direction. No old .meta file or
 serialized scene/prefab was hand-edited.
 
@@ -411,10 +408,10 @@ no manufactured alpha fade or lower source-image cutoff is exposed in those
 views. These are static authoring renders, not user acceptance or a full
 player-input capture.
 
-- [Mill on supporting ground](golden-river-main-route/variety-evidence/watermill-base-960.png)
-- [Aqueduct ridge](golden-river-main-route/variety-evidence/aqueduct-960.png)
-- [Willow hillside](golden-river-main-route/variety-evidence/willow-960.png)
-- [Mill hill exit](golden-river-main-route/variety-evidence/watermill-edge-640.png)
+- Mill on supporting ground
+- Aqueduct ridge
+- Willow hillside
+- Mill hill exit
 
 The supported-hill Windows development preview build succeeded, including packed-
 art checks for all active paintings and exclusion of the archived cutouts. Local

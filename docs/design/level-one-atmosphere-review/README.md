@@ -4,8 +4,8 @@ The first audio candidate was rejected on 2026-11-21 and removed from normal gam
 
 These are actual Windows development-player screenshots of the first #74 candidate. The preview starts three course units before the real exit and walks through it; it does not simulate a complete player run or measure human timing. The sub-second timer belongs to this focused preview.
 
-- [960×540 completion](complete-960.png)
-- [640×360 completion](complete-640.png)
+- 960×540 completion
+- 640×360 completion
 
 Reproduce with the pinned Unity BuildGame.BuildPreview method, then launch the development executable with:
 

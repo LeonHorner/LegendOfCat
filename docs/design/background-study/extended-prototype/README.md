@@ -13,9 +13,9 @@ The normal overlay is a 350x52-pixel translucent status/help strip inside the
 actions and a smoothed frame-rate reading. Buttons release GUI keyboard focus
 after use. No new gamepad binding is introduced.
 
-- [Normal overlay](course.png)
-- [Extended course finish](course-end.png)
-- [Expanded paused controls](course-paused.png)
+- Normal overlay
+- Extended course finish
+- Expanded paused controls
 
 These are actual local Windows Development Player screenshots, including runtime
 OnGUI. The existing preview build supports `--preview-view course`, `course-end`

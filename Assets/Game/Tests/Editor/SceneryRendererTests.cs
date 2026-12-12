@@ -57,10 +57,6 @@ public sealed class SceneryRendererTests
         })
             Assert.That(Resources.Load<Texture2D>("GoldenRiver/" + obsolete), Is.Null, "Superseded background should not ship: " + obsolete);
 
-        foreach (string archived in new[] { "waterwheel", "viaduct", "willow" })
-            Assert.That(UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(
-                "Assets/Game/Art/GoldenRiverArchive/landmark-" + archived + ".png"), Is.Not.Null);
-
         string[] landmarks = {
             "bg-landmark-watermill-v1", "bg-landmark-aqueduct-v1", "bg-landmark-cat-king-v1",
             "bg-landmark-willow-v1", "bg-landmark-fortress-v1", "bg-landmark-roof-gardens-v1",
@@ -153,13 +149,10 @@ public sealed class SceneryRendererTests
     }
 
     [Test]
-    public void HistoricalPaintingsAreArchivedAndActiveCutoutsKeepTheirImportPolicy()
+    public void HistoricalPaintingsDoNotShipAndActiveCutoutsKeepTheirImportPolicy()
     {
-        foreach (string name in new[] { "connected-river", "middle-cutout", "near-cutout", "painted-terrain", "meadow-surface", "hanging-foliage" }) {
+        foreach (string name in new[] { "connected-river", "middle-cutout", "near-cutout", "painted-terrain", "meadow-surface", "hanging-foliage" })
             Assert.That(Resources.Load<Texture2D>("BackgroundStudy/" + name), Is.Null);
-            Assert.That(UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(
-                "Assets/Game/Art/BackgroundStudyArchive/" + name + ".png"), Is.Not.Null);
-        }
         var active = Resources.LoadAll<Texture2D>("BackgroundStudy");
         Assert.That(active, Has.Length.EqualTo(9));
         foreach (var texture in active) {
@@ -504,14 +497,15 @@ public sealed class SceneryRendererTests
 
     static void CaptureJump(Camera view, string filename = "play-jump.png")
     {
-        // Optional graphics-device evidence of the actual motor/animation in Play mode.
+        // Optional graphics-device evidence of the actual motor/animation in Play mode, kept out of the repository.
         var target = new RenderTexture(1280, 720, 24);
         var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
         var previous = RenderTexture.active; var previousTarget = view.targetTexture; var previousRect = view.rect;
         try {
             view.targetTexture = target; view.rect = new Rect(0, 0, 1, 1); view.Render();
             RenderTexture.active = target; pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); pixels.Apply();
-            System.IO.File.WriteAllBytes("docs/design/background-study/" + filename, pixels.EncodeToPNG());
+            System.IO.Directory.CreateDirectory("Temp/Evidence");
+            System.IO.File.WriteAllBytes("Temp/Evidence/" + filename, pixels.EncodeToPNG());
         } finally {
             RenderTexture.active = previous; view.targetTexture = previousTarget; view.rect = previousRect;
             target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(pixels);

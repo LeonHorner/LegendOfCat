@@ -8,12 +8,12 @@ or update-service implementation was introduced.
 
 | Capture | Inspected behavior |
 |---|---|
-| [Menu](menu.png) | Painted presentation retained; movement entry explicitly labeled as a prototype |
-| [Introduction](entry.png) | Keyboard Tab/Enter reaches the course introduction; unfinished campaign and placeholder art are explicit |
-| [Lab](lab.png) | One active course, no painted menu over gameplay; original controls and camera remain |
-| [Returned menu](returned-menu.png) | Lab callback immediately deactivates the course and restores the painted menu |
-| [Settings after return](settings-after-return.png) | Keyboard navigation and painted settings layout remain usable after gameplay |
-| [Updates after return](updates-after-return.png) | Editor uses the existing unavailable-platform service; update actions remain disabled |
+| Menu | Painted presentation retained; movement entry explicitly labeled as a prototype |
+| Introduction | Keyboard Tab/Enter reaches the course introduction; unfinished campaign and placeholder art are explicit |
+| Lab | One active course, no painted menu over gameplay; original controls and camera remain |
+| Returned menu | Lab callback immediately deactivates the course and restores the painted menu |
+| Settings after return | Keyboard navigation and painted settings layout remain usable after gameplay |
+| Updates after return | Editor uses the existing unavailable-platform service; update actions remain disabled |
 
 The integration retains one menu OnGUI in `StarterScreen.Presentation.cs`, which
 returns before painting while the course is active. `StarterScreen` keeps receiving
