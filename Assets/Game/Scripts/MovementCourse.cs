@@ -166,6 +166,11 @@ public sealed class MovementCourse : MonoBehaviour
         System.Array.Find(Platforms, platform => platform.x == spawn.x).z / 2);
 
     Vector2[] ActiveCheckpoints => LevelOne ? LevelOneCheckpointSpawns : CheckpointSpawns;
+    // Optional keepsakes of this level. Finds stay pending until the completion is saved.
+    public KeepsakeRun Keepsakes { get; private set; } = new KeepsakeRun(null);
+    public IReadOnlyList<KeepsakePickup> KeepsakePickups => keepsakePickups;
+    public event System.Action<KeepsakeDefinition> KeepsakeFound;
+    readonly List<KeepsakePickup> keepsakePickups = new List<KeepsakePickup>();
     public System.Action BackToMenu;
     readonly System.Collections.Generic.List<MovingSupport> supports = new System.Collections.Generic.List<MovingSupport>();
     Sprite square;
@@ -367,6 +372,10 @@ public sealed class MovementCourse : MonoBehaviour
         }
         // Main-route landmarks and platform silhouettes communicate progression without floating labels.
         if (!LevelOne) Label("FINISH / return or retry", LabFinish + Vector2.up * .48f);
+        if (LevelOne)
+            foreach (var definition in KeepsakeCatalog.ForLevel("golden-river"))
+                keepsakePickups.Add(KeepsakePickup.Create(transform, definition));
+        RefreshKeepsakes();
         if (LevelOne) gameObject.AddComponent<GoldenRiverAudio>().Initialize(this);
     }
     GameObject Block(string name, Vector2 position, Vector2 size, Color color)
@@ -405,6 +414,12 @@ public sealed class MovementCourse : MonoBehaviour
         bool atExit = Cat.Grounded && position.x >= exitMinX &&
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
+        if (!HasReachedExit)
+            foreach (var pickup in keepsakePickups)
+                if (pickup.Touches(catShape) && Keepsakes.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
+                    pickup.SetState(KeepsakePickup.PickupState.FoundThisRun);
+                    KeepsakeFound?.Invoke(pickup.Definition);
+                }
         if (!LevelOne && !Cat.Grounded) return;
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {
             Vector2 point = ActiveCheckpoints[i];
@@ -470,8 +485,31 @@ public sealed class MovementCourse : MonoBehaviour
         ascentStarted = Run.ElapsedSeconds;
         RespawnWithProgress(spawn, true);
     }
-    public void RetryCheckpoint() { if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
-    public void RestartRun() { finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    public void RetryCheckpoint() { Keepsakes.Retry(Run.Checkpoint); RefreshKeepsakes(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
+    public void RestartRun() { Keepsakes.Restart(); RefreshKeepsakes(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    // The menu supplies the permanently collected keepsakes before play starts.
+    public void LoadKeepsakes(IEnumerable<string> permanent)
+    {
+        Keepsakes = new KeepsakeRun(permanent);
+        RefreshKeepsakes();
+    }
+
+    // After the completion was saved, this run's finds become permanent.
+    public void CommitKeepsakes()
+    {
+        Keepsakes.Commit();
+        RefreshKeepsakes();
+    }
+
+    void RefreshKeepsakes()
+    {
+        foreach (var pickup in keepsakePickups) {
+            string id = pickup.Definition.Id;
+            pickup.SetState(Keepsakes.IsPermanent(id) ? KeepsakePickup.PickupState.Saved :
+                Keepsakes.IsCollected(id) ? KeepsakePickup.PickupState.FoundThisRun : KeepsakePickup.PickupState.Available);
+        }
+    }
+
     void RespawnWithProgress(Vector2 spawn, bool preview = false)
     {
         Completion = null;

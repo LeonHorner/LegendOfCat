@@ -131,6 +131,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
         course.Completed += RecordCompletion;
+        course.LoadKeepsakes(campaign != null ? campaign.Keepsakes(id) : new string[0]);
+        course.KeepsakeFound += ShowKeepsakeFound;
         lastCompletion = null;
         lastResult = null;
         course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
@@ -257,7 +259,10 @@ public sealed partial class StarterScreen : MonoBehaviour
         lastResult = null;
         if (campaign == null) return;
         try {
-            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries);
+            string[] found = course != null ? course.Keepsakes.Pending : new string[0];
+            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries, found);
+            // Only a saved completion makes the finds permanent; otherwise they stay pending.
+            if (lastResult.Saved && course != null) course.CommitKeepsakes();
         } catch (ArgumentException error) {
             Debug.LogWarning("The level result was not recorded: " + error.Message);
         }
@@ -282,6 +287,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         lines.Add(lastResult.NewCleanBest ? "New best without a fall!" :
             clean.HasValue ? "Best without a fall " + CampaignProgress.FormatSeconds(clean.Value) :
             "Finish without falling to set a best time without a fall.");
+        foreach (string keepsake in lastResult.NewKeepsakes)
+            lines.Add("New keepsake: " + KeepsakeName(id, keepsake) + "!");
         return lines.ToArray();
     }
 
@@ -551,7 +558,7 @@ public sealed partial class StarterScreen : MonoBehaviour
         if (ActiveRun != null || applying || state == "applying") return false;
         SaveVolumePreference();
         if (popup) popup = false;
-        else if (page == "settings") page = "menu";
+        else if (page == "settings" || page == "keepsakes") page = "menu";
         else if (page == "sound-credits" || page == "updates") page = "settings";
         else return false;
         previousFocus.Clear(); revealFocus = false; lastPage = null;

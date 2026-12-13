@@ -58,19 +58,37 @@ logic `KeepsakeRun` (#95) document it there when they land. The playable feature
 save boundary and collection menu rather than claim completion with
 session-only pickups.
 
+## Current implementation
+
+- `KeepsakeCatalog` lists every level's keepsakes (stable id, name, hint and
+  course-local position). The level places a `KeepsakePickup` for each entry
+  and the collection menu reads the same list; adding an entry needs no other
+  code.
+- Touching an available keepsake makes it pending (`KeepsakeRun`) and shows a
+  short notice that it is kept once the level is finished. Pause and the
+  finish presentation prevent collection.
+- Checkpoint retry (R, falls, water recovery and the pause menu) and full-run
+  restart (Backspace, Restart, Play again) follow the decided rules; the
+  object returns when a pending find is discarded.
+- A saved level completion adds pending finds to `campaign-progress.json` and
+  the finish screen lists each new keepsake. A completion that cannot be saved
+  awards nothing. Saved keepsakes show as a faint outline in the level and are
+  never awarded again.
+- The main menu has a **Keepsakes** page with a count, the names of collected
+  keepsakes and gray silhouettes with hints for missing ones.
+
+Placeholders until review: the keepsake artwork is a generated diamond, and
+the only keepsake (`river-feather`) sits one deliberate jump above the broad
+bank where the Golden River climb begins.
+
 ## Completion evidence still required
 
-- Implement the reachable pickup and connect it to the run lifecycle. The
-  pending-pickup rules and level-completion persistence, with their tests, are in
-  progress separately (#94, #95).
-- Add behavioral coverage for pickup in play, pause and the connected lifecycle.
-- Implement the collection menu with collected entries and missing-item previews.
-- Review the real demonstration in motion, at a small size and in grayscale;
-  preserve a screenshot or short recording and asset provenance.
+- Final keepsake artwork and missing-item preview, with provenance.
+- Review the placement, pickup feedback and collection page in play, at a
+  small size and in grayscale; preserve a screenshot or short recording.
+- Developer-mode runs (#111) must not save keepsakes; this follows from the
+  developer-mode completion rule once both features are on `main`.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 
-The reward category, level-completion persistence and collection menu have been
-selected. Issue #15 remains incomplete until
-its playable demonstration and validation are complete. Consult native GitHub
-blocked-by relationships for implementation order.
+Issue #15 remains incomplete until its artwork, review and validation are done.
