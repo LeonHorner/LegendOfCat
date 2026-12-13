@@ -105,6 +105,26 @@ public sealed class DeveloperModeTests
         Assert.That(points.Select(p => (string)Read(p, "Group")).Distinct(), Is.EqualTo(new[] { "Main route", "Cave" }));
     }
 
+    [TestCase("512.5", 512.5f)]
+    [TestCase(" 12,25 ", 12.25f)]
+    [TestCase("-3", -3f)]
+    public void TypedCoordinatesAcceptDotOrComma(string text, float expected)
+    {
+        var parse = RuntimeType("StarterScreen").GetMethod("TryParseCoordinate", Members);
+        var args = new object[] { text, 0f };
+        Assert.That(parse.Invoke(null, args), Is.True);
+        Assert.That((float)args[1], Is.EqualTo(expected).Within(1e-4f));
+    }
+
+    [TestCase("")]
+    [TestCase("abc")]
+    [TestCase("NaN")]
+    public void InvalidTypedCoordinatesAreRejected(string text)
+    {
+        var parse = RuntimeType("StarterScreen").GetMethod("TryParseCoordinate", Members);
+        Assert.That(parse.Invoke(null, new object[] { text, 0f }), Is.False);
+    }
+
     [Test]
     public void RunJumpsKeepTimeAndRetriesAndSetTheRetrySpawn()
     {
@@ -162,6 +182,20 @@ public sealed class DeveloperModeTests
             Assert.That(State(2), Is.EqualTo("Unreached"));
             Call(course, "RetryCheckpoint");
             Assert.That(Vector2.Distance(Local(), spawns[0]), Is.LessThan(.01f), "Retry returns to the last reached checkpoint.");
+
+            // Typed coordinates and remembered positions use the same placement and checkpoint rules.
+            var typed = new Vector2(spawns[0].x + 6, spawns[0].y + 2);
+            var custom = Call(course, "PointAt", "Typed", typed);
+            Assert.That(Read(custom, "Checkpoint"), Is.EqualTo(1));
+            Call(course, "JumpTo", custom);
+            Assert.That(Vector2.Distance(Local(), typed), Is.LessThan(.01f));
+            Call(menu, "RememberCurrentPosition");
+            var remembered = Field(menu, "rememberedPoint");
+            Assert.That(Vector2.Distance((Vector2)Read(remembered, "Position"), typed), Is.LessThan(.01f));
+            Call(course, "JumpTo", gate);
+            Call(course, "JumpTo", remembered);
+            Assert.That(Vector2.Distance(Local(), typed), Is.LessThan(.01f));
+            Assert.That(Read(run, "Checkpoint"), Is.EqualTo(1));
 
             Call(course, "JumpTo", Point("Start"));
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(0));

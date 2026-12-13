@@ -80,6 +80,8 @@ Overlays show a color legend at the bottom left.
 
 **Jump points** appear only inside a level, grouped by area and in route order. A level registers them in one place: `MovementCourse` adds every checkpoint automatically and lists named places (start, vertical lift, finale gate approach) in `NamedJumpPoints`. A new entry appears in the menu without menu changes; another area, such as the cave, uses its own group name. A jump leaves the run as if Mika had arrived on foot: earlier checkpoints count as reached, later ones do not, Retry returns to the last reached checkpoint, and the run timer keeps running. Tests can use `MovementCourse.JumpTo` with the same points.
 
+The jump list also has a **Custom** section: **Go to x, y** jumps to typed course-local coordinates (as shown by F7; a dot or a comma is accepted as decimal separator), and **Remember current position** stores Mika's position for **Jump to remembered position**. Checkpoint state follows the same rule as other jump points. Gameplay keys are ignored while a coordinate field has focus. The remembered position lasts until another level is opened and is never saved.
+
 Time scaling, frame stepping and unlocking levels are not part of the developer mode.
 
 ## Official Unity agent connection

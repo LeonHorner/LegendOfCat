@@ -137,6 +137,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         developerRun = DeveloperMode.Enabled;
         developerPage = 0;
         confirmDeveloperInRun = false;
+        rememberedPoint = null;
+        jumpError = "";
         course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
         gameplaySettings = false;
     }

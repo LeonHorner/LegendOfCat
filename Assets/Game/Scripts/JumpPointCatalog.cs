@@ -24,6 +24,7 @@ public sealed class JumpPoint
 public static class JumpPointCatalog
 {
     public const string MainRoute = "Main route";
+    public const string Custom = "Custom";
 
     public struct Named
     {

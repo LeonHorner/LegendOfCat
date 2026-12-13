@@ -496,6 +496,12 @@ public sealed class MovementCourse : MonoBehaviour
         GetComponent<GoldenRiverAudio>()?.SynchronizePause();
     }
 
+    // An arbitrary course-local position, with the checkpoints Mika passes on foot before it.
+    public JumpPoint PointAt(string name, Vector2 position) =>
+        new JumpPoint(name, JumpPointCatalog.Custom, position, JumpPointCatalog.ReachedBefore(ActiveCheckpoints, position));
+
+    public Vector2 CatPosition => transform.InverseTransformPoint(Cat.transform.position);
+
     public void StartAscentPreview() => StartPreviewAt(LevelOneCheckpointSpawns[0]);
     public void StartVerticalLiftPreview()
     {

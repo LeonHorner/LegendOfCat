@@ -10,6 +10,10 @@ public sealed partial class StarterScreen
 {
     // True when the current run was started with developer mode on. Such runs never save results.
     bool developerRun;
+    // Custom jump target typed on the jump page and a remembered position; session only.
+    string jumpX = "", jumpY = "", jumpError = "";
+    JumpPoint rememberedPoint;
+    bool editingCoordinates;
     bool lastCompletionDeveloper;
     // The in-run confirmation before developer mode is turned on for the current run.
     bool confirmDeveloperInRun;
@@ -155,6 +159,10 @@ public sealed partial class StarterScreen
         cat.Invulnerable = on && DeveloperMode.Invulnerable;
         cat.Flying = on && DeveloperMode.Fly;
         cat.FlyCollision = DeveloperMode.FlyCollision;
+        // Typing coordinates must not trigger gameplay keys such as Backspace (restart run) or R (retry).
+        var input = cat.GetComponent<CatInput>();
+        bool typing = editingCoordinates && developerPage == 2 && pendingDeveloperStart == null;
+        if (input != null && input.enabled == typing) input.enabled = !typing;
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
         if (cat.Flying) {
@@ -169,7 +177,7 @@ public sealed partial class StarterScreen
             cat.FlyDirection = direction;
             cat.FlyFast = keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
         }
-        if (!on || keyboard == null || pendingDeveloperStart != null) return;
+        if (!on || keyboard == null || pendingDeveloperStart != null || typing) return;
         if (keyboard.f1Key.wasPressedThisFrame) OpenDeveloperPage(1);
         if (keyboard.f8Key.wasPressedThisFrame) OpenDeveloperPage(2);
         if (keyboard.f2Key.wasPressedThisFrame) DeveloperMode.Toggle(DeveloperMode.Option.Invulnerable);
@@ -252,6 +260,34 @@ public sealed partial class StarterScreen
     }
 
     // Jump list grouped by area and in route order. Returns true when Back was chosen.
+    // Accepts a dot or a comma as the decimal separator, independent of the system language.
+    internal static bool TryParseCoordinate(string text, out float value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return float.TryParse(text.Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out value) && !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+
+    // Returns the typed position as a jump point, or null with jumpError set.
+    JumpPoint TypedJumpPoint()
+    {
+        if (course == null) return null;
+        if (!TryParseCoordinate(jumpX, out float x) || !TryParseCoordinate(jumpY, out float y)) {
+            jumpError = "Enter two numbers, for example 512.5 and 7.";
+            return null;
+        }
+        jumpError = "";
+        return course.PointAt($"x {x:0.##}, y {y:0.##}", new Vector2(x, y));
+    }
+
+    void RememberCurrentPosition()
+    {
+        if (course == null) return;
+        var position = course.CatPosition;
+        rememberedPoint = course.PointAt($"Remembered position (x {position.x:0.##}, y {position.y:0.##})", position);
+    }
+
     bool DrawJumpList(out JumpPoint target)
     {
         target = null;
@@ -263,6 +299,30 @@ public sealed partial class StarterScreen
             if (point.Group != group) { group = point.Group; GUILayout.Space(6); Label(group, textStyle); }
             string detail = point.Checkpoint == 0 ? "no checkpoint reached" : "checkpoint " + point.Checkpoint + " active";
             if (Button(point.Name + "  -  " + detail, "jump-" + point)) target = point;
+        }
+        if (course != null) {
+            GUILayout.Space(6);
+            Label(JumpPointCatalog.Custom, textStyle);
+            Label("Coordinates are course-local, as shown by the position overlay (F7). Mika is placed with her center at that point.", smallStyle);
+            GUILayout.BeginHorizontal();
+            Label("x", smallStyle);
+            GUI.SetNextControlName("jump-x");
+            jumpX = GUILayout.TextField(jumpX, 12, GUILayout.Width(110));
+            GUILayout.Space(12);
+            Label("y", smallStyle);
+            GUI.SetNextControlName("jump-y");
+            jumpY = GUILayout.TextField(jumpY, 12, GUILayout.Width(110));
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            if (Button("Go to x, y", "jump-typed")) target = TypedJumpPoint();
+            if (jumpError.Length > 0) Label(jumpError, smallStyle);
+            var current = course.CatPosition;
+            if (Button($"Remember current position (x {current.x:0.##}, y {current.y:0.##})", "jump-remember")) RememberCurrentPosition();
+            if (rememberedPoint != null && Button("Jump to " + rememberedPoint.Name, "jump-remembered")) target = rememberedPoint;
+        }
+        if (Event.current.type == EventType.Repaint) {
+            string focused = GUI.GetNameOfFocusedControl();
+            editingCoordinates = focused == "jump-x" || focused == "jump-y";
         }
         GUILayout.EndScrollView();
         return Button("Back to developer", "jump-back", true);

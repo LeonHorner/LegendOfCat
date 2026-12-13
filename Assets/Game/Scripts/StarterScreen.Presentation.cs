@@ -413,6 +413,8 @@ public sealed partial class StarterScreen
         bool developer = false, developerBack = false, openJumps = false, jumpBack = false;
         int warningChoice = 0, enableChoice = 0;
         JumpPoint jumpTarget = null;
+        // Only the jump page has text fields; elsewhere gameplay keys stay active.
+        if (developerPage != 2 || pendingDeveloperStart != null || confirmDeveloperInRun) editingCoordinates = false;
         if (pendingDeveloperStart != null) {
             warningChoice = DrawDeveloperStartWarning();
         } else if (confirmDeveloperInRun) {
