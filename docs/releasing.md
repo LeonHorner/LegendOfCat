@@ -94,7 +94,7 @@ installation does not have an existing local full-package Delta base.
 The workflow reports package sizes and estimated bandwidth savings, not actual
 runtime download savings. Real graphical N→N+1 and skipped-version updates must
 still be tested separately on Windows and Linux as described in
-[RELEASE-TEST.md](../RELEASE-TEST.md). The maintainer's successful
+[release test runbook](release-test.md). The maintainer's successful
 Windows v0.1.0→v0.2.0 test used the old full-only system and is not Delta evidence.
 
 
@@ -150,7 +150,7 @@ Menu settings use a versioned format with backup-before-migration and atomic wri
 [persistent data contract](data-migrations.md) governs future settings, save and level formats.
 Keep update packages and feeds attached to releases. Old Java builds cannot self-update to this project.
 Actual installation and N -> N+1 updates on Windows/Linux still require verification before promoting releases to players.
-Follow [the first release test runbook](../RELEASE-TEST.md) and record both platforms' actual results.
+Follow [the first release test runbook](release-test.md) and record both platforms' actual results.
 
 ## Setup status
 Unity Personal account credentials (`UNITY_EMAIL`, `UNITY_PASSWORD`) are configured. The old `UNITY_LICENSE` secret is unused and may be removed after successful account-only CI validation. The setup PR tracks final Windows/Linux validation.

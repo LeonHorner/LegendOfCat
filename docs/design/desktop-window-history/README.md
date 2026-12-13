@@ -17,7 +17,7 @@ on GitHub. No release/update was published by this local preview.
 
 These captures verify layout, not real Linux compositor behavior, operating-system
 shortcut activation, installed shortcut appearance or N-to-N+1 update support.
-Manual Windows/Linux real-install and update checks remain in RELEASE-TEST.md.
+Manual Windows/Linux real-install and update checks remain in the [release test runbook](../../release-test.md).
 The documented responsive fallback deliberately does not enforce native minimum
 window dimensions or repeatedly resize the OS window.
 

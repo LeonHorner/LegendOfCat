@@ -96,7 +96,7 @@ and composition feature under #16, not a platform or level-layout redesign.
 - The owner's attached gameplay screenshot: long, conspicuously straight ridge
   segments and abrupt changes of slope contrast with the painted platforms.
   The remote hills read as broad bands behind a much more textured forest.
-- Existing [ascent views](golden-river-main-route/ascent-evidence/) and finale
+- Existing ascent views and finale
   views 0,
   8,
   16 and
