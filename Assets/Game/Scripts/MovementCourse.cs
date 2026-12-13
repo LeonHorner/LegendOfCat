@@ -236,7 +236,8 @@ public sealed class MovementCourse : MonoBehaviour
         var input = player.AddComponent<CatInput>();
         input.controller = Cat;
         input.BackToMenu = () => BackToMenu?.Invoke();
-        input.RetryCheckpoint = RetryCheckpoint;
+        // A checkpoint retry after the finish can only produce a slower time; the finish menu offers Play again instead.
+        input.RetryCheckpoint = () => { if (!(LevelOne && HasReachedExit)) RetryCheckpoint(); };
         input.RestartRun = RestartRun;
         input.TogglePause = TogglePause;
         visual = new GameObject("Temporary quadruped silhouette").transform;

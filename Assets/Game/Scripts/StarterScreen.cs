@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -31,6 +32,11 @@ public sealed partial class StarterScreen : MonoBehaviour
     // Installed-version notes shipped in the package.
     Release bundledRelease;
     string bundledNotesPath, historyCachePath;
+    // Permanent campaign records; null when the menu never started (for example in tests).
+    string campaignProgressPath;
+    CampaignProgress campaign;
+    LevelCompletion lastCompletion;
+    CampaignProgress.Result lastResult;
     string page = "menu", state = "development", available = "", error = "", warning = "";
     string preferencesPath;
     bool popup, applying;
@@ -124,6 +130,9 @@ public sealed partial class StarterScreen : MonoBehaviour
         course = LevelRegistry.Create(id);
         course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
+        course.Completed += RecordCompletion;
+        lastCompletion = null;
+        lastResult = null;
         course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
         gameplaySettings = false;
     }
@@ -203,6 +212,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         bundledNotesPath = Path.Combine(Application.streamingAssetsPath, ReleaseHistory.BundledFileName);
         historyCachePath = Path.Combine(Application.persistentDataPath, ReleaseHistory.CacheFileName);
         LoadReleaseHistory();
+        campaignProgressPath = Path.Combine(Application.persistentDataPath, CampaignProgress.FileName);
+        LoadCampaignProgress();
         if (!Application.isEditor) LoadDisplay();
 #if LEGEND_OF_CAT_PREVIEW
         messages.Enqueue("{\"state\":\"history\",\"releases\":[{\"version\":\"0.1.0 (preview example)\",\"notes\":\"Sample release notes for UI inspection. No release has been published.\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/\"}]}");
@@ -230,6 +241,59 @@ public sealed partial class StarterScreen : MonoBehaviour
         releases = ReleaseHistory.Merge(bundledRelease, fresh);
         if (historyCachePath != null && !ReleaseHistory.SaveCache(historyCachePath, fresh, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
             Debug.LogWarning("The release history could not be saved for offline use. The previous copy was kept.");
+    }
+
+    void LoadCampaignProgress()
+    {
+        campaign = campaignProgressPath == null ? null : CampaignProgress.Open(campaignProgressPath);
+        if (campaign != null && !campaign.Available)
+            warning = string.IsNullOrEmpty(warning) ? campaign.Warning : warning + "\n\n" + campaign.Warning;
+    }
+
+    // Only a successful completion reaches this; retry, restart and leaving a run never save.
+    void RecordCompletion(LevelCompletion completion)
+    {
+        lastCompletion = completion;
+        lastResult = null;
+        if (campaign == null) return;
+        try {
+            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries);
+        } catch (ArgumentException error) {
+            Debug.LogWarning("The level result was not recorded: " + error.Message);
+        }
+    }
+
+    // Lines shown under the finish heading for the run that just ended.
+    string[] CompletionSummary()
+    {
+        // Retry and restart clear the course's completion; the old result is no longer shown.
+        if (lastCompletion == null || course == null || course.Completion != lastCompletion) return new string[0];
+        int retries = lastCompletion.Retries;
+        var lines = new List<string> {
+            "Time " + CampaignProgress.FormatSeconds(lastCompletion.ElapsedSeconds) + ", " +
+            (retries == 0 ? "no falls" : retries == 1 ? "1 fall or retry" : retries + " falls or retries")
+        };
+        if (lastResult == null) return lines.ToArray();
+        if (!lastResult.Saved) { lines.Add(lastResult.Warning); return lines.ToArray(); }
+        string id = lastCompletion.LevelId;
+        lines.Add(lastResult.NewBest ? "New best time!" : "Best time " + CampaignProgress.FormatSeconds(campaign.BestSeconds(id).Value));
+        double? clean = campaign.BestCleanSeconds(id);
+        // Falling returns Mika to a checkpoint and counts as a retry, so a clean run is a run without a fall.
+        lines.Add(lastResult.NewCleanBest ? "New best without a fall!" :
+            clean.HasValue ? "Best without a fall " + CampaignProgress.FormatSeconds(clean.Value) :
+            "Finish without falling to set a best time without a fall.");
+        return lines.ToArray();
+    }
+
+    // Progress line under a level's menu button; empty until the level is completed.
+    string LevelSummary(string id)
+    {
+        if (campaign == null || !campaign.IsCompleted(id)) return "";
+        string text = "Completed";
+        double? best = campaign.BestSeconds(id), clean = campaign.BestCleanSeconds(id);
+        if (best.HasValue) text += " - best " + CampaignProgress.FormatSeconds(best.Value);
+        if (clean.HasValue) text += ", without a fall " + CampaignProgress.FormatSeconds(clean.Value);
+        return text;
     }
 
     void LoadPreferences()

@@ -376,6 +376,11 @@ public class MenuMovementIntegrationTests
         host = new GameObject("Full route physics test");
         var screen = host.AddComponent(RuntimeType("StarterScreen"));
         yield return null;
+        // Keep the completed run out of the developer's real campaign save.
+        string progressDirectory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "LegendOfCat-full-route-" + Guid.NewGuid().ToString("N"));
+        string progressPath = System.IO.Path.Combine(progressDirectory, "campaign-progress.json");
+        screen.GetType().GetField("campaignProgressPath", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(screen, progressPath);
+        Call(screen, "LoadCampaignProgress");
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
         var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
@@ -427,6 +432,9 @@ public class MenuMovementIntegrationTests
             }
             Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course), Is.True, "Stopped at " + body.position + " next=" + next + " finale=" + finalePilot);
             Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.EqualTo(2));
+            var saved = screen.GetType().GetField("lastResult", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(screen);
+            Assert.That((bool)saved.GetType().GetProperty("Saved").GetValue(saved), Is.True, "A full run saves its completion.");
+            Assert.That((bool)saved.GetType().GetProperty("NewCleanBest").GetValue(saved), Is.True, "A run without retries sets the clean record.");
             Assert.That(introductionTravel, Is.InRange(59f, 65f),
                 "Uninterrupted basic traversal should establish the introduction pacing baseline.");
             Debug.Log("Scripted physics only: introduction " + introductionTravel.ToString("F2")
@@ -459,6 +467,7 @@ public class MenuMovementIntegrationTests
             Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.Zero);
         } finally {
             Physics2D.simulationMode = oldMode;
+            if (System.IO.Directory.Exists(progressDirectory)) System.IO.Directory.Delete(progressDirectory, true);
         }
     }
 
