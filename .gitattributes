@@ -1,6 +1,20 @@
 * text=auto eol=lf
+# Binary files: never convert line endings or show text diffs.
 *.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
 *.ico binary
-*.bgra.gz binary
+*.psd binary
+*.pcraft binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.mp4 binary
+*.blend binary
+*.fbx binary
+*.glb binary
+*.gz binary
 Launcher/SDL-NOTICES.txt -whitespace
 docs/design/mika-animation/archive/** -text -whitespace

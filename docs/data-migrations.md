@@ -60,6 +60,13 @@ non-string reminder is invalid and must not be overwritten. Reminder writes pres
 fields and go through the same validated atomic-save path. The chained migration tests use
 synthetic examples to verify the mechanism; they do not establish released gameplay schemas.
 
+Issue #74 adds optional menu schema-0 `masterVolume`, a finite number in [0, 1]
+defaulting to 0.7 when absent. This is a backward-compatible field addition with
+no version bump or migration. Invalid explicit values block writes and preserve
+the original; unknown fields and future-version files retain existing protection.
+The preference controls the Unity listener for all game sounds. No gameplay save
+format is introduced.
+
 ## Desktop display settings
 
 `display-settings.json` is independent from `menu-settings.json` and starts at schemaVersion 0. It stores `width` (640–16384), `height` (360–16384) and `fullscreen` (boolean). It uses `VersionedJsonFile` to preserve unknown fields and block writes to invalid, unreadable or newer files. A missing file defaults to a windowed 1280 × 720 player. Display settings never reset menu settings or game saves.
@@ -81,7 +88,7 @@ The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json
 `{ "schemaVersion": 0, "levels": { "golden-river": { "completed": true, "layout": 1, "bestSeconds": 182.5, "bestCleanSeconds": 190.25, "keepsakes": [ "river-feather" ], "retiredRecords": [ { "layout": 0, "bestSeconds": 140 } ] } } }`
 
 - Keys of `levels` are stable level IDs. `completed` is a boolean and `layout` the level's layout revision when its records were set.
-- `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry. Both are optional positive numbers; a clean record implies an overall record that is no slower.
+- `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry; falls count as retries. Both are optional positive numbers; a clean record implies an overall record that is no slower.
 - When a level's route changes enough that times are no longer comparable, increase its entry in `CampaignProgress.CampaignLayouts`. This is not a schema change. On the next completion the old times move to `retiredRecords`; completion and unlocks are kept. Records from a newer layout than the running game knows are shown as no record and never overwritten.
 - `keepsakes` lists the permanently collected optional keepsakes (#15) by stable lowercase ID (`river-feather`), unique, at most 256 per level. Keepsake IDs never change once shipped. They are a collection, not a record, so they survive layout revisions. A find stays pending during the run (`KeepsakeRun`) and is added only by a saved level completion. A checkpoint retry keeps pending finds made before the active checkpoint was reached and discards later ones. A full restart discards all pending finds.
 - Levels unlock in `CampaignProgress.CampaignLevels` order: the first level is always available, each later level after the previous one is completed.

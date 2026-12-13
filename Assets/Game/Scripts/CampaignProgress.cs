@@ -105,6 +105,13 @@ public sealed class CampaignProgress
         return value;
     }
 
+    // Player-facing record time, truncated like the run timer: 02:15.43.
+    public static string FormatSeconds(double seconds)
+    {
+        long hundredths = (long)Math.Floor(Math.Max(0, seconds) * 100);
+        return $"{hundredths / 6000:00}:{hundredths / 100 % 60:00}.{hundredths % 100:00}";
+    }
+
     // Stable lowercase ids such as "river-feather"; they never change once shipped.
     public static bool IsValidKeepsakeId(string id) => id != null && id.Length <= 64 && KeepsakeId.IsMatch(id);
 

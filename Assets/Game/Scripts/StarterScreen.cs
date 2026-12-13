@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -31,6 +32,11 @@ public sealed partial class StarterScreen : MonoBehaviour
     // Installed-version notes shipped in the package.
     Release bundledRelease;
     string bundledNotesPath, historyCachePath;
+    // Permanent campaign records; null when the menu never started (for example in tests).
+    string campaignProgressPath;
+    CampaignProgress campaign;
+    LevelCompletion lastCompletion;
+    CampaignProgress.Result lastResult;
     string page = "menu", state = "development", available = "", error = "", warning = "";
     string preferencesPath;
     bool popup, applying;
@@ -40,7 +46,7 @@ public sealed partial class StarterScreen : MonoBehaviour
     MovementCourse course;
     StompArena stompArena;
     RangedArena rangedArena;
-    RunLifecycle ActiveRun => course != null ? course.Run : rangedArena != null ? rangedArena.Run : stompArena.Run;
+    RunLifecycle ActiveRun => course != null ? course.Run : rangedArena != null ? rangedArena.Run : stompArena != null ? stompArena.Run : null;
     VersionedJsonFile displayFile;
     bool fullscreen;
     DisplayState display;
@@ -90,8 +96,32 @@ public sealed partial class StarterScreen : MonoBehaviour
     }
 
     public bool ShowLevelProgress { get; private set; } = true;
+    public float MasterVolume { get; private set; } = .7f;
+    bool volumeDirty;
+    float volumeSaveAt;
 
-    void OpenCourse() => OpenLevel("movement-lab");
+    void SetMasterVolume(float value)
+    {
+        float adjusted = Mathf.Round(Mathf.Clamp01(value) * 100) / 100;
+        if (Mathf.Approximately(MasterVolume, adjusted)) return;
+        MasterVolume = adjusted;
+        AudioListener.volume = MasterVolume;
+        if (settingsFile == null) return;
+        settingsFile.Data["masterVolume"] = MasterVolume;
+        volumeDirty = true;
+        volumeSaveAt = Time.unscaledTime + .25f;
+    }
+    void SaveVolumePreference()
+    {
+        if (!volumeDirty) return;
+        volumeDirty = false;
+        try {
+            settingsFile.Save();
+        } catch (Exception) {
+            warning = "The sound preference could not be saved. Existing settings were preserved.";
+        }
+    }
+
     void OpenLevelOne() => OpenLevel("golden-river");
 
     public void OpenLevel(string id)
@@ -100,6 +130,11 @@ public sealed partial class StarterScreen : MonoBehaviour
         course = LevelRegistry.Create(id);
         course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
+        course.Completed += RecordCompletion;
+        lastCompletion = null;
+        lastResult = null;
+        course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
+        gameplaySettings = false;
     }
 
     void SetShowLevelProgress(bool visible)
@@ -119,6 +154,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
         rangedArena = new GameObject("Ranged combat lab").AddComponent<RangedArena>();
         rangedArena.BackToMenu = CloseRangedArena;
+        rangedArena.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
+        gameplaySettings = false;
     }
 
     void CloseRangedArena()
@@ -137,6 +174,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
         stompArena = new GameObject("Simple combat lab").AddComponent<StompArena>();
         stompArena.BackToMenu = CloseStompArena;
+        stompArena.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
+        gameplaySettings = false;
     }
 
     void CloseStompArena()
@@ -173,6 +212,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         bundledNotesPath = Path.Combine(Application.streamingAssetsPath, ReleaseHistory.BundledFileName);
         historyCachePath = Path.Combine(Application.persistentDataPath, ReleaseHistory.CacheFileName);
         LoadReleaseHistory();
+        campaignProgressPath = Path.Combine(Application.persistentDataPath, CampaignProgress.FileName);
+        LoadCampaignProgress();
         if (!Application.isEditor) LoadDisplay();
 #if LEGEND_OF_CAT_PREVIEW
         messages.Enqueue("{\"state\":\"history\",\"releases\":[{\"version\":\"0.1.0 (preview example)\",\"notes\":\"Sample release notes for UI inspection. No release has been published.\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/\"}]}");
@@ -202,11 +243,66 @@ public sealed partial class StarterScreen : MonoBehaviour
             Debug.LogWarning("The release history could not be saved for offline use. The previous copy was kept.");
     }
 
+    void LoadCampaignProgress()
+    {
+        campaign = campaignProgressPath == null ? null : CampaignProgress.Open(campaignProgressPath);
+        if (campaign != null && !campaign.Available)
+            warning = string.IsNullOrEmpty(warning) ? campaign.Warning : warning + "\n\n" + campaign.Warning;
+    }
+
+    // Only a successful completion reaches this; retry, restart and leaving a run never save.
+    void RecordCompletion(LevelCompletion completion)
+    {
+        lastCompletion = completion;
+        lastResult = null;
+        if (campaign == null) return;
+        try {
+            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries);
+        } catch (ArgumentException error) {
+            Debug.LogWarning("The level result was not recorded: " + error.Message);
+        }
+    }
+
+    // Lines shown under the finish heading for the run that just ended.
+    string[] CompletionSummary()
+    {
+        // Retry and restart clear the course's completion; the old result is no longer shown.
+        if (lastCompletion == null || course == null || course.Completion != lastCompletion) return new string[0];
+        int retries = lastCompletion.Retries;
+        var lines = new List<string> {
+            "Time " + CampaignProgress.FormatSeconds(lastCompletion.ElapsedSeconds) + ", " +
+            (retries == 0 ? "no falls" : retries == 1 ? "1 fall or retry" : retries + " falls or retries")
+        };
+        if (lastResult == null) return lines.ToArray();
+        if (!lastResult.Saved) { lines.Add(lastResult.Warning); return lines.ToArray(); }
+        string id = lastCompletion.LevelId;
+        lines.Add(lastResult.NewBest ? "New best time!" : "Best time " + CampaignProgress.FormatSeconds(campaign.BestSeconds(id).Value));
+        double? clean = campaign.BestCleanSeconds(id);
+        // Falling returns Mika to a checkpoint and counts as a retry, so a clean run is a run without a fall.
+        lines.Add(lastResult.NewCleanBest ? "New best without a fall!" :
+            clean.HasValue ? "Best without a fall " + CampaignProgress.FormatSeconds(clean.Value) :
+            "Finish without falling to set a best time without a fall.");
+        return lines.ToArray();
+    }
+
+    // Progress line under a level's menu button; empty until the level is completed.
+    string LevelSummary(string id)
+    {
+        if (campaign == null || !campaign.IsCompleted(id)) return "";
+        string text = "Completed";
+        double? best = campaign.BestSeconds(id), clean = campaign.BestCleanSeconds(id);
+        if (best.HasValue) text += " - best " + CampaignProgress.FormatSeconds(best.Value);
+        if (clean.HasValue) text += ", without a fall " + CampaignProgress.FormatSeconds(clean.Value);
+        return text;
+    }
+
     void LoadPreferences()
     {
         settingsFile = MenuSettings.Open(preferencesPath);
         preferences.lastOfferedVersion = (string)settingsFile.Data["lastOfferedVersion"];
         ShowLevelProgress = (bool)settingsFile.Data["showLevelProgress"];
+        MasterVolume = (float)settingsFile.Data["masterVolume"];
+        AudioListener.volume = MasterVolume;
         warning = settingsFile.Warning;
     }
     void Send(string command)
@@ -236,6 +332,7 @@ public sealed partial class StarterScreen : MonoBehaviour
 
     void Update()
     {
+        if (volumeDirty && Time.unscaledTime >= volumeSaveAt) SaveVolumePreference();
         if (display != null) {
             ObserveDisplay();
             if (FullscreenShortcutPressed(Keyboard.current))
@@ -292,7 +389,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             // A real resize wakes graphics on hidden local capture windows before the first shot.
             Screen.SetResolution(1000, 700, FullScreenMode.Windowed);
             yield return new WaitForSecondsRealtime(1);
-            foreach (string viewName in new[] { "history", "history-bottom", "history-minimum", "history-wide", "history-narrow", "menu", "settings", "play", "popup", "checking", "available", "downloading", "ready", "current", "error", "warning", "development", "narrow", "cutout", "popup-narrow" }) {
+            foreach (string viewName in new[] { "history", "history-bottom", "history-minimum", "history-wide", "history-narrow", "menu", "settings", "popup", "checking", "available", "downloading", "ready", "current", "error", "warning", "development", "narrow", "cutout", "popup-narrow" }) {
                 popup = false; warning = ""; error = ""; previewUnsupported = false;
                 available = "0.1.0 (preview example)"; progress = 47;
                 state = viewName; page = "updates"; scroll = Vector2.zero; downloadedBytes = totalBytes = 0;
@@ -309,7 +406,7 @@ public sealed partial class StarterScreen : MonoBehaviour
                     Screen.SetResolution(viewName == "history-minimum" ? 960 : viewName == "history-wide" ? 2560 : viewName == "history-narrow" ? 540 : 1280,
                         viewName == "history-minimum" ? 540 : viewName == "history-wide" ? 1080 : 720, FullScreenMode.Windowed);
                 }
-                if (viewName == "menu" || viewName == "settings" || viewName == "play") page = viewName;
+                if (viewName == "menu" || viewName == "settings") page = viewName;
                 if (viewName == "narrow" || viewName == "cutout") page = "settings";
                 if (viewName == "popup" || viewName == "popup-narrow") { state = "available"; popup = true; }
                 if (viewName == "downloading") { downloadedBytes = 47000000; totalBytes = 100000000; }
@@ -343,27 +440,31 @@ public sealed partial class StarterScreen : MonoBehaviour
                 yield break;
             }
         }
-        else if (view == "course" || view == "course-end" || view == "course-paused" || view == "course-transformed") {
-            page = "play";
-            OpenCourse();
-            if (view == "course-transformed") {
-                course.transform.position = new Vector3(40, 4);
-                course.transform.localScale = Vector3.one * 1.5f;
-                course.Cat.RespawnAt(course.transform.TransformPoint(new Vector2(-3, 0.48f)));
-            }
-            if (view == "course-end") course.Cat.RespawnAt(new Vector2(100, 0.52f));
-            if (view == "course-paused") {
-                yield return new WaitForSecondsRealtime(0.3f);
-                course.TogglePause();
-            }
-        }
-        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale") {
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings") {
             OpenLevelOne();
+            if (view == "level-one-audio")
+                course.Cat.RespawnAt(MovementCourse.LevelOneCheckpointSpawns[0] - Vector2.right * 5);
+            if (view == "level-one-water")
+                course.Cat.RespawnAt(new Vector2(20, -1.75f));
+            if (view == "level-one-settings") {
+                yield return null;
+                course.TogglePause(); OpenGameplaySettings();
+            }
+            if (view == "level-one-complete") {
+                course.Cat.RespawnAt(MovementCourse.LevelOneGateCenter - Vector2.right * 3);
+                course.Cat.Motion.SetMove(1);
+                while (!course.HasReachedExit) yield return null;
+            }
+            if (view == "level-one-gate") {
+                var approach = FinaleRoute.Platforms[FinaleRoute.Platforms.Length - 2];
+                course.StartFinalePreview();
+                course.Cat.RespawnAt(new Vector2(approach.x, approach.y + 1.27f));
+            }
             if (view == "level-one-finale") course.StartFinalePreview();
             if (view == "level-one-ascent") course.StartAscentPreview();
             if (view == "level-one-lift") course.StartVerticalLiftPreview();
         }
-        else if (view == "menu" || view == "settings" || view == "play") page = view;
+        else if (view == "menu" || view == "settings" || view == "sound-credits") page = view;
         else if (!string.IsNullOrEmpty(view)) {
             page = "updates";
             state = view;
@@ -377,6 +478,10 @@ public sealed partial class StarterScreen : MonoBehaviour
         }
         simulateCutout = args.Contains("--preview-cutout");
         string capture = Argument("--preview-capture");
+        if (int.TryParse(Argument("--preview-width"), out int captureWidth) &&
+            int.TryParse(Argument("--preview-height"), out int captureHeight))
+            Screen.SetResolution(Mathf.Clamp(captureWidth, 640, 3840),
+                Mathf.Clamp(captureHeight, 360, 2160), FullScreenMode.Windowed);
         if (string.IsNullOrEmpty(capture)) yield break;
         yield return new WaitForSecondsRealtime(12);
         yield return new WaitForEndOfFrame();
@@ -431,7 +536,48 @@ public sealed partial class StarterScreen : MonoBehaviour
         messages.Enqueue("{\"state\":\"ready\"}");
     }
 #endif
-    void OnApplicationQuit() { ObserveDisplay(true); platform?.Dispose(); }
+    void OnApplicationFocus(bool focused) { if (!focused) { SaveVolumePreference(); PauseForBackground(); } }
+    void OnApplicationPause(bool paused) { if (paused) { SaveVolumePreference(); PauseForBackground(); } }
+    void PauseForBackground()
+    {
+        if (ActiveRun == null || ActiveRun.Paused) return;
+        if (course != null) course.TogglePause();
+        else if (rangedArena != null) rangedArena.TogglePause();
+        else stompArena.TogglePause();
+        // Focus returning leaves the pause menu open until the player resumes.
+    }
+    bool BackFromMenu()
+    {
+        if (ActiveRun != null || applying || state == "applying") return false;
+        SaveVolumePreference();
+        if (popup) popup = false;
+        else if (page == "settings") page = "menu";
+        else if (page == "sound-credits" || page == "updates") page = "settings";
+        else return false;
+        previousFocus.Clear(); revealFocus = false; lastPage = null;
+        return true;
+    }
+    void OpenGameplaySettings()
+    {
+        if (ActiveRun == null || !ActiveRun.Paused) return;
+        gameplaySettings = true;
+        gameplayMenuVisible = false;
+    }
+    void CloseGameplaySettings()
+    {
+        SaveVolumePreference();
+        gameplaySettings = false;
+        gameplayMenuVisible = false;
+    }
+    void ToggleGameplayPause()
+    {
+        if (gameplaySettings && ActiveRun != null && ActiveRun.Paused) { CloseGameplaySettings(); return; }
+        gameplaySettings = false;
+        if (course != null) course.TogglePause();
+        else if (rangedArena != null) rangedArena.TogglePause();
+        else if (stompArena != null) stompArena.TogglePause();
+    }
+    void OnApplicationQuit() { SaveVolumePreference(); ObserveDisplay(true); platform?.Dispose(); }
     string StatusText()
     {
         switch (state) {

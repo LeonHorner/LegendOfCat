@@ -1,6 +1,6 @@
 # River, meadow and hanging foliage — 2026-10-25
 
-2026-10-31 archive location: Historical meadow-surface.png and hanging-foliage.png now reside in Assets/Game/Art/BackgroundStudyArchive/. The foreground-river.png remains active under Resources/BackgroundStudy. These prompts document the original experiments.
+2026-10-31 archive location: Historical meadow-surface.png and hanging-foliage.png were archived in Assets/Game/Art/BackgroundStudyArchive/ (removed from the repository on 2026-12-12; available in Git history). The foreground-river.png remains active under Resources/BackgroundStudy. These prompts document the original experiments.
 
 Built-in OpenAI image generation; exact model ID not exposed. The archived Golden
 River Ruins v2 reference supplies palette and brush style. No original image

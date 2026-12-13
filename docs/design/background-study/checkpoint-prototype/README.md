@@ -9,9 +9,9 @@ Captured in Unity 6000.3.27f1 on 2026-10-30 using the actual menu Resources
 MovementCourse prefab, CatController, Mika presentation and RunLifecycle.
 The seven-platform layout and checkpoint coordinates are unchanged.
 
-- [Opening view](opening.png)
-- [Second checkpoint](checkpoint-two.png)
-- [Eight-second review](review.mp4)
+- Opening view
+- Second checkpoint
+- Eight-second review
 - [Recorded lifecycle/position data](playback.csv)
 
 This is a scripted camera-only review, not a continuous manually played traversal.

@@ -1,8 +1,8 @@
 # Mika water recovery — approved storyboard revision
 
-Issue #60. The user authorized an integrated first version on 2026-10-31 after
+Issue #60. Maintainers authorized an integrated first version on 2026-10-31 after
 requesting a splash, sinking face close-up, short blackout and checkpoint return.
-The user liked the first version's zoom and fade, rejected its floating-body
+Maintainers liked the first version's zoom and fade, rejected its floating-body
 animation, and approved the six-panel storyboard for implementation. The current
 revision follows that storyboard; final in-game acceptance and merge validation
 remain open.
@@ -19,11 +19,7 @@ below to 0.11 units above the local waterline. A small animated foreground wash
 overlaps the neck edge and clears as she sinks. Both scale with the course;
 the head artwork, expression timing and foreground placement are retained.
 
-[Normal-speed Unity preview](recovery.mp4) · [Half-speed preview](recovery-slow.mp4)
-
-![Face close-up](face-closeup.png)
-
-![Head submerging](head-submerging.png)
+Normal-speed Unity preview · Half-speed preview
 
 ## Playback
 
@@ -42,7 +38,7 @@ For quicker repetition, while playing the movement course select
 gap; normal falling triggers entry. Outside Play Mode the command opens an unsaved
 course preview after offering to save the current scene, then enters Play; invoke
 it again to drop Mika. R retries immediately; Backspace restarts the whole run;
-P pauses; Escape returns to the menu. Pause freezes the recovery clock. Movement
+Escape or P toggles pause; choose Main menu while paused to return. Pause freezes the recovery clock. Movement
 and jump cannot interrupt submersion. Manual retry clears all recovery effects.
 Water recovery attaches to MovementCourse alongside SceneryRenderer, including the Golden River route.
 
@@ -61,7 +57,7 @@ not change the physics water-entry plane. No persistent format, checkpoint polic
 or movement ability is added.
 
 The surface is a level plane matching the prototype river, not per-pixel buoyancy
-or freely swimmable water. The waterline mask has a small wave. The user accepted
+or freely swimmable water. The waterline mask has a small wave. Maintainers accepted
 the revised animation; the subsequent foreground placement still awaits in-game
 review. The approved
 [storyboard](storyboard/approved-storyboard.png) sets the staging; it is not a
@@ -136,4 +132,8 @@ Bubbles rise and camera shake builds for about two seconds before the second
 breach. The shark closes the distance faster and its open jaws pass beyond
 the edges of the frame. Blackout leads to the usual checkpoint recovery.
 
-[Watch the shark preview](shark.mp4) · [Artwork and prompt](shark-lunge-art.md)
+Watch the shark preview · [Artwork and prompt](shark-lunge-art.md)
+
+## Selected entry sound - 2026-11-22
+
+The owner approved the quieter clear-attack splash after rejecting the over-softened proposal. WaterRecovery owns a non-looping entry source and freezes/resumes it with pause; retry, disable and menu cleanup stop it immediately. Clip/source/processing/CC0 provenance: `art/audio/water-entry-review/README.md` and ASSETS.md. No separate shark or underwater-loop sound is selected.
