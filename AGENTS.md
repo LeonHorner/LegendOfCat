@@ -15,7 +15,7 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 - `Launcher`, `Launcher.WorkflowTests`: desktop launcher and its tests.
 - `tools`: build, packaging, release and validation scripts with their tests.
 - `art`: editable sources of shipped artwork and models.
-- `docs`: development, release and CI documentation; `docs/design`: product and design decisions.
+- `docs`: development, release and CI documentation; `docs/design`: product and design decisions; `docs/archive`: completed one-off records. See [where documentation belongs](#where-documentation-belongs).
 - `ASSETS.md`: provenance of all assets.
 
 ## Setup, build and test
@@ -35,6 +35,22 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 - Follow [data migrations](docs/data-migrations.md) for every persistent-data format change. Never silently reset a player's save.
 - The launcher owns updates; Unity must not overwrite its running installation. Stable downloads and updates come only from this repository's GitHub Releases.
 - Do not commit machine-specific paths or local tool configuration.
+
+## Where documentation belongs
+
+| File | Audience and content |
+|---|---|
+| `README.md` | Players: what the game is, downloads, current status, feedback and license summary. No development, build or agent instructions. |
+| `CONTRIBUTING.md` | Visitors: how to give feedback and how to clone the repository. |
+| `AGENTS.md` | Agents: binding rules and workflow. Link to details instead of repeating them. |
+| `docs/development.md` | Maintainers: setup, local tools, previews and day-to-day workflows. |
+| `docs/ci-validation.md`, `docs/releasing.md`, `docs/release-test.md`, `docs/data-migrations.md` | CI, release, installation and update testing, and persistent-data procedures. |
+| `docs/design/` | Product and design decisions, design guides, prompts and review records. |
+| `docs/archive/` | Completed one-off records, such as finished migrations and upgrade assessments, when no other file covers them. |
+| `ASSETS.md`, `ASSET-LICENSE.md`, `LICENSE` | Asset provenance and licenses. |
+| Release notes | Players; generated from Conventional Commit PR titles. |
+
+Put new documentation into the matching file instead of creating a new top-level file. Move a record to `docs/archive/` once it only describes completed work, and update links to it.
 
 ## Writing style for a public repository
 
