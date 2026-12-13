@@ -53,6 +53,35 @@ installing updates or quitting to an updater. Preview settings use a separate pe
 directory (`LeonHorner/LegendOfCat Preview`). The painted menu, Settings and Golden River entry
 are the same UI as the release build; simulation tools are compiled out of release builds.
 
+## Developer mode
+
+A hidden developer mode speeds up level testing. It is available in the Editor, preview builds and release builds:
+
+- **Unlock:** automatic in the Editor and preview builds. In release builds, start the game with `--dev` or click the version number in Settings five times. Unlocking only reveals the **Developer mode** switch in the main-menu Settings; the mode starts off.
+- **Session only:** nothing is written to settings or save files. Every game start begins with the mode off and all options reset.
+- **No progress:** a run started in developer mode never saves best times, completion or other progress. The finish screen shows the time with "Developer mode: this result was not saved." Regular settings such as volume are still saved.
+- **Run boundary:** the mode can only be switched in the main-menu Settings, never during a run. While it is on, every run start, including Restart and Play again from the menus, first asks whether to start in developer mode or turn it off and start. R and Backspace inside a run restart directly and keep the run's mode.
+- **Badge:** a pink `DEV` badge is shown at the top right while the mode is on. During a run it lists the active options, for example `DEV · invulnerable · fly`.
+
+Options can be changed during a run on the **Developer** page of the pause menu, where each option has a one-line explanation, or with keyboard shortcuts. Shortcuts work only during a run with the mode on; there are no controller shortcuts and no rebinding. F11 stays the fullscreen toggle.
+
+| Key | Option |
+|---|---|
+| F1 | Open or close the Developer page (pauses the run) |
+| F2 | Invulnerable: no water reset, no shark, no combat damage; Mika can walk on the water surface |
+| F3 | Fly: no gravity; arrow keys, WASD or the left stick; hold Shift to fly faster |
+| F4 | Fly collision (on by default); turn off to fly through platforms |
+| F5 | Show colliders: solid platforms (green), moving supports (cyan), checkpoint and trigger zones (yellow), Mika (pink), water surface (blue) |
+| F6 | Show camera bounds: left and right limits (red), vertical dead zone (orange), fixed-height section (purple) |
+| F7 | Show Mika's course-local position, the active checkpoint and the frame rate |
+| F8 | Open the jump list directly |
+
+Overlays show a color legend at the bottom left.
+
+**Jump points** appear only inside a level, grouped by area and in route order. A level registers them in one place: `MovementCourse` adds every checkpoint automatically and lists named places (start, vertical lift, finale gate approach) in `NamedJumpPoints`. A new entry appears in the menu without menu changes; another area, such as the cave, uses its own group name. A jump leaves the run as if Mika had arrived on foot: earlier checkpoints count as reached, later ones do not, Retry returns to the last reached checkpoint, and the run timer keeps running. Tests can use `MovementCourse.JumpTo` with the same points.
+
+Time scaling, frame stepping and unlocking levels are not part of the developer mode.
+
 ## Official Unity agent connection
 The official com.unity.pipeline package is pinned to 0.9.0-exp.1. Open this project in Unity before using the connection.
 The verified local CLI version is 1.0.0-beta.13. Run unity status to check readiness, then unity command get_hierarchy for a read-only check.
