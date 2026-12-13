@@ -52,16 +52,15 @@ public sealed class DeveloperModeTests
     }
 
     [Test]
-    public void TheModeCannotBeEnabledWhileLockedOrSwitchedDuringARun()
+    public void TheModeCannotBeEnabledWhileLockedOrTurnedOffDuringARun()
     {
         Static("StartSession", false);
         Assert.That(Static("TrySetEnabled", true, false), Is.False, "A locked mode cannot be turned on.");
         Static("StartSession", true);
-        Assert.That(Static("TrySetEnabled", true, true), Is.False, "No switching during a run.");
-        Assert.That(ModeFlag("Enabled"), Is.False);
-        Assert.That(Static("TrySetEnabled", true, false), Is.True);
-        Assert.That(Static("TrySetEnabled", false, true), Is.False, "Not even off during a run.");
+        Assert.That(Static("TrySetEnabled", true, true), Is.True, "A run can be switched to developer mode.");
+        Assert.That(Static("TrySetEnabled", false, true), Is.False, "It can never be turned off during a run.");
         Assert.That(ModeFlag("Enabled"), Is.True);
+        Assert.That(Static("TrySetEnabled", false, false), Is.True, "Outside runs it switches freely.");
     }
 
     [Test]
@@ -192,12 +191,16 @@ public sealed class DeveloperModeTests
         try {
             SetField(menu, "campaignProgressPath", path);
             Call(menu, "LoadCampaignProgress");
+            // The run starts normally; developer mode is turned on in the middle of it.
             Static("StartSession", true);
-            Assert.That(Static("TrySetEnabled", true, false), Is.True);
             Call(menu, "OpenLevel", "golden-river");
             var course = (Behaviour)Field(menu, "course");
             yield return null;
-            Assert.That(Static("TrySetEnabled", false, Field(menu, "course") != null), Is.False, "The run keeps its mode.");
+            Assert.That(Field(menu, "developerRun"), Is.False);
+            Call(menu, "EnableDeveloperModeDuringRun");
+            Assert.That(ModeFlag("Enabled"), Is.True);
+            Assert.That(Field(menu, "developerRun"), Is.True, "Turning the mode on makes the whole run a developer run.");
+            Assert.That(Static("TrySetEnabled", false, true), Is.False, "The run keeps its mode.");
 
             var cat = (Behaviour)Read(course, "Cat");
             var exit = (Vector2)course.GetType().GetField("LevelOneGateCenter").GetValue(null);

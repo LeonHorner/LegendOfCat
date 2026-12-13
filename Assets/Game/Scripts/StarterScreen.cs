@@ -136,6 +136,7 @@ public sealed partial class StarterScreen : MonoBehaviour
         lastCompletionDeveloper = false;
         developerRun = DeveloperMode.Enabled;
         developerPage = 0;
+        confirmDeveloperInRun = false;
         course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
         gameplaySettings = false;
     }
@@ -581,6 +582,7 @@ public sealed partial class StarterScreen : MonoBehaviour
     void ToggleGameplayPause()
     {
         if (pendingDeveloperStart != null) { ApplyDeveloperStartChoice(3); return; }
+        if (confirmDeveloperInRun) { confirmDeveloperInRun = false; gameplayMenuVisible = false; return; }
         if (developerPage != 0 && ActiveRun != null && (ActiveRun.Paused || RunFinished())) {
             developerPage = developerPage == 2 ? 1 : 0;
             gameplayMenuVisible = false;

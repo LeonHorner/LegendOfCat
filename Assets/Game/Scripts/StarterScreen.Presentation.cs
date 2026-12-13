@@ -379,6 +379,7 @@ public sealed partial class StarterScreen
         if (!paused && !finished) {
             gameplaySettings = false;
             developerPage = 0;
+            confirmDeveloperInRun = false;
             if (gameplayMenuVisible) {
                 previousFocus.Clear();
                 GUI.FocusControl(null);
@@ -410,10 +411,12 @@ public sealed partial class StarterScreen
         GUILayout.BeginArea(new Rect((region.width - panelWidth) / 2, (region.height - panelHeight) / 2, panelWidth, panelHeight), panelStyle);
         bool resume = false, retry = false, restart = false, menu = false, settings = false, back = false;
         bool developer = false, developerBack = false, openJumps = false, jumpBack = false;
-        int warningChoice = 0;
+        int warningChoice = 0, enableChoice = 0;
         JumpPoint jumpTarget = null;
         if (pendingDeveloperStart != null) {
             warningChoice = DrawDeveloperStartWarning();
+        } else if (confirmDeveloperInRun) {
+            enableChoice = DrawInRunDeveloperConfirmation();
         } else if (developerPage == 1) {
             developerBack = DrawDeveloperOptions(out openJumps);
         } else if (developerPage == 2) {
@@ -422,6 +425,7 @@ public sealed partial class StarterScreen
             Label("Settings", headingStyle);
             gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
             DrawPlaySettings(true);
+            DrawInRunDeveloperSetting();
             GUILayout.EndScrollView();
             back = Button("Back to pause", fixedNavigation: true);
         } else {
@@ -460,6 +464,8 @@ public sealed partial class StarterScreen
         GUI.depth = oldDepth;
 
         if (warningChoice != 0) { ApplyDeveloperStartChoice(warningChoice); return; }
+        if (enableChoice == 1) { EnableDeveloperModeDuringRun(); return; }
+        if (enableChoice == 2) { confirmDeveloperInRun = false; gameplayMenuVisible = false; return; }
         if (developerBack || jumpBack || openJumps || developer) {
             developerPage = developer || jumpBack ? 1 : openJumps ? 2 : 0;
             developerScroll = Vector2.zero;

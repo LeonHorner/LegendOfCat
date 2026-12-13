@@ -11,6 +11,8 @@ public sealed partial class StarterScreen
     // True when the current run was started with developer mode on. Such runs never save results.
     bool developerRun;
     bool lastCompletionDeveloper;
+    // The in-run confirmation before developer mode is turned on for the current run.
+    bool confirmDeveloperInRun;
     // A run start waiting for the developer-mode warning to be answered.
     Action pendingDeveloperStart;
     bool wasDeveloperWarning;
@@ -66,6 +68,50 @@ public sealed partial class StarterScreen
     {
         // The menu shows the switch only outside runs; this guard keeps that rule for every caller.
         DeveloperMode.TrySetEnabled(value, ActiveRun != null);
+    }
+
+    // Turning the mode on during a run makes the whole run a developer run: its result is never saved.
+    // There is no way back during the run; the mode is turned off only in the main-menu settings.
+    void EnableDeveloperModeDuringRun()
+    {
+        if (ActiveRun == null || DeveloperMode.Enabled) return;
+        if (!DeveloperMode.TrySetEnabled(true, true)) return;
+        developerRun = true;
+        confirmDeveloperInRun = false;
+        gameplaySettings = false;
+        developerPage = 1;
+        developerScroll = Vector2.zero;
+        gameplayMenuVisible = false;
+    }
+
+    // In-run settings: offer turning the mode on (never off) once it is unlocked.
+    void DrawInRunDeveloperSetting()
+    {
+        if (!DeveloperMode.Unlocked) return;
+        GUILayout.Space(12);
+        Label("Developer", headingStyle);
+        if (DeveloperMode.Enabled) {
+            Label("Developer mode is on for this run. It can only be turned off in the main menu settings.", smallStyle);
+            return;
+        }
+        if (Button("Turn on developer mode...", "developer-enable")) {
+            confirmDeveloperInRun = true;
+            gameplayMenuVisible = false;
+        }
+        Label("Turning it on during a run cannot be undone until you return to the main menu.", smallStyle);
+    }
+
+    // Returns 1 to turn the mode on for this run, 2 to go back.
+    int DrawInRunDeveloperConfirmation()
+    {
+        Label("Turn on developer mode?", headingStyle);
+        Label("The current run's progress will no longer count: nothing from this run will be saved, " +
+            "including best times and completion. Developer mode cannot be turned off during this run; " +
+            "turn it off in the main menu settings.", smallStyle);
+        GUILayout.Space(8);
+        if (Button("Turn on developer mode", "developer-enable-confirm", true)) return 1;
+        if (Button("Back to settings", "developer-enable-back", true)) return 2;
+        return 0;
     }
 
     bool RunFinished()

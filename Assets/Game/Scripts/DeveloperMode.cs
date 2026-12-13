@@ -52,10 +52,11 @@ public static class DeveloperMode
         return true;
     }
 
-    // The mode is chosen before a run starts; it never changes while a run is active.
+    // The mode is switched freely outside runs. During a run it can only be turned on,
+    // which makes that run a developer run; it can never be turned off mid-run.
     public static bool TrySetEnabled(bool value, bool runActive)
     {
-        if (runActive || (value && !Unlocked)) return false;
+        if ((runActive && !value) || (value && !Unlocked)) return false;
         Enabled = value;
         if (!value) ResetOptions();
         return true;
