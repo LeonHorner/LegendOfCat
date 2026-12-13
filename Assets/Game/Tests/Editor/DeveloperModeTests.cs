@@ -147,13 +147,15 @@ public sealed class DeveloperModeTests
             Assert.That((string)Read(points[0], "Name"), Is.EqualTo("Start"));
 
             Call(run, "Advance", 20f);
+            // The first frame already advanced the timer; jumps must not change it.
+            float elapsed = (float)Read(run, "ElapsedSeconds");
             var gate = Point("Finale gate approach");
             Call(course, "JumpTo", gate);
             Assert.That(Vector2.Distance(Local(), (Vector2)Read(gate, "Position")), Is.LessThan(.01f));
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(2));
             Assert.That(State(1), Is.EqualTo("Reached"));
             Assert.That(State(2), Is.EqualTo("Active"));
-            Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(20f));
+            Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(elapsed));
 
             var lift = Point("Vertical lift");
             Call(course, "JumpTo", lift);
@@ -165,7 +167,7 @@ public sealed class DeveloperModeTests
             Call(course, "JumpTo", Point("Start"));
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(0));
             Assert.That(State(1), Is.EqualTo("Unreached"));
-            Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(20f));
+            Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(elapsed));
         } finally {
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);
