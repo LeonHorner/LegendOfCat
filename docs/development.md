@@ -27,19 +27,19 @@ Agree on a small interface, an integration owner or dependency sequencing when c
 do not independently edit another feature's entry point or metadata. See AGENTS.md for the full rules.
 
 ## Prepare a merge
-Draft PRs do not trigger full CI. Ready-for-review PRs automatically run **Prepare merge** on opening, reopening, becoming ready and new commits; title/base edits also revalidate. A new run for the same PR cancels the older one, never another PR's run. There is no automatic merge.
+Draft PRs do not trigger full CI. Ready-for-review PRs automatically run **Prepare merge** on opening, reopening, becoming ready and new commits. Title and description edits do not restart it; the separate **PR title** workflow checks the title within seconds and sets the `pr-title` status. A new run for the same PR cancels the older one, never another PR's run. There is no automatic merge.
 
 1. Review newly merged PRs, merge current main normally into the feature branch, and preserve both features when resolving conflicts. Inspect the relevant end-to-end behavior and update PR integration/risk notes without rewriting published history.
 2. Finish documentation/self-review and mark the PR **Ready for review**. This triggers automatic validation; subsequent pushes and normal `main` merges trigger a fresh run. Draft work remains unvalidated.
 3. If the automatic workflow did not run, use **Actions > Prepare merge** and enter the PR number. CLI fallback: `gh workflow run pull-request.yml -f pr_number=123`. Do not start both unnecessarily. Agents ask before starting it.
-4. Preflight checks the live PR's title, branch and base. Unity tests and the Windows/Linux player and launcher builds then run independently, all checked out at the exact PR head SHA; Linux also receives the packaged-payload startup smoke check.
-5. After every required job passes, the final gate rechecks the PR revision/base/title and marks **merge-ready** on the exact head. Tests and logs remain as downloadable workflow artifacts. An outdated base, changed PR, failed or skipped required job cannot grant readiness.
+4. Preflight checks the live PR's branch and base and decides the validation scope from the changed files (see [CI validation](ci-validation.md#validation-scope)). Unity tests, the Windows/Linux player builds and the Windows/Linux startup smoke test run for every code change, all checked out at the exact PR head SHA. Installer and update packaging and the update tests run when packaging, the launcher, tools, workflows or settings change.
+5. After every required job passes, the final gate rechecks the PR revision and base and marks **merge-ready** on the exact head. Tests and logs remain as downloadable workflow artifacts. An outdated base, changed PR, failed or skipped required job cannot grant readiness.
 6. Merge only when explicitly authorized: `gh pr merge 123 --squash --delete-branch --match-head-commit <validated-sha>`.
 
 See [CI validation and measurements](ci-validation.md) for the trigger, safety and performance contracts.
 
-Main requires a PR, resolved conversations, the merge-ready status, an up-to-date branch and one approving review from a maintainer other than the PR author.
-Normal merge commits and rebase merges into main are disabled. Force-pushes and deletion of main are blocked, with no bypass actors.
+Main requires a PR, resolved conversations, the merge-ready and pr-title statuses, an up-to-date branch and one approving review from a maintainer other than the PR author. A new commit dismisses earlier approvals.
+Normal merge commits and rebase merges into main are disabled. Force-pushes and deletion of main are blocked. Repository administrators can bypass these rules.
 Agents must never force-push any branch. Feature branches may merge main normally to update their base.
 A requested issue implementation stops at a ready PR with final validation results; it does not imply permission to merge or release.
 
