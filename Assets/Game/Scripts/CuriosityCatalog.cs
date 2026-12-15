@@ -43,7 +43,7 @@ public static class CuriosityCatalog
     public static readonly IReadOnlyList<Level> Levels = new[] {
         new Level("golden-river", "Golden River",
             new CuriosityDefinition("river-shell", "River shell",
-                "Polished by the river and left high above the broad bank where the climb begins.",
+                "Polished smooth by the river and tucked away in the cave beneath Golden River.",
                 ClimbBank + new Vector2(1.5f, 1.9f)))
     };
 

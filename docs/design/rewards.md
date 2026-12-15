@@ -92,7 +92,8 @@ session-only pickups.
 Placement until the river cave exists: the only curiosity (`river-shell`) sits
 one deliberate jump above the broad bank where the Golden River climb begins.
 Its final place is the river cave beneath Golden River; moving it there belongs
-to the cave work.
+to the cave work. Its hint already describes the cave, so until the move the
+hint and the temporary spot do not match.
 
 ## Curiosity artwork
 
