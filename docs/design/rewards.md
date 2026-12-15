@@ -74,21 +74,63 @@ session-only pickups.
   the finish screen lists each new keepsake. A completion that cannot be saved
   awards nothing. Saved keepsakes show as a faint outline in the level and are
   never awarded again.
-- The main menu has a **Keepsakes** page with a count, the names of collected
-  keepsakes and gray silhouettes with hints for missing ones.
+- Each keepsake shows its artwork from `Resources/Keepsakes/<id>.png` in the
+  level (0.75 units square, a small find next to Mika) and on the collection
+  page. A keepsake without artwork falls back to a generated placeholder
+  diamond. `KeepsakeArtworkImport` imports new keepsake artwork as a single
+  bilinear sprite without mipmaps.
+- The main menu has a **Keepsakes** page with a count, the names and full-color
+  artwork of collected keepsakes and gray silhouettes with hints for missing ones.
 
-Placeholders until review: the keepsake artwork is a generated diamond, and
-the only keepsake (`river-feather`) sits one deliberate jump above the broad
-bank where the Golden River climb begins.
+Placement until the river cave exists: the only keepsake (`river-shell`) sits
+one deliberate jump above the broad bank where the Golden River climb begins.
+Its final place is the river cave beneath Golden River; moving it there belongs
+to the cave work.
+
+## Keepsake artwork
+
+Decision (2026-12-15): maintainers chose a river-polished snail shell as the
+Golden River keepsake, replacing the unreleased placeholder id `river-feather`
+with `river-shell`. Its cream and gold body, dark outline and light core stay
+readable at about 32 pixels, in grayscale and against light and dark scenery.
+Maintainers also kept the golden feather as an option for a keepsake in another
+level; its artwork waits in `art/keepsakes/feather.png` until that level assigns
+it an id and moves it to `Assets/Game/Resources/Keepsakes/`. A glowing cave
+pebble (lost against dark scenery, veins vanish in grayscale) and a brass bell
+were the other candidates and are not kept.
+
+- **Tool:** Antigravity image generation (`image-generator` subagent of the
+  Antigravity CLI, driven by `agy -p`), model identifier not exposed.
+- **Date:** 2026-12-15.
+- **Background:** the generator returned 1024 x 1024 RGBA PNGs with a real alpha
+  channel; no chroma key was needed.
+- **Processing:** cropped to the visible pixels and scaled with bicubic
+  filtering into a 256 x 256 transparent canvas with a 10 percent margin. No
+  repainting or color changes.
+- **CLI notes:** `agy -p` exits when the agent ends its turn, so the prompt
+  tells it to wait for the subagent and to run no shell commands; the reply is
+  the saved file path.
+
+Shared prompt opening for both objects:
+
+> Hand-painted 2D platformer game item icon in the Golden River style: warm golden late-afternoon light from the upper left, palette of warm gold, deep teal and cool blue-violet, crisp painterly brushwork, never blurry. One single centered object filling about 70 percent of a square 1:1 canvas, with a clear bold silhouette, a darker painted outline all around the object and a bright light core or highlight so it stays readable at 32 pixels, in grayscale and against both light and dark scenery. Background: genuinely transparent, output a 32-bit RGBA PNG with a real alpha channel, fully transparent around the object with clean anti-aliased edges, no fake checkerboard, no white or colored backdrop, no halo. No cast shadow, no ground plane, no water, no rocks under it, no sparkles detached from the object, no text, no frame, no border, no watermark, no cat, no character.
+
+Shell subject (`river-shell.png`):
+
+> Subject: a small river-polished spiral snail shell found in a river cave, smooth worn cream and gold surface with soft blue-violet bands, a glossy pale highlight on its top curve.
+
+Feather subject (`art/keepsakes/feather.png`):
+
+> Subject: a single long golden feather with deep teal tips, its quill end wrapped once by a thin dark twisted root, drawn as one compact diagonal object.
 
 ## Completion evidence still required
 
-- Final keepsake artwork and missing-item preview, with provenance.
 - Review the placement, pickup feedback and collection page in play, at a
-  small size and in grayscale; preserve a screenshot or short recording.
+  small size and in grayscale; attach a screenshot or short recording to the PR.
+- Move the keepsake into the river cave once the cave is on the branch.
 - Developer-mode runs (#111) must not save keepsakes; this follows from the
   developer-mode completion rule once both features are on `main`.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 
-Issue #15 remains incomplete until its artwork, review and validation are done.
+Issue #15 remains incomplete until its placement review and validation are done.

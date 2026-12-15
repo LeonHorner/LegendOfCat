@@ -62,7 +62,7 @@ public sealed partial class StarterScreen
                 GUILayout.BeginHorizontal();
                 var icon = GUILayoutUtility.GetRect(44, 44, GUILayout.Width(44), GUILayout.Height(44));
                 if (Event.current.type == EventType.Repaint)
-                    GUI.DrawTexture(icon, KeepsakePickup.PlaceholderTexture, ScaleMode.ScaleToFit, true, 0,
+                    GUI.DrawTexture(icon, KeepsakePickup.TextureFor(keepsake.Id), ScaleMode.ScaleToFit, true, 0,
                         collected ? Color.white : new Color(.3f, .3f, .3f, .9f), 0, 0);
                 GUILayout.Space(10);
                 GUILayout.BeginVertical();

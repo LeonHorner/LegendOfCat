@@ -112,7 +112,7 @@ public sealed class CampaignProgress
         return $"{hundredths / 6000:00}:{hundredths / 100 % 60:00}.{hundredths % 100:00}";
     }
 
-    // Stable lowercase ids such as "river-feather"; they never change once shipped.
+    // Stable lowercase ids such as "river-shell"; they never change once shipped.
     public static bool IsValidKeepsakeId(string id) => id != null && id.Length <= 64 && KeepsakeId.IsMatch(id);
 
     JObject Level(string id) => Available ? file.Data["levels"][id] as JObject : null;

@@ -447,8 +447,10 @@ public sealed partial class StarterScreen : MonoBehaviour
                 yield break;
             }
         }
-        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings") {
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings" || view == "level-one-keepsake") {
             OpenLevelOne();
+            if (view == "level-one-keepsake")
+                course.Cat.RespawnAt(MovementCourse.UpperRouteEntrance);
             if (view == "level-one-audio")
                 course.Cat.RespawnAt(MovementCourse.LevelOneCheckpointSpawns[0] - Vector2.right * 5);
             if (view == "level-one-water")
@@ -471,7 +473,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             if (view == "level-one-ascent") course.StartAscentPreview();
             if (view == "level-one-lift") course.StartVerticalLiftPreview();
         }
-        else if (view == "menu" || view == "settings" || view == "sound-credits") page = view;
+        else if (view == "menu" || view == "settings" || view == "sound-credits" || view == "keepsakes") page = view;
         else if (!string.IsNullOrEmpty(view)) {
             page = "updates";
             state = view;

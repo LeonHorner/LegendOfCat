@@ -71,7 +71,7 @@ public sealed class KeepsakeIntegrationTests
 
             // Found after the active checkpoint: a retry offers it again.
             Touch(course);
-            Assert.That(Pending(course), Is.EqualTo(new[] { "river-feather" }));
+            Assert.That(Pending(course), Is.EqualTo(new[] { "river-shell" }));
             Assert.That(State(course), Is.EqualTo("FoundThisRun"));
             Assert.That((string)Field(menu, "keepsakeNotice"), Does.Contain("Finish the level to keep it"));
             Call(course, "RetryCheckpoint");
@@ -82,7 +82,7 @@ public sealed class KeepsakeIntegrationTests
             Touch(course);
             Assert.That(Call(run, "TryActivateCheckpoint", 1, spawns[0], true), Is.True);
             Call(course, "RetryCheckpoint");
-            Assert.That(Pending(course), Is.EqualTo(new[] { "river-feather" }));
+            Assert.That(Pending(course), Is.EqualTo(new[] { "river-shell" }));
             Assert.That(State(course), Is.EqualTo("FoundThisRun"));
             Call(course, "RestartRun");
             Assert.That(Pending(course), Is.Empty);
@@ -99,8 +99,8 @@ public sealed class KeepsakeIntegrationTests
                 Call(cat, "FixedUpdate"); Physics2D.Simulate(.02f); Call(course, "Update");
             }
             Assert.That(Read(course, "HasReachedExit"), Is.True, "Mika must reach the real Golden River exit.");
-            Assert.That(File.ReadAllText(path), Does.Contain("river-feather"));
-            Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New keepsake: River feather!"));
+            Assert.That(File.ReadAllText(path), Does.Contain("river-shell"));
+            Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New keepsake: River shell!"));
             Assert.That(State(course), Is.EqualTo("Saved"));
             Assert.That(Call(menu, "CollectedKeepsakes"), Is.EqualTo(1));
 
@@ -140,5 +140,38 @@ public sealed class KeepsakeIntegrationTests
                 ids.Add((string)Read(level, "Id") + "/" + id);
             }
         Assert.That(ids, Is.Unique);
+    }
+
+    // Every keepsake ships its own artwork, imported as a single bilinear sprite without mipmaps,
+    // and the level and the collection page show that texture instead of the placeholder.
+    [Test]
+    public void EveryCatalogKeepsakeHasImportedArtwork()
+    {
+        var catalog = RuntimeType("KeepsakeCatalog");
+        var pickup = RuntimeType("KeepsakePickup");
+        foreach (var level in ((IEnumerable)catalog.GetField("Levels").GetValue(null)).Cast<object>())
+            foreach (var keepsake in ((IEnumerable)Read(level, "Keepsakes")).Cast<object>()) {
+                string id = (string)Read(keepsake, "Id");
+                var importer = UnityEditor.AssetImporter.GetAtPath("Assets/Game/Resources/Keepsakes/" + id + ".png") as UnityEditor.TextureImporter;
+                Assert.That(importer, Is.Not.Null, id + " has no artwork.");
+                Assert.That(importer.textureType, Is.EqualTo(UnityEditor.TextureImporterType.Sprite), id);
+                Assert.That(importer.spriteImportMode, Is.EqualTo(UnityEditor.SpriteImportMode.Single), id);
+                Assert.That(importer.alphaIsTransparency, Is.True, id);
+                Assert.That(importer.mipmapEnabled, Is.False, id);
+                Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Bilinear), id);
+                var texture = Resources.Load<Texture2D>("Keepsakes/" + id);
+                Assert.That(texture.width, Is.EqualTo(256), id);
+                Assert.That(texture.height, Is.EqualTo(256), id);
+                var shown = (Texture2D)pickup.GetMethod("TextureFor").Invoke(null, new object[] { id });
+                Assert.That(shown, Is.SameAs(texture), id);
+            }
+    }
+
+    [Test]
+    public void AKeepsakeWithoutArtworkShowsThePlaceholder()
+    {
+        var pickup = RuntimeType("KeepsakePickup");
+        var shown = (Sprite)pickup.GetMethod("SpriteFor").Invoke(null, new object[] { "no-such-keepsake" });
+        Assert.That(shown, Is.SameAs(pickup.GetProperty("PlaceholderSprite").GetValue(null)));
     }
 }

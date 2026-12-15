@@ -1,10 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// A keepsake in the level. The visual is a generated placeholder until the artwork is made;
-// gameplay (touch zone, states) does not depend on the artwork.
+// A keepsake in the level. Its artwork is Resources/Keepsakes/<id>.png; a keepsake without artwork
+// shows a generated placeholder. Gameplay (touch zone, states) does not depend on the artwork.
 public sealed class KeepsakePickup : MonoBehaviour
 {
     public enum PickupState { Available, FoundThisRun, Saved }
+    // World size of the keepsake's square canvas: a small find next to Mika.
+    const float WorldSize = .75f;
     public KeepsakeDefinition Definition { get; private set; }
     public PickupState State { get; private set; }
     SpriteRenderer visual;
@@ -13,6 +16,22 @@ public sealed class KeepsakePickup : MonoBehaviour
     float clock;
     static Texture2D placeholder;
     static Sprite placeholderSprite;
+    static readonly Dictionary<string, Sprite> artwork = new Dictionary<string, Sprite>();
+
+    // The keepsake's artwork, or the placeholder when none is imported. The collection page uses the same texture.
+    public static Texture2D TextureFor(string id) => SpriteFor(id).texture;
+
+    public static Sprite SpriteFor(string id)
+    {
+        if (artwork.TryGetValue(id, out var sprite) && sprite) return sprite;
+        var texture = Resources.Load<Texture2D>("Keepsakes/" + id);
+        if (!texture) return PlaceholderSprite;
+        sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one * .5f, texture.width);
+        sprite.name = "Keepsake " + id;
+        sprite.hideFlags = HideFlags.HideAndDontSave;
+        artwork[id] = sprite;
+        return sprite;
+    }
 
     public static Sprite PlaceholderSprite
     {
@@ -26,8 +45,6 @@ public sealed class KeepsakePickup : MonoBehaviour
         }
     }
 
-    public static Texture2D PlaceholderTexture { get { var _ = PlaceholderSprite; return placeholder; } }
-
     public static KeepsakePickup Create(Transform course, KeepsakeDefinition definition)
     {
         var item = new GameObject("Keepsake " + definition.Id);
@@ -37,9 +54,9 @@ public sealed class KeepsakePickup : MonoBehaviour
         pickup.Definition = definition;
         pickup.home = definition.Position;
         pickup.visual = item.AddComponent<SpriteRenderer>();
-        pickup.visual.sprite = PlaceholderSprite;
+        pickup.visual.sprite = SpriteFor(definition.Id);
         pickup.visual.sortingOrder = 20;
-        item.transform.localScale = Vector3.one * .7f;
+        item.transform.localScale = Vector3.one * WorldSize;
         pickup.touchZone = item.AddComponent<CircleCollider2D>();
         pickup.touchZone.isTrigger = true;
         pickup.touchZone.radius = .5f;
@@ -69,7 +86,7 @@ public sealed class KeepsakePickup : MonoBehaviour
         transform.localPosition = home + Vector2.up * Mathf.Sin(clock * 2.2f) * .08f;
     }
 
-    // A warm diamond with a dark outline and a light core; readable in grayscale and at small sizes.
+    // Fallback for a keepsake without artwork: a warm diamond with a dark outline and a light core.
     static Texture2D CreatePlaceholder()
     {
         const int size = 48;

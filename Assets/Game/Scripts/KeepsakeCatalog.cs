@@ -37,13 +37,14 @@ public static class KeepsakeCatalog
     }
 
     // Placeholder placement for review in play: above the broad bank at the start of the climb,
-    // one deliberate jump off the required route. Final artwork and placement are still open.
+    // one deliberate jump off the required route. The final place is the river cave beneath Golden River.
     static readonly Vector2 ClimbBank = MovementCourse.UpperRouteEntrance;
 
     public static readonly IReadOnlyList<Level> Levels = new[] {
         new Level("golden-river", "Golden River",
-            new KeepsakeDefinition("river-feather", "River feather",
-                "Caught high above the broad bank where the climb begins.", ClimbBank + new Vector2(1.5f, 1.9f)))
+            new KeepsakeDefinition("river-shell", "River shell",
+                "Polished by the river and left high above the broad bank where the climb begins.",
+                ClimbBank + new Vector2(1.5f, 1.9f)))
     };
 
     public static IReadOnlyList<KeepsakeDefinition> ForLevel(string id) =>

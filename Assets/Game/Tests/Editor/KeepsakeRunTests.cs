@@ -31,13 +31,13 @@ public class KeepsakeRunTests
     public void AFindStaysPendingUntilTheLevelIsCompleted()
     {
         var run = new Run();
-        Assert.That(run.Collect("river-feather", 0), Is.True);
-        Assert.That(run.Collected("river-feather"), Is.True);
-        Assert.That(run.Permanent("river-feather"), Is.False);
-        Assert.That(run.Pending, Is.EqualTo(new[] { "river-feather" }));
+        Assert.That(run.Collect("river-shell", 0), Is.True);
+        Assert.That(run.Collected("river-shell"), Is.True);
+        Assert.That(run.Permanent("river-shell"), Is.False);
+        Assert.That(run.Pending, Is.EqualTo(new[] { "river-shell" }));
 
         run.Commit();
-        Assert.That(run.Permanent("river-feather"), Is.True);
+        Assert.That(run.Permanent("river-shell"), Is.True);
         Assert.That(run.Pending, Is.Empty);
     }
 
@@ -45,13 +45,13 @@ public class KeepsakeRunTests
     public void CheckpointRetryKeepsFindsMadeBeforeTheActiveCheckpoint()
     {
         var run = new Run();
-        run.Collect("river-feather", 0);
+        run.Collect("river-shell", 0);
         run.Collect("moss-stone", 1);
         run.Collect("old-bell", 2);
 
         // Mika reached checkpoint 2 and falls: the bell was found after it and lies ahead again.
         run.Retry(2);
-        Assert.That(run.Pending, Is.EqualTo(new[] { "moss-stone", "river-feather" }));
+        Assert.That(run.Pending, Is.EqualTo(new[] { "moss-stone", "river-shell" }));
         Assert.That(run.Collected("old-bell"), Is.False);
         Assert.That(run.Collect("old-bell", 2), Is.True, "The discarded find can be found again.");
     }
@@ -60,7 +60,7 @@ public class KeepsakeRunTests
     public void RetryWithoutAnyCheckpointDiscardsAllPendingFinds()
     {
         var run = new Run();
-        run.Collect("river-feather", 0);
+        run.Collect("river-shell", 0);
         run.Retry(0);
         Assert.That(run.Pending, Is.Empty);
     }
@@ -68,19 +68,19 @@ public class KeepsakeRunTests
     [Test]
     public void RestartDiscardsPendingFindsButNeverPermanentOnes()
     {
-        var run = new Run("river-feather");
+        var run = new Run("river-shell");
         run.Collect("moss-stone", 1);
         run.Restart();
         Assert.That(run.Pending, Is.Empty);
-        Assert.That(run.Permanent("river-feather"), Is.True);
-        Assert.That(run.Collected("river-feather"), Is.True);
+        Assert.That(run.Permanent("river-shell"), Is.True);
+        Assert.That(run.Collected("river-shell"), Is.True);
     }
 
     [Test]
     public void AKeepsakeIsNeverAwardedTwice()
     {
-        var run = new Run("river-feather");
-        Assert.That(run.Collect("river-feather", 0), Is.False, "Already permanent.");
+        var run = new Run("river-shell");
+        Assert.That(run.Collect("river-shell", 0), Is.False, "Already permanent.");
         Assert.That(run.Collect("moss-stone", 0), Is.True);
         Assert.That(run.Collect("moss-stone", 1), Is.False, "Already pending.");
         run.Commit();
@@ -91,8 +91,8 @@ public class KeepsakeRunTests
     public void InvalidFindsAreRejected()
     {
         var run = new Run();
-        Assert.Throws<ArgumentException>(() => run.Collect("River Feather", 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => run.Collect("river-feather", -1));
+        Assert.Throws<ArgumentException>(() => run.Collect("River Shell", 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => run.Collect("river-shell", -1));
         Assert.That(run.Pending, Is.Empty);
     }
 }
