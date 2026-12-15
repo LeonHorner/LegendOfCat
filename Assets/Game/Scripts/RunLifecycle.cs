@@ -32,6 +32,18 @@ public sealed class RunLifecycle
         return true;
     }
 
+    // Developer jumps may move forward or backward. Time and retries continue;
+    // the run looks as if Mika had arrived on foot with this checkpoint active.
+    public void JumpTo(int sequence, Vector2 spawn)
+    {
+        if (sequence < 0) throw new ArgumentOutOfRangeException(nameof(sequence));
+        ResetTransientState?.Invoke();
+        Checkpoint = sequence;
+        Spawn = sequence == 0 ? Start : spawn;
+        completed = false;
+        Paused = false;
+    }
+
     public void Advance(float deltaSeconds)
     {
         if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0)

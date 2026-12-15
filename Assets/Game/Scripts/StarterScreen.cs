@@ -135,6 +135,12 @@ public sealed partial class StarterScreen : MonoBehaviour
         course.CuriosityFound += ShowCuriosityFound;
         lastCompletion = null;
         lastResult = null;
+        lastCompletionDeveloper = false;
+        developerRun = DeveloperMode.Enabled;
+        developerPage = 0;
+        confirmDeveloperInRun = false;
+        rememberedPoint = null;
+        jumpError = "";
         course.Cat.GetComponent<CatInput>().TogglePause = ToggleGameplayPause;
         gameplaySettings = false;
     }
@@ -209,6 +215,7 @@ public sealed partial class StarterScreen : MonoBehaviour
     void Start()
     {
         if (Environment.GetCommandLineArgs().Contains("--smoke-test")) { Application.Quit(0); return; }
+        StartDeveloperSession();
         preferencesPath = Path.Combine(Application.persistentDataPath, "menu-settings.json");
         LoadPreferences();
         bundledNotesPath = Path.Combine(Application.streamingAssetsPath, ReleaseHistory.BundledFileName);
@@ -257,7 +264,9 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         lastCompletion = completion;
         lastResult = null;
-        if (campaign == null) return;
+        // Developer-mode runs never change saved progress, best times or completion.
+        lastCompletionDeveloper = developerRun || DeveloperMode.Enabled;
+        if (lastCompletionDeveloper || campaign == null) return;
         try {
             string[] found = course != null ? course.Curiosities.Pending : new string[0];
             lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries, found);
@@ -278,6 +287,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             "Time " + CampaignProgress.FormatSeconds(lastCompletion.ElapsedSeconds) + ", " +
             (retries == 0 ? "no falls" : retries == 1 ? "1 fall or retry" : retries + " falls or retries")
         };
+        if (lastCompletionDeveloper) { lines.Add("Developer mode: this result was not saved."); return lines.ToArray(); }
         if (lastResult == null) return lines.ToArray();
         if (!lastResult.Saved) { lines.Add(lastResult.Warning); return lines.ToArray(); }
         string id = lastCompletion.LevelId;
@@ -340,6 +350,7 @@ public sealed partial class StarterScreen : MonoBehaviour
     void Update()
     {
         if (volumeDirty && Time.unscaledTime >= volumeSaveAt) SaveVolumePreference();
+        UpdateDeveloperTools();
         if (display != null) {
             ObserveDisplay();
             if (FullscreenShortcutPressed(Keyboard.current))
@@ -560,7 +571,8 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (ActiveRun != null || applying || state == "applying") return false;
         SaveVolumePreference();
-        if (popup) popup = false;
+        if (pendingDeveloperStart != null) pendingDeveloperStart = null;
+        else if (popup) popup = false;
         else if (page == "settings" || page == "curiosities") page = "menu";
         else if (page == "sound-credits" || page == "updates") page = "settings";
         else return false;
@@ -581,11 +593,16 @@ public sealed partial class StarterScreen : MonoBehaviour
     }
     void ToggleGameplayPause()
     {
+        if (pendingDeveloperStart != null) { ApplyDeveloperStartChoice(3); return; }
+        if (confirmDeveloperInRun) { confirmDeveloperInRun = false; gameplayMenuVisible = false; return; }
+        if (developerPage != 0 && ActiveRun != null && (ActiveRun.Paused || RunFinished())) {
+            developerPage = developerPage == 2 ? 1 : 0;
+            gameplayMenuVisible = false;
+            return;
+        }
         if (gameplaySettings && ActiveRun != null && ActiveRun.Paused) { CloseGameplaySettings(); return; }
         gameplaySettings = false;
-        if (course != null) course.TogglePause();
-        else if (rangedArena != null) rangedArena.TogglePause();
-        else if (stompArena != null) stompArena.TogglePause();
+        PauseOrResumeRun();
     }
     void OnApplicationQuit() { SaveVolumePreference(); ObserveDisplay(true); platform?.Dispose(); }
     string StatusText()

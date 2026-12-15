@@ -13,6 +13,9 @@ public sealed class CatCamera : MonoBehaviour
     public float rightBoundary = 48;
     public Transform courseRoot;
     bool snap = true;
+    // Ascent dead zone around the tracked height, and the course-local x where fixed height ends.
+    public const float UpperEdge = 2.6f, LowerEdge = -2.2f, FixedHeightEndX = 425;
+    public float TrackedHeight => trackedHeight;
     public void Snap() => snap = true;
     void LateUpdate() => Follow(Time.deltaTime);
 
@@ -35,8 +38,8 @@ public sealed class CatCamera : MonoBehaviour
             float localY = courseRoot.InverseTransformPoint(target.position).y;
             float localX = courseRoot.InverseTransformPoint(target.position).x;
             // Follow near the upper edge, leaving ordinary jumps inside a broad resting zone.
-            const float upperEdge = 2.6f, lowerEdge = -2.2f;
-            if (localX < 425) trackedHeight = 1;
+            const float upperEdge = UpperEdge, lowerEdge = LowerEdge;
+            if (localX < FixedHeightEndX) trackedHeight = 1;
             else if (snap) trackedHeight = Mathf.Max(1, localY - upperEdge);
             else if (localY > trackedHeight + upperEdge) trackedHeight = localY - upperEdge;
             else if (localY < trackedHeight + lowerEdge) trackedHeight = Mathf.Max(1, localY - lowerEdge);

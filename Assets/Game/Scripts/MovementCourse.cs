@@ -171,6 +171,20 @@ public sealed class MovementCourse : MonoBehaviour
     public IReadOnlyList<CuriosityPickup> CuriosityPickups => curiosityPickups;
     public event System.Action<CuriosityDefinition> CuriosityFound;
     readonly List<CuriosityPickup> curiosityPickups = new List<CuriosityPickup>();
+    // Developer and test jump targets. Checkpoints are included automatically; a new
+    // named place only needs an entry in NamedJumpPoints to appear in the developer menu.
+    public IReadOnlyList<JumpPoint> JumpPoints { get; private set; }
+    public Camera View => courseCamera;
+    public CatCamera CameraFollow { get; private set; }
+    IEnumerable<JumpPointCatalog.Named> NamedJumpPoints()
+    {
+        yield return new JumpPointCatalog.Named("Start", JumpPointCatalog.MainRoute, Run.Start);
+        if (!LevelOne) yield break;
+        var lift = AscentPlatforms[50];
+        yield return new JumpPointCatalog.Named("Vertical lift", JumpPointCatalog.MainRoute, new Vector2(lift.x, lift.y + 1.27f));
+        var approach = FinaleRoute.Platforms[FinaleRoute.Platforms.Length - 2];
+        yield return new JumpPointCatalog.Named("Finale gate approach", JumpPointCatalog.MainRoute, new Vector2(approach.x, approach.y + 1.27f));
+    }
     public System.Action BackToMenu;
     readonly System.Collections.Generic.List<MovingSupport> supports = new System.Collections.Generic.List<MovingSupport>();
     Sprite square;
@@ -237,6 +251,7 @@ public sealed class MovementCourse : MonoBehaviour
         // Session spawn coordinates belong to this course, not its current world placement.
         Run = new RunLifecycle(player.transform.localPosition);
         Progress = LevelProgress.ForCourse(LevelOne, Run.Start);
+        JumpPoints = JumpPointCatalog.Build(ActiveCheckpoints, NamedJumpPoints());
         Cat.FellOutOfBounds += RetryCheckpoint;
         var input = player.AddComponent<CatInput>();
         input.controller = Cat;
@@ -280,6 +295,7 @@ public sealed class MovementCourse : MonoBehaviour
         bars.backgroundColor = Color.black;
         bars.cullingMask = 0;
         var follow = courseCamera.gameObject.AddComponent<CatCamera>();
+        CameraFollow = follow;
         follow.target = player.transform;
         if (LevelOne && !FindFirstObjectByType<AudioListener>())
             courseCamera.gameObject.AddComponent<AudioListener>();
@@ -471,6 +487,39 @@ public sealed class MovementCourse : MonoBehaviour
         ascentFinished=0; finaleStarted=Run.ElapsedSeconds; finaleFinished=-1;
         RespawnWithProgress(LevelOneCheckpointSpawns[1]);
     }
+    // Leaves the run as if Mika had walked there: earlier checkpoints reached, later ones
+    // not, and Retry returns to the last reached checkpoint. The run timer keeps running.
+    public void JumpTo(JumpPoint point)
+    {
+        if (point == null) throw new System.ArgumentNullException(nameof(point));
+        int checkpoint = point.Checkpoint;
+        Run.JumpTo(checkpoint, JumpPointCatalog.Spawn(ActiveCheckpoints, Run.Start, checkpoint));
+        Progress.SetReachedCheckpoints(checkpoint);
+        // Pending curiosities found at or after the target checkpoint are offered again, as on a retry.
+        Curiosities.Retry(checkpoint);
+        RefreshCuriosities();
+        if (LevelOne) {
+            float now = Run.ElapsedSeconds;
+            if (checkpoint == 0) { IntroductionSeconds = -1; ascentStarted = ascentFinished = -1; finaleStarted = finaleFinished = -1; }
+            if (checkpoint >= 1) {
+                if (IntroductionSeconds < 0) IntroductionSeconds = now;
+                ascentStarted = now; ascentFinished = -1; finaleStarted = finaleFinished = -1;
+            }
+            if (checkpoint >= 2) { ascentFinished = 0; finaleStarted = now; }
+        }
+        foreach (var support in supports) support.ResetPhase();
+        HasReachedExit = false;
+        RespawnWithProgress(point.Position, true);
+        foreach (var support in supports) support.SynchronizePause();
+        GetComponent<GoldenRiverAudio>()?.SynchronizePause();
+    }
+
+    // An arbitrary course-local position, with the checkpoints Mika passes on foot before it.
+    public JumpPoint PointAt(string name, Vector2 position) =>
+        new JumpPoint(name, JumpPointCatalog.Custom, position, JumpPointCatalog.ReachedBefore(ActiveCheckpoints, position));
+
+    public Vector2 CatPosition => transform.InverseTransformPoint(Cat.transform.position);
+
     public void StartAscentPreview() => StartPreviewAt(LevelOneCheckpointSpawns[0]);
     public void StartVerticalLiftPreview()
     {

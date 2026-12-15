@@ -145,12 +145,15 @@ temporary spot (1280 x 720 preview window) and accepted its artwork, size and
 pickup, and the Curiosities page with its found date and "New" marker. Readability in grayscale and at about 32 pixels was checked on the
 candidate sheet; PR #95 has screenshots of the level and the collection page.
 
+Developer mode (#111): a run in developer mode never saves curiosities,
+because its completion is not recorded at all. A developer jump treats pending
+finds like a checkpoint retry to the target checkpoint: finds made at or after
+it are offered again.
+
 ## Completion evidence still required
 
 - Move the curiosity into the river cave after this feature and the cave are
   merged, and check it there in play.
-- Developer-mode runs (#111) must not save curiosities; this follows from the
-  developer-mode completion rule once both features are on `main`.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 

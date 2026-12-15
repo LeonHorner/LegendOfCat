@@ -22,6 +22,14 @@ public sealed class CatController : MonoBehaviour
     public event System.Action FellOutOfBounds;
     public bool Paused { get; private set; }
     public bool Recovering { get; private set; }
+    // Developer tools only: no water recovery or combat damage, and free flight.
+    public bool Invulnerable { get; set; }
+    public bool Flying { get; set; }
+    public bool FlyCollision { get; set; } = true;
+    public Vector2 FlyDirection { get; set; }
+    public bool FlyFast { get; set; }
+    public const float FlySpeed = 9, FastFlySpeed = 24;
+    bool wasFlying;
 
     public void SetRecovering(bool value)
     {
@@ -34,7 +42,7 @@ public sealed class CatController : MonoBehaviour
 
     public void PressJump()
     {
-        if (Recovering) return;
+        if (Recovering || Flying) return;
         Motion.PressJump();
         // Give the current render frame the takeoff state, without advancing physics.
         // Airborne requests keep the existing coyote/buffer rules in FixedUpdate.
@@ -60,9 +68,13 @@ public sealed class CatController : MonoBehaviour
     void FixedUpdate()
     {
         if (Paused || Recovering) return;
+        if (Flying) { FlyStep(); return; }
+        if (wasFlying) LeaveFlight();
         var water = GetComponent<WaterRecovery>();
-        if (water && water.TryEnter()) return;
-        Grounded = false;
+        bool waterFloor = false;
+        if (water && Invulnerable) waterFloor = StandOnWater();
+        else if (water && water.TryEnter()) return;
+        Grounded = waterFloor;
         var filter = new ContactFilter2D { useTriggers = false };
         var count = shape.Cast(Vector2.down, filter, hits, 0.04f);
         Vector2 nextSupportVelocity = Vector2.zero;
@@ -105,6 +117,37 @@ public sealed class CatController : MonoBehaviour
             else ReturnToStart();
         }
     }
+    void FlyStep()
+    {
+        wasFlying = true;
+        shape.isTrigger = !FlyCollision;
+        Grounded = false;
+        supportVelocity = Vector2.zero;
+        leaveGroundSteps = 0;
+        var direction = Vector2.ClampMagnitude(FlyDirection, 1);
+        body.linearVelocity = direction * (FlyFast ? FastFlySpeed : FlySpeed);
+    }
+
+    void LeaveFlight()
+    {
+        wasFlying = false;
+        shape.isTrigger = false;
+        body.linearVelocity = Vector2.zero;
+    }
+
+    // An invulnerable cat treats the water surface as ground instead of starting a recovery.
+    bool StandOnWater()
+    {
+        float surface = fallReference ? fallReference.TransformPoint(new Vector3(0, WaterRecovery.SurfaceY)).y : WaterRecovery.SurfaceY;
+        float sole = shape.bounds.min.y;
+        if (sole > surface + .02f || body.linearVelocity.y > .1f) return false;
+        if (sole < surface) {
+            body.position += Vector2.up * (surface - sole);
+            transform.position = body.position;
+        }
+        return true;
+    }
+
     public void Launch(Vector2 velocity)
     {
         supportVelocity = Vector2.zero;
@@ -142,6 +185,8 @@ public sealed class CatController : MonoBehaviour
     }
     void OnDisable()
     {
+        if (shape) shape.isTrigger = false;
+        wasFlying = false;
         Motion.Reset();
         supportVelocity = Vector2.zero;
         if (body) { body.linearVelocity = Vector2.zero; body.simulated = true; }
