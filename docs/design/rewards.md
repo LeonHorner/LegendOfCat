@@ -140,14 +140,19 @@ Feather subject (`art/curiosities/feather.png`):
 
 > Subject: a single long golden feather with deep teal tips, its quill end wrapped once by a thin dark twisted root, drawn as one compact diagonal object.
 
+Decision (2026-12-15): maintainers reviewed the river shell in play at its
+temporary spot (1280 x 720 preview window) and accepted its artwork, size and
+pickup. Readability in grayscale and at about 32 pixels was checked on the
+candidate sheet; PR #95 has screenshots of the level and the collection page.
+
 ## Completion evidence still required
 
-- Review the placement, pickup feedback and collection page in play, at a
-  small size and in grayscale; attach a screenshot or short recording to the PR.
-- Move the curiosity into the river cave once the cave is on the branch.
+- Move the curiosity into the river cave after this feature and the cave are
+  merged, and check it there in play.
+- Review the collection page in play.
 - Developer-mode runs (#111) must not save curiosities; this follows from the
   developer-mode completion rule once both features are on `main`.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 
-Issue #15 remains incomplete until its placement review and validation are done.
+Issue #15 remains incomplete until the curiosity sits in the river cave and validation is done.
