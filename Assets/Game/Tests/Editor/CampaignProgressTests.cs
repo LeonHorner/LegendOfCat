@@ -42,9 +42,9 @@ public class CampaignProgressTests
         public bool Unlocked(string id) => (bool)Call("IsUnlocked", id);
         public double? Best(string id) => (double?)Call("BestSeconds", id);
         public double? Clean(string id) => (double?)Call("BestCleanSeconds", id);
-        public Outcome Record(string id, double seconds, int retries, params string[] keepsakes) =>
-            new Outcome(Call("RecordCompletion", id, seconds, retries, keepsakes));
-        public string[] Keepsakes(string id) => (string[])Call("Keepsakes", id);
+        public Outcome Record(string id, double seconds, int retries, params string[] curiosities) =>
+            new Outcome(Call("RecordCompletion", id, seconds, retries, curiosities));
+        public string[] Curiosities(string id) => (string[])Call("Curiosities", id);
     }
 
     sealed class Outcome
@@ -56,7 +56,7 @@ public class CampaignProgressTests
         public bool NewBest => Get<bool>("NewBest");
         public bool NewCleanBest => Get<bool>("NewCleanBest");
         public string Warning => Get<string>("Warning");
-        public string[] NewKeepsakes => Get<string[]>("NewKeepsakes");
+        public string[] NewCuriosities => Get<string[]>("NewCuriosities");
     }
 
     Store Open(int riverLayout = 1, int ruinsLayout = 1) => new Store(Progress
@@ -185,7 +185,7 @@ public class CampaignProgressTests
     {
         File.WriteAllText(path, "{\"schemaVersion\":0,\"note\":\"keep\",\"levels\":{" +
             "\"movement-lab\":{\"completed\":true,\"layout\":0,\"bestSeconds\":12}," +
-            "\"golden-river\":{\"completed\":false,\"layout\":1,\"keepsakes\":[\"feather\"]}}}");
+            "\"golden-river\":{\"completed\":false,\"layout\":1,\"curiosities\":[\"feather\"]}}}");
         var result = Open().Record("golden-river", 100, 0);
         Assert.That(result.Saved, Is.True);
         string json = File.ReadAllText(path);
@@ -217,44 +217,44 @@ public class CampaignProgressTests
     }
 
     [Test]
-    public void CompletionMakesFoundKeepsakesPermanentWithoutDuplicates()
+    public void CompletionMakesFoundCuriositiesPermanentWithoutDuplicates()
     {
         var first = Open().Record("golden-river", 150, 1, "river-shell", "moss-stone");
         Assert.That(first.Saved, Is.True);
-        Assert.That(first.NewKeepsakes, Is.EquivalentTo(new[] { "river-shell", "moss-stone" }));
+        Assert.That(first.NewCuriosities, Is.EquivalentTo(new[] { "river-shell", "moss-stone" }));
 
         var again = Open().Record("golden-river", 160, 0, "river-shell", "river-shell", "old-bell");
-        Assert.That(again.NewKeepsakes, Is.EqualTo(new[] { "old-bell" }), "Earlier keepsakes are not awarded twice.");
-        Assert.That(Open().Keepsakes("golden-river"), Is.EquivalentTo(new[] { "river-shell", "moss-stone", "old-bell" }));
+        Assert.That(again.NewCuriosities, Is.EqualTo(new[] { "old-bell" }), "Earlier curiosities are not awarded twice.");
+        Assert.That(Open().Curiosities("golden-river"), Is.EquivalentTo(new[] { "river-shell", "moss-stone", "old-bell" }));
     }
 
     [Test]
-    public void KeepsakesSurviveALayoutRevision()
+    public void CuriositiesSurviveALayoutRevision()
     {
         Open(riverLayout: 1).Record("golden-river", 150, 0, "river-shell");
         var revised = Open(riverLayout: 2);
         Assert.That(revised.Best("golden-river"), Is.Null);
-        Assert.That(revised.Keepsakes("golden-river"), Is.EqualTo(new[] { "river-shell" }));
+        Assert.That(revised.Curiosities("golden-river"), Is.EqualTo(new[] { "river-shell" }));
         revised.Record("golden-river", 170, 0);
-        Assert.That(Open(riverLayout: 2).Keepsakes("golden-river"), Is.EqualTo(new[] { "river-shell" }));
+        Assert.That(Open(riverLayout: 2).Curiosities("golden-river"), Is.EqualTo(new[] { "river-shell" }));
     }
 
     [Test]
-    public void AFailedSaveAwardsNoKeepsakes()
+    public void AFailedSaveAwardsNoCuriosities()
     {
         var store = Open();
         store.Record("golden-river", 150, 0);
         File.WriteAllText(path, File.ReadAllText(path).Replace("150", "149"));
         var result = store.Record("golden-river", 100, 0, "river-shell");
         Assert.That(result.Saved, Is.False);
-        Assert.That(result.NewKeepsakes, Is.Empty);
-        Assert.That(store.Keepsakes("golden-river"), Is.Empty);
+        Assert.That(result.NewCuriosities, Is.Empty);
+        Assert.That(store.Curiosities("golden-river"), Is.Empty);
     }
 
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"keepsakes\":\"river-shell\"}}}")]
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"keepsakes\":[\"Feather!\"]}}}")]
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"keepsakes\":[\"a\",\"a\"]}}}")]
-    public void InvalidKeepsakeListsProtectTheSave(string contents)
+    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":\"river-shell\"}}}")]
+    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":[\"Feather!\"]}}}")]
+    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":[\"a\",\"a\"]}}}")]
+    public void InvalidCuriosityListsProtectTheSave(string contents)
     {
         File.WriteAllText(path, contents);
         var store = Open();
@@ -264,7 +264,7 @@ public class CampaignProgressTests
     }
 
     [Test]
-    public void InvalidKeepsakeIdsAreRejectedWithoutWriting()
+    public void InvalidCuriosityIdsAreRejectedWithoutWriting()
     {
         var store = Open();
         Assert.Throws<ArgumentException>(() => store.Record("golden-river", 100, 0, "River Shell"));

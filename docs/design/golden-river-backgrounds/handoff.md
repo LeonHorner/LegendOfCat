@@ -107,7 +107,7 @@ exact-head Unity, Windows/Linux player/launcher/package and merge-ready gates.
 ## Coordination and permissions
 
 #72 / PRs #79 and #90 own cave layout and local art; #89 owns audio/pause/finish
-and pause-aware clocks; #94/#95 own campaign/results and keepsakes. Recheck their
+and pause-aware clocks; #94/#95 own campaign/results and curiosities. Recheck their
 current heads before shared-file edits. Native blocked-by relationships are the
 only dependency graph; none existed for #73 at the planning audit. The receiving
 audit confirmed that PR #90 also changes SceneryRenderer and MovementCourse;

@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// Keepsakes found during one run. A find stays pending until the level is completed;
+// Curiosities found during one run. A find stays pending until the level is completed;
 // only then does it become permanent (CampaignProgress). A checkpoint retry keeps finds made
 // before the active checkpoint was reached; a full restart discards every pending find.
-public sealed class KeepsakeRun
+public sealed class CuriosityRun
 {
     readonly HashSet<string> permanent;
-    // Pending keepsake -> active checkpoint when it was found.
+    // Pending curiosity -> active checkpoint when it was found.
     readonly Dictionary<string, int> pending = new Dictionary<string, int>(StringComparer.Ordinal);
 
-    public KeepsakeRun(IEnumerable<string> permanentlyCollected)
+    public CuriosityRun(IEnumerable<string> permanentlyCollected)
     {
         permanent = new HashSet<string>(permanentlyCollected ?? Enumerable.Empty<string>(), StringComparer.Ordinal);
     }
@@ -20,12 +20,12 @@ public sealed class KeepsakeRun
 
     public bool IsPermanent(string id) => permanent.Contains(id);
 
-    // A collected keepsake (permanent or pending) is not offered again in this run.
+    // A collected curiosity (permanent or pending) is not offered again in this run.
     public bool IsCollected(string id) => permanent.Contains(id) || pending.ContainsKey(id);
 
     public bool TryCollect(string id, int activeCheckpoint)
     {
-        if (!CampaignProgress.IsValidKeepsakeId(id)) throw new ArgumentException("Invalid keepsake id: " + id);
+        if (!CampaignProgress.IsValidCuriosityId(id)) throw new ArgumentException("Invalid curiosity id: " + id);
         if (activeCheckpoint < 0) throw new ArgumentOutOfRangeException(nameof(activeCheckpoint));
         if (IsCollected(id)) return false;
         pending[id] = activeCheckpoint;

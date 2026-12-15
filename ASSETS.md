@@ -222,10 +222,10 @@ sources and their derivatives; no endorsement is implied.
   Prompts: [round fish](docs/design/golden-river-main-route/round-fish-prompt.md),
   [sign style](docs/design/golden-river-main-route/sign-style-prompt.md).
 
-## Keepsakes
+## Curiosities
 
-- **Files:** `Assets/Game/Resources/Keepsakes/river-shell.png` (Golden River
-  keepsake), `art/keepsakes/feather.png` (reserved for a later level, not shipped).
+- **Files:** `Assets/Game/Resources/Curiosities/river-shell.png` (Golden River
+  curiosity), `art/curiosities/feather.png` (reserved for a later level, not shipped).
 - **Source:** Antigravity image generation, 2026-12-15, with a transparent RGBA
   background from the generator. Cropped to the visible object and scaled into a
   256-pixel square RGBA canvas with a 10 percent margin; no repainting.
@@ -234,7 +234,7 @@ sources and their derivatives; no endorsement is implied.
   blue-violet bands, chosen from four candidates (shell, feather, cave pebble,
   brass bell) for its readability at small sizes; the golden feather with teal
   tips and a root around its quill is kept for another level. Prompts:
-  [keepsake artwork](docs/design/rewards.md#keepsake-artwork).
+  [curiosity artwork](docs/design/rewards.md#curiosity-artwork).
 
 ## Movement lab and background study
 

@@ -183,7 +183,7 @@ scoped background presentation. Planning currently changes only this document.
   stays with that work; do not edit their geometry or replace their assets here.
 - #74 / PR #89 owns audio, pause, finish presentation and pause-aware scenery
   clocks. Preserve those hooks when integrating changes in SceneryRenderer.
-- PRs #94 and #95 own campaign/results and keepsakes. Coordinate any shared
+- PRs #94 and #95 own campaign/results and curiosities. Coordinate any shared
   entry-point or documentation changes without taking over their behavior.
 - SceneryRenderer, ASSETS.md, shared review tools and any shared Unity assets need
   sequential edits or a named integration owner in the PR before implementation.

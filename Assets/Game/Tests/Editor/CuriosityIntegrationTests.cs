@@ -8,8 +8,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// Golden River keepsakes in play: pickup, retry, restart, saved completion and the collection.
-public sealed class KeepsakeIntegrationTests
+// Golden River curiosities in play: pickup, retry, restart, saved completion and the collection.
+public sealed class CuriosityIntegrationTests
 {
     const BindingFlags Members = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
     static Type RuntimeType(string name) => Type.GetType(name + ", Assembly-CSharp", true);
@@ -24,7 +24,7 @@ public sealed class KeepsakeIntegrationTests
 
     static Behaviour Menu(string path)
     {
-        var host = new GameObject("Keepsake menu");
+        var host = new GameObject("Curiosity menu");
         var menu = (Behaviour)host.AddComponent(RuntimeType("StarterScreen"));
         menu.enabled = false;
         SetField(menu, "campaignProgressPath", path);
@@ -38,9 +38,9 @@ public sealed class KeepsakeIntegrationTests
         return (Behaviour)Field(menu, "course");
     }
 
-    static object Pickup(Behaviour course) => ((IEnumerable)Read(course, "KeepsakePickups")).Cast<object>().Single();
+    static object Pickup(Behaviour course) => ((IEnumerable)Read(course, "CuriosityPickups")).Cast<object>().Single();
     static string State(Behaviour course) => Read(Pickup(course), "State").ToString();
-    static string[] Pending(Behaviour course) => (string[])Read(Read(course, "Keepsakes"), "Pending");
+    static string[] Pending(Behaviour course) => (string[])Read(Read(course, "Curiosities"), "Pending");
 
     static void Touch(Behaviour course)
     {
@@ -51,18 +51,18 @@ public sealed class KeepsakeIntegrationTests
     }
 
     [UnityTest]
-    public IEnumerator KeepsakesStayPendingThroughTheRunAndAreKeptOnlyByASavedCompletion()
+    public IEnumerator CuriositiesStayPendingThroughTheRunAndAreKeptOnlyByASavedCompletion()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
-        string directory = Path.Combine(Path.GetTempPath(), "LegendOfCat-keepsakes-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "LegendOfCat-curiosities-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "campaign-progress.json");
         var mode = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var menu = Menu(path);
         try {
-            Assert.That(Call(menu, "CollectedKeepsakes"), Is.EqualTo(0));
+            Assert.That(Call(menu, "CollectedCuriosities"), Is.EqualTo(0));
             var course = Open(menu);
             yield return null;
             var run = Read(course, "Run");
@@ -73,7 +73,7 @@ public sealed class KeepsakeIntegrationTests
             Touch(course);
             Assert.That(Pending(course), Is.EqualTo(new[] { "river-shell" }));
             Assert.That(State(course), Is.EqualTo("FoundThisRun"));
-            Assert.That((string)Field(menu, "keepsakeNotice"), Does.Contain("Finish the level to keep it"));
+            Assert.That((string)Field(menu, "curiosityNotice"), Does.Contain("Finish the level to keep it"));
             Call(course, "RetryCheckpoint");
             Assert.That(Pending(course), Is.Empty);
             Assert.That(State(course), Is.EqualTo("Available"));
@@ -87,7 +87,7 @@ public sealed class KeepsakeIntegrationTests
             Call(course, "RestartRun");
             Assert.That(Pending(course), Is.Empty);
             Assert.That(State(course), Is.EqualTo("Available"));
-            Assert.That(File.Exists(path), Is.False, "Finding a keepsake never writes the save by itself.");
+            Assert.That(File.Exists(path), Is.False, "Finding a curiosity never writes the save by itself.");
 
             // A saved completion makes the find permanent.
             Touch(course);
@@ -100,11 +100,11 @@ public sealed class KeepsakeIntegrationTests
             }
             Assert.That(Read(course, "HasReachedExit"), Is.True, "Mika must reach the real Golden River exit.");
             Assert.That(File.ReadAllText(path), Does.Contain("river-shell"));
-            Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New keepsake: River shell!"));
+            Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New curiosity: River shell!"));
             Assert.That(State(course), Is.EqualTo("Saved"));
-            Assert.That(Call(menu, "CollectedKeepsakes"), Is.EqualTo(1));
+            Assert.That(Call(menu, "CollectedCuriosities"), Is.EqualTo(1));
 
-            // A new session shows the saved keepsake and never awards it again.
+            // A new session shows the saved curiosity and never awards it again.
             Call(menu, "CloseCourse");
             yield return null;
             var reopened = Menu(path);
@@ -126,40 +126,40 @@ public sealed class KeepsakeIntegrationTests
     }
 
     [Test]
-    public void EveryCatalogKeepsakeHasAValidUniqueIdAndAHint()
+    public void EveryCatalogCuriosityHasAValidUniqueIdAndAHint()
     {
-        var catalog = RuntimeType("KeepsakeCatalog");
+        var catalog = RuntimeType("CuriosityCatalog");
         var levels = ((IEnumerable)catalog.GetField("Levels").GetValue(null)).Cast<object>().ToList();
         Assert.That(levels, Is.Not.Empty);
         var ids = new System.Collections.Generic.List<string>();
         foreach (var level in levels)
-            foreach (var keepsake in ((IEnumerable)Read(level, "Keepsakes")).Cast<object>()) {
-                string id = (string)Read(keepsake, "Id");
-                Assert.That(RuntimeType("CampaignProgress").GetMethod("IsValidKeepsakeId").Invoke(null, new object[] { id }), Is.True, id);
-                Assert.That((string)Read(keepsake, "Hint"), Is.Not.Empty, id);
+            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>()) {
+                string id = (string)Read(curiosity, "Id");
+                Assert.That(RuntimeType("CampaignProgress").GetMethod("IsValidCuriosityId").Invoke(null, new object[] { id }), Is.True, id);
+                Assert.That((string)Read(curiosity, "Hint"), Is.Not.Empty, id);
                 ids.Add((string)Read(level, "Id") + "/" + id);
             }
         Assert.That(ids, Is.Unique);
     }
 
-    // Every keepsake ships its own artwork, imported as a single bilinear sprite without mipmaps,
+    // Every curiosity ships its own artwork, imported as a single bilinear sprite without mipmaps,
     // and the level and the collection page show that texture instead of the placeholder.
     [Test]
-    public void EveryCatalogKeepsakeHasImportedArtwork()
+    public void EveryCatalogCuriosityHasImportedArtwork()
     {
-        var catalog = RuntimeType("KeepsakeCatalog");
-        var pickup = RuntimeType("KeepsakePickup");
+        var catalog = RuntimeType("CuriosityCatalog");
+        var pickup = RuntimeType("CuriosityPickup");
         foreach (var level in ((IEnumerable)catalog.GetField("Levels").GetValue(null)).Cast<object>())
-            foreach (var keepsake in ((IEnumerable)Read(level, "Keepsakes")).Cast<object>()) {
-                string id = (string)Read(keepsake, "Id");
-                var importer = UnityEditor.AssetImporter.GetAtPath("Assets/Game/Resources/Keepsakes/" + id + ".png") as UnityEditor.TextureImporter;
+            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>()) {
+                string id = (string)Read(curiosity, "Id");
+                var importer = UnityEditor.AssetImporter.GetAtPath("Assets/Game/Resources/Curiosities/" + id + ".png") as UnityEditor.TextureImporter;
                 Assert.That(importer, Is.Not.Null, id + " has no artwork.");
                 Assert.That(importer.textureType, Is.EqualTo(UnityEditor.TextureImporterType.Sprite), id);
                 Assert.That(importer.spriteImportMode, Is.EqualTo(UnityEditor.SpriteImportMode.Single), id);
                 Assert.That(importer.alphaIsTransparency, Is.True, id);
                 Assert.That(importer.mipmapEnabled, Is.False, id);
                 Assert.That(importer.filterMode, Is.EqualTo(FilterMode.Bilinear), id);
-                var texture = Resources.Load<Texture2D>("Keepsakes/" + id);
+                var texture = Resources.Load<Texture2D>("Curiosities/" + id);
                 Assert.That(texture.width, Is.EqualTo(256), id);
                 Assert.That(texture.height, Is.EqualTo(256), id);
                 var shown = (Texture2D)pickup.GetMethod("TextureFor").Invoke(null, new object[] { id });
@@ -168,10 +168,10 @@ public sealed class KeepsakeIntegrationTests
     }
 
     [Test]
-    public void AKeepsakeWithoutArtworkShowsThePlaceholder()
+    public void ACuriosityWithoutArtworkShowsThePlaceholder()
     {
-        var pickup = RuntimeType("KeepsakePickup");
-        var shown = (Sprite)pickup.GetMethod("SpriteFor").Invoke(null, new object[] { "no-such-keepsake" });
+        var pickup = RuntimeType("CuriosityPickup");
+        var shown = (Sprite)pickup.GetMethod("SpriteFor").Invoke(null, new object[] { "no-such-curiosity" });
         Assert.That(shown, Is.SameAs(pickup.GetProperty("PlaceholderSprite").GetValue(null)));
     }
 }

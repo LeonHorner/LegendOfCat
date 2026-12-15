@@ -3,11 +3,11 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 
-// Pending keepsakes in one run: checkpoint retry, full restart and completion.
-public class KeepsakeRunTests
+// Pending curiosities in one run: checkpoint retry, full restart and completion.
+public class CuriosityRunTests
 {
     static Type RunType => AppDomain.CurrentDomain.GetAssemblies()
-        .Select(assembly => assembly.GetType("KeepsakeRun")).First(type => type != null);
+        .Select(assembly => assembly.GetType("CuriosityRun")).First(type => type != null);
 
     sealed class Run
     {
@@ -77,7 +77,7 @@ public class KeepsakeRunTests
     }
 
     [Test]
-    public void AKeepsakeIsNeverAwardedTwice()
+    public void ACuriosityIsNeverAwardedTwice()
     {
         var run = new Run("river-shell");
         Assert.That(run.Collect("river-shell", 0), Is.False, "Already permanent.");

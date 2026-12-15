@@ -116,8 +116,8 @@ LegendOfCatPreview.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 72
 
 `--preview-view` also accepts `settings`, `play`, `popup`, `available`, `checking`,
 `downloading`, `ready`, `current`, `error`, `warning`, and `development` (unsupported).
-`keepsakes` opens the collection page and `level-one-keepsake` places Mika beside the
-Golden River keepsake; the collection reflects the Preview data directory's
+`curiosities` opens the collection page and `level-one-curiosity` places Mika beside the
+Golden River curiosity; the collection reflects the Preview data directory's
 `campaign-progress.json`.
 `--preview-suite <absolute-directory>` captures the full state/size matrix and exits.
 Keep the preview window visible during capture; a hidden window can produce black

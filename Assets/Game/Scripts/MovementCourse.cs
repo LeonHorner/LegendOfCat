@@ -166,11 +166,11 @@ public sealed class MovementCourse : MonoBehaviour
         System.Array.Find(Platforms, platform => platform.x == spawn.x).z / 2);
 
     Vector2[] ActiveCheckpoints => LevelOne ? LevelOneCheckpointSpawns : CheckpointSpawns;
-    // Optional keepsakes of this level. Finds stay pending until the completion is saved.
-    public KeepsakeRun Keepsakes { get; private set; } = new KeepsakeRun(null);
-    public IReadOnlyList<KeepsakePickup> KeepsakePickups => keepsakePickups;
-    public event System.Action<KeepsakeDefinition> KeepsakeFound;
-    readonly List<KeepsakePickup> keepsakePickups = new List<KeepsakePickup>();
+    // Optional curiosities of this level. Finds stay pending until the completion is saved.
+    public CuriosityRun Curiosities { get; private set; } = new CuriosityRun(null);
+    public IReadOnlyList<CuriosityPickup> CuriosityPickups => curiosityPickups;
+    public event System.Action<CuriosityDefinition> CuriosityFound;
+    readonly List<CuriosityPickup> curiosityPickups = new List<CuriosityPickup>();
     public System.Action BackToMenu;
     readonly System.Collections.Generic.List<MovingSupport> supports = new System.Collections.Generic.List<MovingSupport>();
     Sprite square;
@@ -373,9 +373,9 @@ public sealed class MovementCourse : MonoBehaviour
         // Main-route landmarks and platform silhouettes communicate progression without floating labels.
         if (!LevelOne) Label("FINISH / return or retry", LabFinish + Vector2.up * .48f);
         if (LevelOne)
-            foreach (var definition in KeepsakeCatalog.ForLevel("golden-river"))
-                keepsakePickups.Add(KeepsakePickup.Create(transform, definition));
-        RefreshKeepsakes();
+            foreach (var definition in CuriosityCatalog.ForLevel("golden-river"))
+                curiosityPickups.Add(CuriosityPickup.Create(transform, definition));
+        RefreshCuriosities();
         if (LevelOne) gameObject.AddComponent<GoldenRiverAudio>().Initialize(this);
     }
     GameObject Block(string name, Vector2 position, Vector2 size, Color color)
@@ -415,10 +415,10 @@ public sealed class MovementCourse : MonoBehaviour
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
         if (!HasReachedExit)
-            foreach (var pickup in keepsakePickups)
-                if (pickup.Touches(catShape) && Keepsakes.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
-                    pickup.SetState(KeepsakePickup.PickupState.FoundThisRun);
-                    KeepsakeFound?.Invoke(pickup.Definition);
+            foreach (var pickup in curiosityPickups)
+                if (pickup.Touches(catShape) && Curiosities.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
+                    pickup.SetState(CuriosityPickup.PickupState.FoundThisRun);
+                    CuriosityFound?.Invoke(pickup.Definition);
                 }
         if (!LevelOne && !Cat.Grounded) return;
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {
@@ -485,28 +485,28 @@ public sealed class MovementCourse : MonoBehaviour
         ascentStarted = Run.ElapsedSeconds;
         RespawnWithProgress(spawn, true);
     }
-    public void RetryCheckpoint() { Keepsakes.Retry(Run.Checkpoint); RefreshKeepsakes(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
-    public void RestartRun() { Keepsakes.Restart(); RefreshKeepsakes(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
-    // The menu supplies the permanently collected keepsakes before play starts.
-    public void LoadKeepsakes(IEnumerable<string> permanent)
+    public void RetryCheckpoint() { Curiosities.Retry(Run.Checkpoint); RefreshCuriosities(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
+    public void RestartRun() { Curiosities.Restart(); RefreshCuriosities(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    // The menu supplies the permanently collected curiosities before play starts.
+    public void LoadCuriosities(IEnumerable<string> permanent)
     {
-        Keepsakes = new KeepsakeRun(permanent);
-        RefreshKeepsakes();
+        Curiosities = new CuriosityRun(permanent);
+        RefreshCuriosities();
     }
 
     // After the completion was saved, this run's finds become permanent.
-    public void CommitKeepsakes()
+    public void CommitCuriosities()
     {
-        Keepsakes.Commit();
-        RefreshKeepsakes();
+        Curiosities.Commit();
+        RefreshCuriosities();
     }
 
-    void RefreshKeepsakes()
+    void RefreshCuriosities()
     {
-        foreach (var pickup in keepsakePickups) {
+        foreach (var pickup in curiosityPickups) {
             string id = pickup.Definition.Id;
-            pickup.SetState(Keepsakes.IsPermanent(id) ? KeepsakePickup.PickupState.Saved :
-                Keepsakes.IsCollected(id) ? KeepsakePickup.PickupState.FoundThisRun : KeepsakePickup.PickupState.Available);
+            pickup.SetState(Curiosities.IsPermanent(id) ? CuriosityPickup.PickupState.Saved :
+                Curiosities.IsCollected(id) ? CuriosityPickup.PickupState.FoundThisRun : CuriosityPickup.PickupState.Available);
         }
     }
 

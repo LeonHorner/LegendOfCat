@@ -13,7 +13,7 @@ This document records exact code-derived geometry, camera envelopes, current ass
 - **Active PR overlap**:
   - **PR #79** (`02b664e5`, draft, `feat/golden-river-upper-route`) and **PR #90** (`450301fc`, draft, `claude/project-thread-3mnocs`): own cave layout, local cave art, `MovementCourse.cs`, `SceneryRenderer.cs`, `BuildScenery.cs`, `GoldenRiverReview.cs`, and `ASSETS.md`. Cave entrance is reserved at `UpperRouteEntrance = (517.40, 0.52)` (`AscentPlatforms[10]`); rejoin is at `UpperRouteRejoin = (1198.30, 13.12)` (`OverlookIndex = 93`).
   - **PR #89** (`ff42c66a`, ready, `feat/level-one-atmosphere`): owns audio, pause controls, finish flow, pause-aware shader/animation clocks, and modifies `SceneryRenderer.cs`, `MovementCourse.cs`, `CatCamera.cs`, `BackgroundStudy.shader`, `StudyWater.shader`, and `SceneryRendererTests.cs`.
-  - **PR #94** (`45ed9ac1`, draft) and **PR #95** (`2750c6ba`, draft): own `CampaignProgress.cs`, `KeepsakeRun.cs`, and `docs/data-migrations.md` (no scenery overlap).
+  - **PR #94** (`45ed9ac1`, draft) and **PR #95** (`2750c6ba`, draft): own `CampaignProgress.cs`, `CuriosityRun.cs`, and `docs/data-migrations.md` (no scenery overlap).
 - **Boundary for Milestones 0 and 1**: keep all new sample paintings, composition sources, and preview/capture tooling strictly **Editor-only** (`Assets/Game/Editor/...` and `docs/design/golden-river-backgrounds/...`). Leave runtime `SceneryRenderer.cs`, `MovementCourse.cs`, `CatCamera.cs`, `BackgroundStudy.shader`, serialized scenes, and `Assets/Game/Resources/` untouched until after Milestone 1 visual approval and PR reconciliation.
 
 ---

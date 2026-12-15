@@ -1,11 +1,11 @@
 using UnityEditor;
 using UnityEngine;
 
-// Keepsake artwork in Resources/Keepsakes imports as one bilinear sprite without mipmaps, so a new
-// keepsake only needs its PNG. Applied on the first import; later Inspector changes are kept.
-sealed class KeepsakeArtworkImport : AssetPostprocessor
+// Curiosity artwork in Resources/Curiosities imports as one bilinear sprite without mipmaps, so a new
+// curiosity only needs its PNG. Applied on the first import; later Inspector changes are kept.
+sealed class CuriosityArtworkImport : AssetPostprocessor
 {
-    const string Folder = "Assets/Game/Resources/Keepsakes/";
+    const string Folder = "Assets/Game/Resources/Curiosities/";
 
     void OnPreprocessTexture()
     {

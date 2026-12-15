@@ -108,7 +108,7 @@ public sealed partial class StarterScreen
     {
         if (course != null || stompArena != null || rangedArena != null) {
             DrawRunTimer(ActiveRun.ElapsedSeconds);
-            DrawKeepsakeNotice();
+            DrawCuriosityNotice();
             DrawGameplayMenu();
             return;
         }
@@ -158,7 +158,7 @@ public sealed partial class StarterScreen
             if (goldenRiver.Length > 0) Label(goldenRiver, smallStyle);
             if (Button("Simple combat lab")) OpenStompArena();
             if (Button("Ranged combat lab")) OpenRangedArena();
-            if (KeepsakeCatalog.Count > 0 && Button("Keepsakes  " + CollectedKeepsakes() + "/" + KeepsakeCatalog.Count, "Keepsakes")) page = "keepsakes";
+            if (CuriosityCatalog.Count > 0 && Button("Curiosities  " + CollectedCuriosities() + "/" + CuriosityCatalog.Count, "Curiosities")) page = "curiosities";
             if (Button(string.IsNullOrEmpty(available) ? "Settings" : "Settings - Update available")) page = "settings";
             if (Button("Quit")) Application.Quit();
         } else if (page == "settings") {
@@ -171,8 +171,8 @@ public sealed partial class StarterScreen
             if (Button("Sound credits")) page = "sound-credits";
             if (Button(string.IsNullOrEmpty(available) ? "Versions & updates" : "Versions & updates - Available")) page = "updates";
             if (Button("Back to menu")) page = "menu";
-        } else if (page == "keepsakes") {
-            DrawKeepsakeCollection();
+        } else if (page == "curiosities") {
+            DrawCuriosityCollection();
         } else if (page == "sound-credits") {
             Label("Sound credits", headingStyle);
             Label("Checkpoint: Fantasy Achievement Unlock - Magical Stinger by TommasoMotteran. CC BY 4.0. Adapted: excerpt, softer entrance, bell-layer removal and extended shimmer.");

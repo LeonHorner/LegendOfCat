@@ -12,8 +12,8 @@ public sealed class CampaignProgress
     public const string FileName = "campaign-progress.json";
     public const int CurrentVersion = 0;
     const double MaxSeconds = 360000;
-    const int MaxKeepsakesPerLevel = 256;
-    static readonly Regex KeepsakeId = new Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
+    const int MaxCuriositiesPerLevel = 256;
+    static readonly Regex CuriosityId = new Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
 
     // Campaign order. Increase a level's layout revision when its route changes enough
     // that old times are no longer comparable; older records are retired, not deleted.
@@ -25,7 +25,7 @@ public sealed class CampaignProgress
         public bool Saved { get; internal set; }
         public bool NewBest { get; internal set; }
         public bool NewCleanBest { get; internal set; }
-        public string[] NewKeepsakes { get; internal set; } = new string[0];
+        public string[] NewCuriosities { get; internal set; } = new string[0];
         public string Warning { get; internal set; } = "";
     }
 
@@ -68,12 +68,12 @@ public sealed class CampaignProgress
             if (layout?.Type != JTokenType.Integer || layout.Value<long>() < 0 || layout.Value<long>() > int.MaxValue)
                 throw new InvalidDataException("layout must be a non-negative integer.");
             ValidateTimes(level);
-            var keepsakes = level["keepsakes"];
-            if (keepsakes != null) {
-                if (!(keepsakes is JArray ids) || ids.Count > MaxKeepsakesPerLevel ||
-                    ids.Any(id => id.Type != JTokenType.String || !IsValidKeepsakeId((string)id)) ||
+            var curiosities = level["curiosities"];
+            if (curiosities != null) {
+                if (!(curiosities is JArray ids) || ids.Count > MaxCuriositiesPerLevel ||
+                    ids.Any(id => id.Type != JTokenType.String || !IsValidCuriosityId((string)id)) ||
                     ids.Select(id => (string)id).Distinct(StringComparer.Ordinal).Count() != ids.Count)
-                    throw new InvalidDataException("keepsakes must be a list of unique keepsake ids.");
+                    throw new InvalidDataException("curiosities must be a list of unique curiosity ids.");
             }
             var retired = level["retiredRecords"];
             if (retired == null) continue;
@@ -113,7 +113,7 @@ public sealed class CampaignProgress
     }
 
     // Stable lowercase ids such as "river-shell"; they never change once shipped.
-    public static bool IsValidKeepsakeId(string id) => id != null && id.Length <= 64 && KeepsakeId.IsMatch(id);
+    public static bool IsValidCuriosityId(string id) => id != null && id.Length <= 64 && CuriosityId.IsMatch(id);
 
     JObject Level(string id) => Available ? file.Data["levels"][id] as JObject : null;
 
@@ -133,15 +133,15 @@ public sealed class CampaignProgress
     public double? BestSeconds(string id) => CurrentRecord(id) is JObject level ? Seconds(level, "bestSeconds") : null;
     public double? BestCleanSeconds(string id) => CurrentRecord(id) is JObject level ? Seconds(level, "bestCleanSeconds") : null;
 
-    // Permanent keepsakes survive layout revisions; they are a collection, not a record.
-    public string[] Keepsakes(string id) =>
-        (Level(id)?["keepsakes"] as JArray)?.Select(token => (string)token).ToArray() ?? new string[0];
+    // Permanent curiosities survive layout revisions; they are a collection, not a record.
+    public string[] Curiosities(string id) =>
+        (Level(id)?["curiosities"] as JArray)?.Select(token => (string)token).ToArray() ?? new string[0];
 
-    public Result RecordCompletion(string id, double seconds, int retries, IEnumerable<string> keepsakes = null)
+    public Result RecordCompletion(string id, double seconds, int retries, IEnumerable<string> curiosities = null)
     {
-        var found = (keepsakes ?? Enumerable.Empty<string>()).ToArray();
-        if (found.Any(keepsake => !IsValidKeepsakeId(keepsake)))
-            throw new ArgumentException("Invalid keepsake id.", nameof(keepsakes));
+        var found = (curiosities ?? Enumerable.Empty<string>()).ToArray();
+        if (found.Any(curiosity => !IsValidCuriosityId(curiosity)))
+            throw new ArgumentException("Invalid curiosity id.", nameof(curiosities));
         if (!layouts.TryGetValue(id, out int layout)) throw new ArgumentException("Unknown campaign level: " + id);
         if (double.IsNaN(seconds) || !(seconds > 0) || seconds > MaxSeconds || retries < 0)
             throw new ArgumentOutOfRangeException(nameof(seconds), "A completion needs a positive time and non-negative retries.");
@@ -155,10 +155,10 @@ public sealed class CampaignProgress
             result.Warning = "These records belong to a newer version of this level and were left unchanged.";
             return result;
         }
-        var existing = Keepsakes(id);
-        var added = found.Distinct(StringComparer.Ordinal).Where(keepsake => !existing.Contains(keepsake)).ToArray();
-        if (existing.Length + added.Length > MaxKeepsakesPerLevel)
-            throw new ArgumentException("Too many keepsakes for one level.", nameof(keepsakes));
+        var existing = Curiosities(id);
+        var added = found.Distinct(StringComparer.Ordinal).Where(curiosity => !existing.Contains(curiosity)).ToArray();
+        if (existing.Length + added.Length > MaxCuriositiesPerLevel)
+            throw new ArgumentException("Too many curiosities for one level.", nameof(curiosities));
         if (level == null) levels[id] = level = new JObject { ["completed"] = false, ["layout"] = layout };
         if (level["layout"].Value<int>() < layout) Retire(level, layout);
 
@@ -168,17 +168,17 @@ public sealed class CampaignProgress
         if (result.NewBest) level["bestSeconds"] = seconds;
         result.NewCleanBest = retries == 0 && (!clean.HasValue || seconds < clean);
         if (result.NewCleanBest) level["bestCleanSeconds"] = seconds;
-        var collected = level["keepsakes"] as JArray ?? new JArray();
-        foreach (var keepsake in added) collected.Add(keepsake);
-        if (collected.Count > 0) level["keepsakes"] = collected;
-        result.NewKeepsakes = added;
+        var collected = level["curiosities"] as JArray ?? new JArray();
+        foreach (var curiosity in added) collected.Add(curiosity);
+        if (collected.Count > 0) level["curiosities"] = collected;
+        result.NewCuriosities = added;
         try {
             file.Save();
             result.Saved = true;
         } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) {
             file.Data["levels"] = previous;
             result.NewBest = result.NewCleanBest = false;
-            result.NewKeepsakes = new string[0];
+            result.NewCuriosities = new string[0];
             result.Warning = "This result could not be saved. Your earlier progress is unchanged. " + error.Message;
         }
         return result;
