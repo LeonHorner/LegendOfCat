@@ -205,6 +205,8 @@ public sealed class DeveloperModeTests
             Physics2D.SyncTransforms();
             Call(course, "Update");
             Assert.That((string[])Read(Read(course, "Curiosities"), "Pending"), Is.Not.Empty);
+            // The course update advanced the run timer; the jump below must not change it.
+            elapsed = (float)Read(run, "ElapsedSeconds");
             Call(course, "JumpTo", Point("Start"));
             Assert.That((string[])Read(Read(course, "Curiosities"), "Pending"), Is.Empty);
             Assert.That(Read(curiosity, "State").ToString(), Is.EqualTo("Available"));
