@@ -142,14 +142,13 @@ Feather subject (`art/curiosities/feather.png`):
 
 Decision (2026-12-15): maintainers reviewed the river shell in play at its
 temporary spot (1280 x 720 preview window) and accepted its artwork, size and
-pickup. Readability in grayscale and at about 32 pixels was checked on the
+pickup, and the Curiosities page with its found date and "New" marker. Readability in grayscale and at about 32 pixels was checked on the
 candidate sheet; PR #95 has screenshots of the level and the collection page.
 
 ## Completion evidence still required
 
 - Move the curiosity into the river cave after this feature and the cave are
   merged, and check it there in play.
-- Review the collection page in play.
 - Developer-mode runs (#111) must not save curiosities; this follows from the
   developer-mode completion rule once both features are on `main`.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
