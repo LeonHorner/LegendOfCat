@@ -158,7 +158,7 @@ public sealed partial class StarterScreen
             if (goldenRiver.Length > 0) Label(goldenRiver, smallStyle);
             if (Button("Simple combat lab")) OpenStompArena();
             if (Button("Ranged combat lab")) OpenRangedArena();
-            if (CuriosityCatalog.Count > 0 && Button("Curiosities  " + CollectedCuriosities() + "/" + CuriosityCatalog.Count, "Curiosities")) page = "curiosities";
+            if (CuriosityCatalog.Count > 0 && Button(CuriositiesButtonLabel(), "Curiosities")) OpenCuriosities();
             if (Button(string.IsNullOrEmpty(available) ? "Settings" : "Settings - Update available")) page = "settings";
             if (Button("Quit")) Application.Quit();
         } else if (page == "settings") {

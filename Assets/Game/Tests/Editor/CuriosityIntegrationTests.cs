@@ -103,6 +103,14 @@ public sealed class CuriosityIntegrationTests
             Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New curiosity: River shell!"));
             Assert.That(State(course), Is.EqualTo("Saved"));
             Assert.That(Call(menu, "CollectedCuriosities"), Is.EqualTo(1));
+            Assert.That((string)Call(menu, "CuriositiesButtonLabel"), Does.EndWith(" - New"));
+            StringAssert.Contains("\"foundAt\"", File.ReadAllText(path));
+
+            // Opening the collection marks the find as seen; the marker stays only while the page is open.
+            Call(menu, "OpenCuriosities");
+            Assert.That(Field(menu, "page"), Is.EqualTo("curiosities"));
+            Assert.That((string)Call(menu, "CuriositiesButtonLabel"), Does.Not.Contain("New"));
+            StringAssert.Contains("\"seen\": true", File.ReadAllText(path));
 
             // A new session shows the saved curiosity and never awards it again.
             Call(menu, "CloseCourse");

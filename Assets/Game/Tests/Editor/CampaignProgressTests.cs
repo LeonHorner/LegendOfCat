@@ -45,6 +45,11 @@ public class CampaignProgressTests
         public Outcome Record(string id, double seconds, int retries, params string[] curiosities) =>
             new Outcome(Call("RecordCompletion", id, seconds, retries, curiosities));
         public string[] Curiosities(string id) => (string[])Call("Curiosities", id);
+        public DateTime? FoundAt(string level, string id) => (DateTime?)Call("CuriosityFoundAt", level, id);
+        public bool IsNew(string level, string id) => (bool)Call("IsCuriosityNew", level, id);
+        public bool HasNew => Get<bool>("HasNewCuriosities");
+        public bool MarkSeen() => (bool)Call("MarkCuriositiesSeen");
+        public DateTime Now { set { Progress.GetProperty("Clock").SetValue(instance, (Func<DateTime>)(() => value)); } }
     }
 
     sealed class Outcome
@@ -185,13 +190,16 @@ public class CampaignProgressTests
     {
         File.WriteAllText(path, "{\"schemaVersion\":0,\"note\":\"keep\",\"levels\":{" +
             "\"movement-lab\":{\"completed\":true,\"layout\":0,\"bestSeconds\":12}," +
-            "\"golden-river\":{\"completed\":false,\"layout\":1,\"curiosities\":[\"feather\"]}}}");
+            "\"golden-river\":{\"completed\":false,\"layout\":1,\"curiosities\":{\"feather\":" +
+            "{\"foundAt\":\"2026-01-02T03:04:05Z\",\"seen\":true,\"mood\":\"keep\"}}}}}");
         var result = Open().Record("golden-river", 100, 0);
         Assert.That(result.Saved, Is.True);
         string json = File.ReadAllText(path);
         StringAssert.Contains("\"note\": \"keep\"", json);
         StringAssert.Contains("movement-lab", json);
         StringAssert.Contains("feather", json);
+        StringAssert.Contains("\"mood\": \"keep\"", json);
+        StringAssert.Contains("2026-01-02T03:04:05Z", json);
     }
 
     [Test]
@@ -251,11 +259,17 @@ public class CampaignProgressTests
         Assert.That(store.Curiosities("golden-river"), Is.Empty);
     }
 
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":\"river-shell\"}}}")]
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":[\"Feather!\"]}}}")]
-    [TestCase("{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":[\"a\",\"a\"]}}}")]
-    public void InvalidCuriosityListsProtectTheSave(string contents)
+    [TestCase("\"river-shell\"")]
+    [TestCase("[\"river-shell\"]")]
+    [TestCase("{\"Feather!\":{\"foundAt\":\"2026-12-15T16:20:00Z\"}}")]
+    [TestCase("{\"river-shell\":true}")]
+    [TestCase("{\"river-shell\":{}}")]
+    [TestCase("{\"river-shell\":{\"foundAt\":\"yesterday\"}}")]
+    [TestCase("{\"river-shell\":{\"foundAt\":\"2026-12-15T16:20:00\"}}")]
+    [TestCase("{\"river-shell\":{\"foundAt\":\"2026-12-15T16:20:00Z\",\"seen\":\"no\"}}")]
+    public void InvalidCuriosityRecordsProtectTheSave(string curiosities)
     {
+        string contents = "{\"schemaVersion\":0,\"levels\":{\"golden-river\":{\"completed\":true,\"layout\":1,\"curiosities\":" + curiosities + "}}}";
         File.WriteAllText(path, contents);
         var store = Open();
         Assert.That(store.Available, Is.False);
@@ -270,5 +284,45 @@ public class CampaignProgressTests
         Assert.Throws<ArgumentException>(() => store.Record("golden-river", 100, 0, "River Shell"));
         Assert.Throws<ArgumentException>(() => store.Record("golden-river", 100, 0, new string[] { null }));
         Assert.That(File.Exists(path), Is.False);
+    }
+
+    [Test]
+    public void CuriositiesRememberWhenTheyWereFoundAndStayNewUntilSeen()
+    {
+        var store = Open();
+        store.Now = new DateTime(2026, 12, 15, 16, 20, 5, DateTimeKind.Utc);
+        store.Record("golden-river", 150, 0, "river-shell");
+        Assert.That(store.FoundAt("golden-river", "river-shell"), Is.EqualTo(new DateTime(2026, 12, 15, 16, 20, 5, DateTimeKind.Utc)));
+        StringAssert.Contains("2026-12-15T16:20:05Z", File.ReadAllText(path));
+
+        var reopened = Open();
+        Assert.That(reopened.FoundAt("golden-river", "river-shell"), Is.EqualTo(new DateTime(2026, 12, 15, 16, 20, 5, DateTimeKind.Utc)));
+        Assert.That(reopened.FoundAt("golden-river", "river-shell").Value.Kind, Is.EqualTo(DateTimeKind.Utc));
+        Assert.That(reopened.IsNew("golden-river", "river-shell"), Is.True);
+        Assert.That(reopened.HasNew, Is.True);
+        Assert.That(reopened.MarkSeen(), Is.True);
+
+        var seen = Open();
+        Assert.That(seen.IsNew("golden-river", "river-shell"), Is.False);
+        Assert.That(seen.HasNew, Is.False);
+        seen.Now = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        seen.Record("golden-river", 140, 0, "river-shell", "moss-stone");
+        Assert.That(seen.FoundAt("golden-river", "river-shell").Value.Year, Is.EqualTo(2026), "Finding it again keeps the first date.");
+        Assert.That(seen.IsNew("golden-river", "river-shell"), Is.False);
+        Assert.That(seen.IsNew("golden-river", "moss-stone"), Is.True);
+    }
+
+    [Test]
+    public void SeeingCuriositiesWritesNothingWithoutNewOnesAndKeepsMarkersWhenSavingFails()
+    {
+        var store = Open();
+        Assert.That(store.MarkSeen(), Is.True);
+        Assert.That(File.Exists(path), Is.False, "Opening the page without new finds writes nothing.");
+
+        store.Record("golden-river", 150, 0, "river-shell");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("150", "149"));
+        Assert.That(store.MarkSeen(), Is.False, "A file changed by someone else must not be overwritten.");
+        Assert.That(store.IsNew("golden-river", "river-shell"), Is.True);
+        StringAssert.Contains("149", File.ReadAllText(path));
     }
 }

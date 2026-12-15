@@ -473,7 +473,8 @@ public sealed partial class StarterScreen : MonoBehaviour
             if (view == "level-one-ascent") course.StartAscentPreview();
             if (view == "level-one-lift") course.StartVerticalLiftPreview();
         }
-        else if (view == "menu" || view == "settings" || view == "sound-credits" || view == "curiosities") page = view;
+        else if (view == "curiosities") OpenCuriosities();
+        else if (view == "menu" || view == "settings" || view == "sound-credits") page = view;
         else if (!string.IsNullOrEmpty(view)) {
             page = "updates";
             state = view;

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
@@ -9,6 +11,8 @@ public sealed partial class StarterScreen
     string curiosityNotice = "";
     float curiosityNoticeUntil;
     GUIStyle curiosityNoticeStyle;
+    // Curiosities that were new when the page was opened keep their marker while it stays open.
+    readonly HashSet<string> curiositiesNewOnOpen = new HashSet<string>(StringComparer.Ordinal);
 
     // A find is pending: the notice must not present it as permanently collected.
     void ShowCuriosityFound(CuriosityDefinition curiosity)
@@ -48,6 +52,26 @@ public sealed partial class StarterScreen
         GUI.color = previous;
     }
 
+    string CuriositiesButtonLabel() =>
+        "Curiosities  " + CollectedCuriosities() + "/" + CuriosityCatalog.Count + (campaign != null && campaign.HasNewCuriosities ? " - New" : "");
+
+    // Opening the page counts as seeing every new curiosity; the markers show until the page closes.
+    void OpenCuriosities()
+    {
+        curiositiesNewOnOpen.Clear();
+        if (campaign != null) {
+            foreach (var level in CuriosityCatalog.Levels)
+                foreach (var curiosity in level.Curiosities)
+                    if (campaign.IsCuriosityNew(level.Id, curiosity.Id)) curiositiesNewOnOpen.Add(level.Id + "/" + curiosity.Id);
+            campaign.MarkCuriositiesSeen();
+        }
+        page = "curiosities";
+    }
+
+    // Found dates use the player's local calendar day, written in English: 15 Dec 2026.
+    static string FoundOn(DateTime utc) =>
+        "Found " + utc.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+
     // Collected curiosities with their names; missing ones as a gray silhouette with a hint.
     void DrawCuriosityCollection()
     {
@@ -66,8 +90,11 @@ public sealed partial class StarterScreen
                         collected ? Color.white : new Color(.3f, .3f, .3f, .9f), 0, 0);
                 GUILayout.Space(10);
                 GUILayout.BeginVertical();
-                Label(collected ? curiosity.Name : "Not found yet", textStyle);
+                bool isNew = collected && curiositiesNewOnOpen.Contains(level.Id + "/" + curiosity.Id);
+                Label(collected ? curiosity.Name + (isNew ? "  - New" : "") : "Not found yet", textStyle);
                 Label(curiosity.Hint, smallStyle);
+                var foundAt = collected ? campaign.CuriosityFoundAt(level.Id, curiosity.Id) : null;
+                if (foundAt.HasValue) Label(FoundOn(foundAt.Value), smallStyle);
                 GUILayout.EndVertical();
                 GUILayout.EndHorizontal();
             }

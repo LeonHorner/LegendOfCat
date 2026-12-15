@@ -7,6 +7,12 @@ rewards a curious cat for exploring. The feature had not been released, so no
 save migration is needed. Earlier dated decisions below originally used the
 term *keepsakes*.
 
+Decision (2026-12-15): each saved curiosity records the date it was found and a
+"New" marker that clears once the player opens the Curiosities page. A saved
+curiosity is not collected again in later runs, and no fastest find time is
+kept: a timed find would compete with the level's best time and turn an
+optional, relaxed detour into pressure.
+
 ## Approved choice
 
 For issue #15, maintainers selected optional curiosities for exploration, without a
@@ -88,6 +94,9 @@ session-only pickups.
   bilinear sprite without mipmaps.
 - The main menu has a **Curiosities** page with a count, the names and full-color
   artwork of collected curiosities and gray silhouettes with hints for missing ones.
+  Each collected curiosity shows the local date it was found ("Found 15 Dec 2026").
+  New finds carry a "New" marker on the page and on the menu button ("Curiosities
+  1/1 - New") until the page has been opened once.
 
 Placement until the river cave exists: the only curiosity (`river-shell`) sits
 one deliberate jump above the broad bank where the Golden River climb begins.
