@@ -182,7 +182,7 @@ public sealed class StompArena : MonoBehaviour
             bool groundHit = false;
             if (!bodyHit && Combat.Phase == StompCombat.AttackPhase.Attack)
                 groundHit = SweptContact(Hazard, current, out contact);
-            if ((bodyHit || groundHit) && Combat.TryDamage()) {
+            if ((bodyHit || groundHit) && !Cat.Invulnerable && Combat.TryDamage()) {
                 Cat.Launch(new Vector2(body.linearVelocity.x, 7));
                 damageFlash = .08f;
                 burstTime = DamageBurstDuration;
