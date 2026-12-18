@@ -240,7 +240,8 @@ public sealed partial class CaveEntryStudy
         foreach(var formation in CaveTerrainKit.Formations)
             gaps.Add(new Vector2(ArcAt(floor,along,formation.Left),ArcAt(floor,along,formation.Right)));
         float shore=LakeShore();
-        var lake=new Vector2(ArcAt(floor,along,shore-.6f),ArcAt(floor,along,CaveTerrainKit.Formations[2].Right));
+        var wall=System.Array.Find(CaveTerrainKit.Formations,f=>f.Texture.EndsWith("spillway-wall"));
+        var lake=new Vector2(ArcAt(floor,along,shore-.6f),ArcAt(floor,along,wall.Right));
         gaps.Add(lake);
         // Each band ends half a metre past the middle of the transition piece, tapering beneath it.
         DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps);

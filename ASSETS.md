@@ -1009,6 +1009,17 @@ The owner found the cave's textures did not match the rest of the map (orange gr
 - Human decisions: the owner chose a wide, shallow lake that Mika wades through (no water recovery) and asked for generated rather than stitched art; the planning thread set the colour targets from the main route; layout, registration and grading were reviewed on rendered stills before hand-over.
 - License: project asset license (CC BY-NC 4.0) to the extent applicable rights exist; generated provenance does not establish copyright or exclusivity.
 
+### Cave kit, round 4: whole formations and the lake, 2026-12-18
+
+The owner saw pieces laid over each other at the seep column, the spillway wall and the hall boulder, and a lake that did not read as water. As before, the replacements were generated rather than cut from existing textures.
+
+- New: `cave-kit-formation-entrance-edge`, `-hall-boulder`, `-cleft-steps`, `-spillway-wall`, `-spillway-steps`, `-seep-column`, `-hollow-drop` and `-riser` (one painting per formation, 170 pixels per metre). Each prompt attached the formation's collision silhouette (`tools/cave-kit/formation-masks/`, drawn grey on flat magenta) as its layout template, plus the cave's ledge band, turf band and stone tile and the main route's bank paintings. Also new: `cave-kit-lake-bed` (submerged pebbles, a band that wraps left to right) and `cave-kit-lake-foam` (splash, mist and floating foam, painted on black and drawn as light).
+- Removed, with their metadata: `cave-kit-corner-turf`, `cave-kit-corner-ledge`, `cave-kit-lake-surface` and `cave-kit-lake-splash`. They are in Git history at commit 2f7d1e0. The lake's water now uses the main river's `river-water-v2`, graded in the cave shader.
+- Generator: OpenAI Codex CLI 0.162.1 (agent model gpt-6.1-terra, low reasoning effort) calling its built-in `image_gen` tool, one image per texture, on 2026-12-18. The image model revision is not exposed by the tool. Prompts are in `tools/cave-kit/` (`prompt-formation-*.txt`, `prompt-lake-bed.txt` and `prompt-lake-foam.txt`).
+- Processing: `tools/cave-kit/process-kit.py` keys the magenta and fits each formation to its silhouette. It slides each column of the painted top by at most 40 pixels to meet the walkable outline, and fills small open spots from the nearest painted pixel. It clips the painting to the silhouette, cuts the ends and the lower edge along dark gaps between stones, and grades the painting to the cave's ledge band (the entrance edge to the main route's grass and boulders). The lake bed band is wrapped and graded the same way.
+- Human decisions: the owner asked for generated art instead of stitched pieces, and for the river to stay hidden only while Mika is inside. The coordinating thread chose single paintings per formation, the river water for the lake and the deeper cleft.
+- License: project asset license (CC BY-NC 4.0) to the extent applicable rights exist; generated provenance does not establish copyright or exclusivity.
+
 ## Ranged combat lab primitives - 2026-11-15
 
 - Source: original procedural geometry in RangedArena.cs; authored with OpenAI

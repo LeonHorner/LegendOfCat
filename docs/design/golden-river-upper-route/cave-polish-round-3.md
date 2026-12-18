@@ -111,3 +111,5 @@ Checks run in the owner's editor on the final layout:
 - Render time per frame at 1920 x 1080 with a one-pixel read-back (median of 90 frames, three runs each): first hall 4.79 ms before, 4.59 ms after; lake 4.58 ms before, 4.52 ms after; daylight exit 4.80 ms before, 4.49 ms after. Editor measurements, not a player benchmark.
 
 Still open: player acceptance of the new look and of the lake, the hall dressing density and the hop over the rounded boulder.
+
+Round 4 (2026-12-18) replaced the corner pieces with single formation paintings and rebuilt the lake and the floor under the waterfall shelves: see [round 4](cave-polish-round-4.md).

@@ -56,6 +56,7 @@ public static class BuildScenery
         "Descent/cave-kit-back-wall", "Descent/cave-kit-hall-dressing",
         "Descent/cave-kit-formation-entrance-edge", "Descent/cave-kit-formation-hall-boulder", "Descent/cave-kit-formation-spillway-wall",
         "Descent/cave-kit-formation-seep-column", "Descent/cave-kit-formation-hollow-drop", "Descent/cave-kit-formation-riser",
+        "Descent/cave-kit-formation-cleft-steps", "Descent/cave-kit-formation-spillway-steps",
         "Descent/cave-kit-floor-props", "Descent/cave-kit-hanging-props",
         "Descent/fern-falls", "Descent/fern-arch", "Descent/old-spillway", "Descent/cave-plants", "Descent/ruin-v1",
         "finale-watchtower-v1", "finale-rubble-v1", "finale-hillside-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",

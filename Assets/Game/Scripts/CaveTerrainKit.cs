@@ -57,7 +57,9 @@ public static class CaveTerrainKit
     public static readonly Formation[] Formations={
         new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true),
         new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f),
+        new Formation("cave-kit-formation-cleft-steps",60.8f,-20.3f,9,6),
         new Formation("cave-kit-formation-spillway-wall",102.6f,-27.6f,7,7),
+        new Formation("cave-kit-formation-spillway-steps",108.4f,-22.8f,7.2f,4.8f),
         new Formation("cave-kit-formation-seep-column",161.2f,-19.9f,9.9f,6.6f),
         new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f),
         new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f)};

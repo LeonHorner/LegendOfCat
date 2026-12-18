@@ -116,8 +116,8 @@ Shader "LegendOfCat/CaveRock"
                 float2 p=world*float2(3.4,4.1);
                 float t=_StreamClock*.8;
                 float a=sin(p.x+1.7*sin(p.y*.8+t)+t*.6),b=sin(p.y*1.2-1.5*sin(p.x*.7-t*.9)-t*.5);
-                float caustic=pow(saturate(1-abs(a)),5)*pow(saturate(1-abs(b)),5)*4+pow(saturate(1-abs(a*b)),14)*.35;
-                rock+=float3(.16,.30,.28)*caustic*lake*_Lake.w;
+                float caustic=pow(saturate(1-abs(a)),3)*pow(saturate(1-abs(b)),3)*2;
+                rock+=float3(.06,.11,.10)*caustic*lake*_Lake.w;
                 // Daylight from the mouth warms the last few metres of wall. The wall itself
                 // stays solid; the opening is cut by its outline, not faded.
                 float spill=smoothstep(194,205,world.x);

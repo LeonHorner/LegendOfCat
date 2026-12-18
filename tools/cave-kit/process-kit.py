@@ -428,7 +428,8 @@ def main():
         "lake-bed": lambda: lake_bed(args.raw),
         "lake-foam": lambda: lake_foam(args.raw),
         **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n == "entrance-edge"))
-           for n in ("entrance-edge", "hall-boulder", "spillway-wall", "seep-column", "hollow-drop", "riser")},
+           for n in ("entrance-edge", "hall-boulder", "cleft-steps", "spillway-wall", "spillway-steps",
+                     "seep-column", "hollow-drop", "riser")},
     }
     for name, step in steps.items():
         if not args.only or name in args.only:
