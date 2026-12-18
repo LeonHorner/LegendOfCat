@@ -66,6 +66,7 @@ public static class CaveRebuildReview
         System.IO.Directory.CreateDirectory("artifacts/cave-rebuild-review");
         var path=CaveTerrainLayout.Path();path[0]=new Vector3(2.6f,-.045f,1);int index=0;foreach(var p in path){Reach(p);if(capture&&index<13){cat.GetComponentInChildren<MikaSpritePresentation>().RenderPose(.25f);Save(root.GetComponentInChildren<Camera>(),index);}if(capture&&index==9){recording=false;System.IO.File.WriteAllText("artifacts/cave-rebuild-review/"+motion+"/frames.txt",((motionTick+4)/5).ToString());}index++;}
         Debug.Log("Shared cave full forward geometry passed.");
+        void RequireNoShortcut()=>RequireNoShortcutIn(cat,Tick);
         void DropToFloor(float x,float release,float floor)
         {
             cat.RespawnAt(CaveRoute.ToCourse(new Vector2(x,release)));
@@ -122,13 +123,16 @@ public static class CaveRebuildReview
         WalkTo(14); WalkTo(7);
         Debug.Log("Seep gullies return backwards only. The daylight bank and upper entrance crown pass in both directions.");
         cat.RespawnAt(CaveRoute.ToCourse(new Vector2(101.5f,-19.49f)));for(int i=0;i<100;i++)Tick();
-        if(!cat.Grounded||Mathf.Abs(CaveRoute.ToLocal(cat.transform.localPosition).y-(CaveTerrainLayout.CatchHeight+.51f))>.2f)throw new System.InvalidOperationException("The local miss did not reach its catch.");
+        if(!cat.Grounded||Mathf.Abs(CaveRoute.ToLocal(cat.transform.localPosition).y-(CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,101.5f)+.51f))>.2f)
+            throw new System.InvalidOperationException("The local miss did not reach the lake bed.");
         // The spillway wall closes the catch, so a miss costs the climb back.
         cat.Motion.SetMove(1);for(int i=0;i<60;i++)Tick();cat.Motion.SetMove(0);
         if(CaveRoute.ToLocal(cat.transform.localPosition).x>104.2f)throw new System.InvalidOperationException("The catch leads forward past the spillway wall.");
-        Reach(new Vector3(81.9f,-21.3f,0));
-        Reach(new Vector3(87.3f,-19.9f,1));Reach(new Vector3(93.7f,-19.9f,1));Reach(new Vector3(100.3f,-18.6f,1));
-        Debug.Log("Shared cave local recovery geometry passed.");
+        // The way back leads up the catch and the cleft, then two ledges to the bed's lip.
+        WalkTo(69);Reach(new Vector3(67.1f,-18,1));Reach(new Vector3(65.1f,-16.3f,1));Reach(new Vector3(63.2f,-14.55f,1));
+        Reach(new Vector3(72.2f,-15,1));
+        RequireNoShortcut();
+        Debug.Log("Shared cave local recovery geometry passed; the waterfall shelves cannot be bypassed from below.");
         cat.RespawnAt(CaveRoute.ToCourse(new Vector2(31,-11.49f)));for(int i=0;i<15;i++)Tick();
         Reach(new Vector3(35.3f,-12,0));Reach(new Vector3(31,-12,0));
         Debug.Log("Shared cave formerly mismatched seam passed in both directions without jumping.");
@@ -170,6 +174,33 @@ public static class CaveRebuildReview
         course.RestartRun();if(course.Run.Checkpoint!=0||cat.transform.localPosition.x>=0)throw new System.InvalidOperationException("Restart did not return to the level beginning.");
         Debug.Log("Shared cave water, pause, retry and restart passed.");
         Object.DestroyImmediate(root);
+    }
+    // Every running jump from the cleft and the catch, in either direction and from several run-ups,
+    // must land below the shelves: none may reach a waterfall shelf except the first one, from the lip.
+    static void RequireNoShortcutIn(CatController cat,System.Action tick)
+    {
+        var shelves=System.Array.FindAll(CaveTerrainLayout.Floors,f=>f.x>=68&&f.x<111);
+        var failures=new System.Text.StringBuilder();
+        for(float x=68.6f;x<=104;x+=.5f)foreach(float direction in new[]{-1f,1f})foreach(float runUp in new[]{0f,1.5f,3f}){
+            float start=x-direction*runUp;
+            if(start<68.4f||start>103.8f)continue;
+            cat.RespawnAt(CaveRoute.ToCourse(new Vector2(start,CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,start)+.6f)));
+            for(int i=0;i<10;i++)tick();
+            cat.Motion.SetMove(direction);bool jumped=false;
+            for(int i=0;i<140;i++){
+                var p=CaveRoute.ToLocal(cat.transform.localPosition);
+                if(!jumped&&cat.Grounded&&direction*(p.x-x)>=0){cat.PressJump();jumped=true;}
+                tick();
+                if(jumped&&cat.Grounded&&i>8){
+                    p=CaveRoute.ToLocal(cat.transform.localPosition);
+                    foreach(var shelf in shelves)if(p.x>shelf.x-.3f&&p.x<shelf.x+shelf.z+.3f&&Mathf.Abs(p.y-.5f-shelf.y)<.3f)
+                        failures.Append(" from x "+x.ToString("F1")+(direction>0?" right":" left")+" run-up "+runUp+" onto "+shelf);
+                    break;
+                }
+            }
+            cat.Motion.SetMove(0);
+        }
+        if(failures.Length>0)throw new System.InvalidOperationException("The waterfall shelves can be reached from below:"+failures);
     }
     static void Save(Camera view,int index)
     {

@@ -2,9 +2,9 @@ using UnityEngine;
 
 // The modular cave terrain kit. Every texture is drawn at one texel density (170 source pixels
 // per metre), so contours can be moved, lengthened or added without new artwork: the stone tile
-// fills solid bodies in world space, each band follows a contour by arc length, laid over the
-// stone as a cut-out, and painted corner pieces wrap convex corners. The art is generated from
-// the main route's paintings (prompts and processing in tools/cave-kit/).
+// fills solid bodies in world space and each band follows a contour by arc length, laid over the
+// stone as a cut-out. A few formations are single paintings made for their silhouette. The art is
+// generated from the main route's paintings (prompts and processing in tools/cave-kit/).
 public static class CaveTerrainKit
 {
     public const string Folder="GoldenRiver/Descent/";
@@ -37,20 +37,30 @@ public static class CaveTerrainKit
         public static readonly Band Ceiling=new Band("cave-kit-ceiling",1344,380,282,324,57,true);
         // One piece, not repeated: bare cave boulders on the left gain moss, then the turf's grass.
         public static readonly Band Transition=new Band("cave-kit-transition",1205,380,111,65,322,false);
+        // Pebbles on the lake bed, under the water.
+        public static readonly Band LakeBed=new Band("cave-kit-lake-bed",1344,300,68,60,240,false);
     }
-    // A convex corner painted with the air above and to the right: the top arm runs left from the
-    // vertex (where the top and face lines meet), the face arm runs down from it. Its painted arc
-    // has CaveTerrainLayout.CornerArtRadius; mirrored, it serves corners facing the other way.
-    public sealed class Corner
+    // Formations that read as one object (a boulder, a rock column, a wall, a bank edge, a step)
+    // are single paintings, generated to the collision silhouette and clipped to it, instead of
+    // bands and corner pieces laid over each other. Frame: cave-local metres, x and y of the lower
+    // left corner, width, height. Between Left and Right the floor bands give way to the painting.
+    public sealed class Formation
     {
         public readonly string Texture;
-        public readonly Vector2Int Size;
-        public readonly Vector2 Vertex;
-        Corner(string texture,int width,int height,float vertexX,float vertexY)
-        {Texture=texture;Size=new Vector2Int(width,height);Vertex=new Vector2(vertexX,vertexY);}
-        public static readonly Corner Turf=new Corner("cave-kit-corner-turf",398,374,369,56);
-        public static readonly Corner Ledge=new Corner("cave-kit-corner-ledge",439,460,431,15);
+        public readonly Rect Frame;
+        public readonly bool Turf;
+        public Formation(string texture,float x,float y,float width,float height,bool turf=false)
+        {Texture=texture;Frame=new Rect(x,y,width,height);Turf=turf;}
+        public float Left=>Frame.xMin+.7f;
+        public float Right=>Frame.xMax-.7f;
     }
+    public static readonly Formation[] Formations={
+        new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true),
+        new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f),
+        new Formation("cave-kit-formation-spillway-wall",102.6f,-27.6f,7,7),
+        new Formation("cave-kit-formation-seep-column",161.2f,-19.9f,9.9f,6.6f),
+        new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f),
+        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f)};
     // Decoration sheets (1536 x 1024), drawn at their own density.
     public const string FloorProps="cave-kit-floor-props",HangingProps="cave-kit-hanging-props",HallDressing="cave-kit-hall-dressing";
     public const float PropPixelsPerMetre=220;
@@ -72,15 +82,15 @@ public static class CaveTerrainKit
     // The back wall of a cave hall: recesses between rock pillars, wrapping left to right.
     public const string BackWall="cave-kit-back-wall";
     public static readonly Vector2Int BackWallSize=new Vector2Int(1536,1024);
-    // The lake: a surface band (far shore at row 51, near water line at row 229 of 280) and light
-    // painted on black, drawn additively: a splash, mist, floating foam and ripple rings.
-    public const string LakeSurface="cave-kit-lake-surface",LakeSplash="cave-kit-lake-splash";
-    public static readonly Vector2Int LakeSurfaceSize=new Vector2Int(1344,280);
-    public const int LakeFarShore=51,LakeWaterLine=229;
-    public static readonly RectInt[] SplashSprites={
-        new RectInt(65,205,629,313),new RectInt(804,199,659,326),new RectInt(54,740,689,62),new RectInt(864,753,600,51)};
+    // The lake: its water is the main river's painting, graded for the cave; its bed a band of
+    // submerged pebbles; foam and mist where the fall lands are light painted on black.
+    public const string RiverWater="GoldenRiver/river-water-v2";
+    public const string LakeFoam="cave-kit-lake-foam";
+    // Splash, mist, floating foam.
+    public static readonly RectInt[] FoamSprites={new RectInt(37,253,647,241),new RectInt(786,148,689,388),new RectInt(196,779,1144,63)};
     public static readonly string[] Textures={StoneTexture,Band.Ledge.Texture,Band.Ceiling.Texture,Band.Turf.Texture,Band.Side.Texture,
-        Band.Transition.Texture,BackWall,LakeSurface};
-    public static readonly string[] Sprites={FloorProps,HangingProps,HallDressing,Corner.Turf.Texture,Corner.Ledge.Texture,LakeSplash};
+        Band.Transition.Texture,Band.LakeBed.Texture,BackWall};
+    public static readonly string[] Sprites=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(
+        new[]{FloorProps,HangingProps,HallDressing,LakeFoam},System.Linq.Enumerable.Select(Formations,f=>f.Texture)));
     public static Texture2D Load(string name)=>Resources.Load<Texture2D>(Folder+name);
 }

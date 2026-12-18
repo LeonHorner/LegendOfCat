@@ -139,6 +139,7 @@ public sealed partial class CaveEntryStudy
         Painting("Disused spring spillway",new Rect(125.9f,-16.8f,14.4f,7.2f),1.45f,"GoldenRiver/Descent/old-spillway");
         AddUnderstory();
         AddRecessedMouth(background);
+        AddRoofCover();
         var buttress=Painting("Entrance root buttress",new Rect(6,-6.8f,9.4f,7.72f),1.6f,"GoldenRiver/Descent/fern-arch");
         buttress.sharedMaterial.SetFloat("_RightFeather",.34f);
         Painting("Rooted fountain landmark",new Rect(43,-12.976f,10.2f,6.8f),1.4f,"GoldenRiver/Descent/ruin-v1");
@@ -167,6 +168,32 @@ public sealed partial class CaveEntryStudy
         Plant(2,169.3f,-12.6f,2.5f);
         Plant(0,188,-8.14f,2.15f);
     }
+    // From inside, the river and the surface above the cave would show over the roof's top edge.
+    // While Mika is in the cave a layer of the roof's own stone covers everything above that edge,
+    // from the entrance overhang to the exit cliff; it fades out as she leaves, so the river and
+    // the upper path look unchanged from outside.
+    MeshRenderer roofCover;Material roofCoverMaterial;float coverOpacity;Vector2 coverCat;
+    void AddRoofCover()
+    {
+        var outline=new List<Vector2>{new Vector2(17.79f,.955f),new Vector2(18.25f,.55f),new Vector2(18.7f,-.6f),
+            new Vector2(19.2f,-1.7f),new Vector2(20.3f,-3.1f)};
+        for(float x=22;x<=183.01f;x+=.5f)outline.Add(new Vector2(x,CaveTerrainLayout.RiverbedSurface(x)-.04f));
+        outline.AddRange(new[]{new Vector2(183,-3.5f),new Vector2(184.5f,-3.14f),new Vector2(185,-1.74f),new Vector2(186.2f,.62f),
+            new Vector2(186.2f,6),new Vector2(17.79f,6)});
+        roofCoverMaterial=RockMaterial(.9f);roofCoverMaterial.EnableKeyword("CAVE_COVER");
+        roofCoverMaterial.SetFloat("_ZWrite",0);roofCoverMaterial.renderQueue=3000;
+        roofCover=MeshObject("Roof cover seen from inside",outline.ToArray(),new Rect(0,0,8,8),-2.4f,roofCoverMaterial);
+        roofCover.enabled=false;
+    }
+    void UpdateRoofCover(float seconds)
+    {
+        if(!roofCover||!Cat)return;
+        // A respawn moves Mika (and the view) at once, so the cover follows at once too.
+        var cat=(Vector2)Cat.transform.localPosition;bool jumped=(cat-coverCat).sqrMagnitude>9;coverCat=cat;
+        coverOpacity=jumped?(travelling?1:0):Mathf.MoveTowards(coverOpacity,travelling?1:0,seconds/.4f);
+        roofCoverMaterial.SetFloat("_Opacity",coverOpacity);
+        roofCover.enabled=coverOpacity>.001f;
+    }
     void AddRecessedMouth(Material wall)
     {
         // The back wall continues under the entrance overhang, behind the outer flank. Its upper
@@ -178,9 +205,10 @@ public sealed partial class CaveEntryStudy
         MeshObject("Layered recessed entrance alcove",outline,new Rect(5.9f,-20,30.1f,20.06667f),1.8f,wall);
     }
     // Every exposed floor is drawn by face angle: a top band (turf in daylight, boulders inside the
-    // cave) on gentle faces and a cliff band on steep ones, joined by painted corner pieces where
-    // a corner is convex. Where daylight turf meets the cave boulders, a transition piece in which
-    // the boulders gain moss and then grass covers both band ends. Roofs carry a lobe band.
+    // cave) on gentle faces and a cliff band on long steep ones. Formations that read as one object
+    // are single paintings instead, and the bands give way to them; under the lake the bed is a band
+    // of pebbles. Where daylight turf meets the cave boulders, a transition piece in which the
+    // boulders gain moss and then grass covers both band ends. Roofs carry a lobe band.
     const float daylightEntry=8.6f,daylightExit=204;
     void AddCaveMargins()
     {
@@ -207,18 +235,25 @@ public sealed partial class CaveEntryStudy
         var transition=CaveTerrainKit.Band.Transition;float half=transition.Size.x/2;
         // The upstream bank stays behind the river, so its turf starts behind the water too.
         System.Func<float,float> turfDepth=x=>Mathf.Lerp(-1.815f,-3.055f,Mathf.InverseLerp(-5.9f,-3.4f,x));
+        // The bands give way to the formation paintings and, under the lake, to the pebble bed.
+        var gaps=new List<Vector2>();
+        foreach(var formation in CaveTerrainKit.Formations)
+            gaps.Add(new Vector2(ArcAt(floor,along,formation.Left),ArcAt(floor,along,formation.Right)));
+        float shore=LakeShore();
+        var lake=new Vector2(ArcAt(floor,along,shore-.6f),ArcAt(floor,along,CaveTerrainKit.Formations[2].Right));
+        gaps.Add(lake);
         // Each band ends half a metre past the middle of the transition piece, tapering beneath it.
-        DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff);
-        DrawFloor(floor,along,entry-.5f,exit+.5f,boulders,ledge,_=>-3.025f,cliff);
-        DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff);
+        DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps);
+        DrawFloor(floor,along,entry-.5f,exit+.5f,boulders,ledge,_=>-3.025f,cliff,gaps);
+        DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff,gaps);
+        var pebbles=BandMaterial(CaveTerrainKit.Band.LakeBed,.9f);
+        DrawBand(floor,pebbles,CaveTerrainKit.Band.LakeBed,-3.025f,true,true,from:lake.x,to:ArcAt(floor,along,104.2f));
+        foreach(var formation in CaveTerrainKit.Formations)DrawFormation(formation);
         // The transition piece runs from turf to boulders at the entrance (mirrored) and from
         // boulders to turf at the exit.
         var moss=BandMaterial(transition);moss.renderQueue=2452;
         DrawBand(floor,moss,transition,-3.06f,true,true,from:entry-half,to:entry+half,uStart:entry+half,flip:-1);
         DrawBand(floor,moss,transition,-3.06f,true,true,from:exit-half,to:exit+half,uStart:-(exit-half));
-        foreach(var corner in CaveTerrainLayout.Corners)DrawCorner(corner);
-        // The hall boulder sits on the boulder floor, which runs on beneath it.
-        DrawBand(new[]{new Vector2(24.3f,-12),new Vector2(29.25f,-12)},boulders,ledge,-3.02f,true,true);
         // The entrance crown and the upper path's exit cliff carry the surface turf. The cliff's
         // two treads share one band that rounds over the step between them.
         DrawBand(CaveTerrainLayout.EntranceCrown,grass,turf,-3.055f,true,true,
@@ -260,6 +295,21 @@ public sealed partial class CaveEntryStudy
     // runs. Top bands end under the painted corner piece of a convex corner, or round over it
     // with a taper where no corner piece fits; at the foot of a face they simply meet it.
     void DrawFloor(List<Vector2> line,float[] along,float from,float to,Material top,CaveTerrainKit.Band band,
+        System.Func<float,float> depthOf,Material cliff,List<Vector2> gaps)
+    {
+        var pieces=new List<Vector2>{new Vector2(from,to)};
+        foreach(var gap in gaps){
+            var next=new List<Vector2>();
+            foreach(var piece in pieces){
+                if(gap.y<=piece.x||gap.x>=piece.y){next.Add(piece);continue;}
+                if(gap.x>piece.x)next.Add(new Vector2(piece.x,gap.x));
+                if(gap.y<piece.y)next.Add(new Vector2(gap.y,piece.y));
+            }
+            pieces=next;
+        }
+        foreach(var piece in pieces)if(piece.y-piece.x>.3f)DrawStretch(line,along,piece.x,piece.y,top,band,depthOf,cliff);
+    }
+    void DrawStretch(List<Vector2> line,float[] along,float from,float to,Material top,CaveTerrainKit.Band band,
         System.Func<float,float> depthOf,Material cliff)
     {
         // Steep runs, measured on a short tangent so each face is found where it really is. Faces
@@ -281,44 +331,31 @@ public sealed partial class CaveEntryStudy
         float cursor=from;bool taper=true;
         foreach(var run in runs){
             bool convexStart=Convex(run.x),convexEnd=Convex(run.y);
-            // A convex corner is either painted (a corner piece covers it) or rounded over by the top band.
-            float topEnd=convexStart?run.x+(HasPiece(line,along,run.x)?0:.6f):run.x+.12f;
+            // The top band rounds over a convex corner and simply meets the foot of a face.
+            float topEnd=convexStart?run.x+.6f:run.x+.12f;
             DrawBand(line,top,band,0,taper,convexStart,depthOf,from:cursor,to:topEnd);
             bool rising=PointAlong(line,along,run.y).y>PointAlong(line,along,run.x).y;
             DrawBand(line,cliff,CaveTerrainKit.Band.Side,-3.015f,true,true,
                 from:run.x-.3f,to:run.y+.3f,facing:Facing.Normal,flip:rising?-1:1);
-            cursor=convexEnd?run.y-(HasPiece(line,along,run.y)?0:.6f):run.y-.12f;
+            cursor=convexEnd?run.y-.6f:run.y-.12f;
             taper=convexEnd;
         }
         DrawBand(line,top,band,0,taper,true,depthOf,from:cursor,to:to);
     }
-    static bool HasPiece(IList<Vector2> line,float[] along,float s)
+    // A formation painting: one quad over its frame, clipped to the collision silhouette it was painted for.
+    void DrawFormation(CaveTerrainKit.Formation formation)
     {
-        var p=PointAlong(line,along,s);
-        foreach(var corner in CaveTerrainLayout.Corners)if((corner.Vertex-p).magnitude<CaveTerrainLayout.CornerRadius(corner.Scale)*1.6f+.3f)return true;
-        return false;
+        var material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(formation.Texture);
+        material.EnableKeyword("CAVE_SHELF");material.renderQueue=2455;
+        MeshObject("Cave formation "+formation.Texture,Rectangle(formation.Frame),formation.Frame,formation.Turf?-3.07f:-3.04f,material);
     }
-    readonly Dictionary<CaveTerrainKit.Corner,Material> cornerMaterials=new Dictionary<CaveTerrainKit.Corner,Material>();
-    // A painted convex corner, mapped by its two arms: image left along the top, image down along the face.
-    void DrawCorner(CaveTerrainLayout.CornerPiece corner)
+    // Where the bed slopes into the water line on the lake's left side.
+    static float LakeShore()
     {
-        var art=corner.Turf?CaveTerrainKit.Corner.Turf:CaveTerrainKit.Corner.Ledge;
-        float metres=corner.Scale/CaveTerrainKit.PixelsPerMetre;
-        Vector3 At(float x,float y)=>(Vector3)(corner.Vertex+(art.Vertex.x-x)*metres*corner.Top+(y-art.Vertex.y)*metres*corner.Face)
-            +Vector3.forward*(corner.Turf?-3.065f:-3.035f);
-        var mesh=new Mesh{name="Cave kit corner"};
-        mesh.vertices=new[]{At(0,art.Size.y),At(art.Size.x,art.Size.y),At(0,0),At(art.Size.x,0)};
-        mesh.uv=new[]{Vector2.zero,Vector2.right,Vector2.up,Vector2.one};
-        mesh.triangles=new[]{0,2,1,1,2,3};mesh.RecalculateBounds();owned.Add(mesh);
-        if(!cornerMaterials.TryGetValue(art,out var material)){
-            material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(art.Texture);
-            material.EnableKeyword("CAVE_SHELF");material.renderQueue=corner.Turf?2454:2453;
-            cornerMaterials.Add(art,material);
-        }
-        var item=new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));
-        item.transform.SetParent(transform,false);
-        item.GetComponent<MeshFilter>().sharedMesh=mesh;
-        item.GetComponent<MeshRenderer>().sharedMaterial=material;
+        var bed=CaveTerrainLayout.BedCrest;
+        for(int i=1;i<bed.Length;i++)if(bed[i].x>90&&bed[i-1].y>=CaveTerrainLayout.LakeLevel&&bed[i].y<CaveTerrainLayout.LakeLevel)
+            return Mathf.Lerp(bed[i-1].x,bed[i].x,Mathf.InverseLerp(bed[i-1].y,bed[i].y,CaveTerrainLayout.LakeLevel));
+        return 95.6f;
     }
     static float[] ArcLengths(IList<Vector2> line)
     {

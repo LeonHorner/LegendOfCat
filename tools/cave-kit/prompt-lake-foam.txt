@@ -1,0 +1,9 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/lake-foam-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game effect sprite sheet, stylized-illustration):
+- Landscape 1536x1024, highest quality, on a plain flat solid pure BLACK (#000000) background, because these sprites are drawn as light.
+- A sprite sheet of 3 separate water effects for the foot of a thin waterfall that falls into a calm, dim cave pool, side view, with wide black space between them; no item touches another or the image edge:
+  1. (top left) a low, soft churn of white foam and fine spray where the falling water hits the pool: about 480 pixels wide and 230 tall, with a flat level bottom edge, densest at the bottom centre;
+  2. (top right) a soft, faint drifting mist cloud, very soft edges, about 560 pixels wide and 320 tall, brightest near its bottom;
+  3. (bottom) a thin band of floating foam and tiny bubbles on the water surface, about 900 pixels wide and 50 tall, fading out at both ends.
+- Colours: soft white and pale grey with only a faint cool tint, like foam in shade. NOT neon, NO cyan or turquoise glow, no saturated colour. Hand-painted storybook style, soft painterly brushwork. No text, no labels, no frames.

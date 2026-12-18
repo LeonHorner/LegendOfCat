@@ -45,7 +45,8 @@ public static class CaveRoute
         var climb = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(107, 174, x));
         float bed = -6.9f + 1.35f * bay - 7.6f * fissure + 7.3f * climb;
         float erosion = (.43f * Mathf.Sin(x * .27f) + .19f * Mathf.Sin(x * .81f)) * bay;
-        return Mathf.Lerp(bed + erosion, -4.6f, Mathf.InverseLerp(178, 183, x));
+        // Near the exit the roof thins, but stays a third of a metre thick under the riverbed.
+        return Mathf.Lerp(bed + erosion, -4.95f, Mathf.InverseLerp(178, 183, x));
     }
     public static bool TouchesRiver(Vector2 previous,Vector2 current)
     {
@@ -67,6 +68,10 @@ public static class CaveRoute
         if(InOpening(local))return true;
         // The rock overhang hides the river behind the recessed entrance wall.
         if (local.x >= 8 && local.x <= 22 && local.y < -.8f) return true;
+        // Never below the cave roof: where the roof thins near the exit, no river shows in the cave air.
+        // The margin inside the roof covers the coarse mask's soft edge without opening the riverbed.
+        if (local.x > 22 && local.x < 186 &&
+            local.y < Mathf.Min(Ceiling(local.x) + .45f, CaveTerrainLayout.RiverbedSurface(local.x) - .08f)) return true;
         // The lower render boundary lies inside the permanent solid riverbed, never in open air.
         return local.y< -5.2f;
     }

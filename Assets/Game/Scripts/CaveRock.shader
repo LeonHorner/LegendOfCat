@@ -20,8 +20,8 @@ Shader "LegendOfCat/CaveRock"
         _DryRect("Coverage world rectangle",Vector)=(0,0,1,1)
         _UseDryMask("Use river contact",Float)=0
         _Lake("Lake: water line, left, right, wall glow",Vector)=(-26.38,95.9,104,1)
-        _Front("Water layer in front of Mika",Float)=0
         _TopLight("Light on the band's upper edge",Float)=0
+        _Opacity("Cover opacity",Float)=1
         [HideInInspector]_SrcBlend("Source blend",Float)=5
         [HideInInspector]_DstBlend("Destination blend",Float)=10
         [HideInInspector]_ZWrite("Depth write",Float)=1
@@ -34,11 +34,11 @@ Shader "LegendOfCat/CaveRock"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_local_fragment _ CAVE_SHELF CAVE_RIM CAVE_WALL CAVE_WATER CAVE_GLOW CAVE_SHAFT
+            #pragma multi_compile_local_fragment _ CAVE_SHELF CAVE_RIM CAVE_WALL CAVE_WATER CAVE_GLOW CAVE_SHAFT CAVE_COVER
             #include "UnityCG.cginc"
             sampler2D _Stone,_MainTex,_Falls,_DryMask,_BackWall;
             float4 _Strip,_Origin,_DryRect,_Lake,_WallStrip;
-            float _StoneSize,_Ceiling,_StreamClock,_Shade,_UseDryMask,_Front,_TopLight;
+            float _StoneSize,_Ceiling,_StreamClock,_Shade,_UseDryMask,_TopLight,_Opacity;
             // A band's uv is (arc length, distance into the rock) in metres. Its ends: x is the
             // distance to the nearest tapered end, y and z the band's reach outside and inside.
             // Effects use the ends as (phase, strength, unused).
@@ -146,37 +146,24 @@ Shader "LegendOfCat/CaveRock"
                 float3 light=float3(1,.86,.6)*(beam*.16*sway+mote*beam*.9);
                 return fixed4(light*_Shade*i.ends.y,0);
             #elif defined(CAVE_WATER)
-                // Translucent lake water. Behind Mika, the painted surface band; in front of her, a clear
-                // layer from the bed up to the water line that covers her paws, with a bright rippling edge.
+                // The lake: the main river's painting below its surface row, translucent, calmer and
+                // darker for the cave, with a thin bright water line and the fall mirrored under it.
                 float t=_StreamClock;
-                float alpha;
-                float3 water;
-                if (_Front>.5) {
-                    float below=_Lake.x-i.world.y;
-                    float wave=.012*sin(i.world.x*3.1-t*1.7)+.008*sin(i.world.x*7.3+t*2.3);
-                    below+=wave;
-                    clip(below);
-                    float edge=1-smoothstep(0,.035,below);
-                    water=lerp(float3(.2,.5,.5),float3(.1,.3,.33),smoothstep(0,.35,below));
-                    water+=float3(.65,.8,.72)*edge;
-                    // Fine ripples where the fall lands.
-                    float d=abs(i.world.x-96.3);
-                    water+=float3(.2,.3,.28)*pow(saturate(sin(d*9-t*4)*.5+.5),8)*(1-smoothstep(.3,3.2,d))*smoothstep(.02,.12,below)*(1-smoothstep(.12,.3,below));
-                    alpha=max(lerp(.42,.62,smoothstep(0,.3,below)),edge*.85);
-                    // It fades out just below the bed, where the ground in front begins.
-                    alpha*=smoothstep(0,.6,i.uv.y);
-                    // The lake thins out where the basin meets the shore.
-                    alpha*=smoothstep(_Lake.y,_Lake.y+.5,i.world.x)*(1-smoothstep(_Lake.z+.05,_Lake.z+.3,i.world.x));
-                } else {
-                    float2 uv=i.uv;
-                    uv.x+=.004*sin(uv.y*40+t*1.3);
-                    fixed4 surface=tex2D(_MainTex,uv);
-                    water=surface.rgb*(1.25+.1*sin(i.world.x*2.2+t*1.1));
-                    alpha=smoothstep(.4,.9,surface.a)*.95;
-                    // A soft sheen where the fall's light lies on the water.
-                    water+=float3(.10,.22,.22)*(1-smoothstep(.3,4,abs(i.world.x-96.6)))*smoothstep(.15,.6,i.uv.y);
-                    alpha*=smoothstep(_Lake.y-.2,_Lake.y+.6,i.world.x)*(1-smoothstep(_Lake.z-.2,_Lake.z+.2,i.world.x));
-                }
+                float wave=.010*sin(i.world.x*2.3-t*1.1)+.006*sin(i.world.x*5.1+t*1.7);
+                float below=_Lake.x+wave-i.world.y;
+                clip(below);
+                float2 uv=float2((i.world.x-_Lake.y)/16+.02*sin(t*.07),.262-below/10.67);
+                uv.x+=.0025*sin(i.world.y*30+t*1.3)*(1-smoothstep(.05,.3,below));
+                float3 water=tex2D(_MainTex,uv).rgb;
+                float luma=dot(water,float3(.2126,.7152,.0722));
+                // Sun glints become soft teal light; the water darkens with depth.
+                water=lerp(water,float3(.18,.46,.45)*(.6+luma),.45);
+                water*=lerp(.72,.34,smoothstep(0,.5,below));
+                float edge=1-smoothstep(0,.03,below);
+                float fall=exp(-abs(i.world.x-96.3)*2)*(1-smoothstep(0,.3,below))*(.75+.25*sin(i.world.y*80+t*5));
+                water+=float3(.5,.6,.56)*edge*.6+float3(.3,.4,.4)*fall*.3;
+                float alpha=max(lerp(.48,.86,smoothstep(0,.45,below)),edge*.9);
+                alpha*=smoothstep(_Lake.y,_Lake.y+.3,i.world.x)*(1-smoothstep(_Lake.z-.02,_Lake.z+.08,i.world.x));
                 water=Grade(water,i.world)*_Shade;
                 return fixed4(water*alpha,alpha);
             #elif defined(CAVE_SHELF)
@@ -197,12 +184,20 @@ Shader "LegendOfCat/CaveRock"
                 c.rgb*=1+_TopLight*(1-smoothstep(-.1,.6,inward));
             #elif defined(CAVE_WALL)
                 c=chamber(i.world);
+            #elif defined(CAVE_COVER)
+                // Rock above the cave roof, shown only while Mika is inside: the same stone as the roof.
+                c=fixed4(Stone(i.world,_StoneSize),1);
             #else
                 c=fixed4(Stone(i.world,_StoneSize),1);
             #endif
             #if !defined(CAVE_GLOW) && !defined(CAVE_SHAFT) && !defined(CAVE_WATER)
                 // Shared lighting, so a band and the stone behind it always match where they meet.
-                c.rgb=Wet(Grade(c.rgb,i.world),i.world)*_Shade;
+                float2 lit=i.world;
+            #if defined(CAVE_COVER)
+                // Lit like the top of the roof below it, so the roof simply looks thicker.
+                lit.y=min(lit.y,-4.5);
+            #endif
+                c.rgb=Wet(Grade(c.rgb,lit),i.world)*_Shade;
                 float2 world=i.world*_Origin.z+_Origin.xy;
                 if (_UseDryMask>.5 && world.y> -5.4 && world.y< -2.85) {
                     float2 maskUV=(world-_DryRect.xy)/_DryRect.zw;
@@ -210,6 +205,9 @@ Shader "LegendOfCat/CaveRock"
                     wet*=smoothstep(-5.4,-4.9,world.y)*(1-smoothstep(-3.15,-2.85,world.y));
                     c.rgb*=lerp(float3(1,1,1),float3(.68,.74,.82),wet);
                 }
+            #if defined(CAVE_COVER)
+                c.a=_Opacity*(1-smoothstep(-1.5,1,i.world.y));
+            #endif
                 return c;
             #endif
             }

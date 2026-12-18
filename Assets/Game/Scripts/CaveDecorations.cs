@@ -142,57 +142,41 @@ public sealed partial class CaveEntryStudy
         return renderer;
     }
     readonly List<Material> animated=new List<Material>();
-    // A wide, shallow lake fills the basin under the waterfall. Behind Mika lies its painted
-    // surface with the splash, mist and foam where the fall lands; in front of her a clear layer
-    // reaches up to the water line over her paws. It is scenery only: wading changes nothing.
+    // A wide, shallow lake fills the bowl under the waterfall: the main river's water, graded
+    // for the cave, fills the space between the bed and the water line and meets the rock at
+    // both ends. It is drawn in front of Mika, so she wades in it up to her belly; pebbles lie on
+    // its bed, soft foam and mist rise where the fall lands. Scenery only: wading changes nothing.
     void AddLake(IList<Vector2> floor)
     {
-        float level=CaveTerrainLayout.LakeLevel,left=95.55f,right=104.15f;
+        float level=CaveTerrainLayout.LakeLevel,left=LakeShore()-.05f,right=104.06f;
         var lake=new Vector4(level,left,right,1);
         if(grottoWall)grottoWall.SetVector("_Lake",lake);
-        var surface=RockMaterial(1.2f);surface.mainTexture=CaveTerrainKit.Load(CaveTerrainKit.LakeSurface);
-        surface.EnableKeyword("CAVE_WATER");surface.SetVector("_Lake",lake);Translucent(surface,3000);animated.Add(surface);
-        var size=CaveTerrainKit.LakeSurfaceSize;float metres=1/CaveTerrainKit.PixelsPerMetre;
-        float vNear=1-CaveTerrainKit.LakeWaterLine/(float)size.y,vFar=1-(CaveTerrainKit.LakeFarShore-8)/(float)size.y;
-        float height=(CaveTerrainKit.LakeWaterLine-CaveTerrainKit.LakeFarShore+8)*metres*.75f;
-        Effect("Waterfall lake surface",new List<Vector3>{new Vector3(left,level-.02f,1.85f),new Vector3(right,level-.02f,1.85f),
-            new Vector3(left,level+height,1.85f),new Vector3(right,level+height,1.85f)},
-            new List<Vector2>{new Vector2(0,vNear),new Vector2((right-left)/(size.x*metres),vNear),new Vector2(0,vFar),new Vector2((right-left)/(size.x*metres),vFar)},
-            new List<Vector4>{Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero},new List<int>{0,2,1,1,2,3},surface);
-        var front=RockMaterial(1);front.EnableKeyword("CAVE_WATER");front.SetFloat("_Front",1);front.SetVector("_Lake",lake);
-        Translucent(front,3000);animated.Add(front);
-        // The clear layer reaches from just below the bed (the stones on it look submerged) to the water line.
+        var water=RockMaterial(1);water.mainTexture=Resources.Load<Texture2D>(CaveTerrainKit.RiverWater);
+        water.EnableKeyword("CAVE_WATER");water.SetVector("_Lake",lake);Translucent(water,3000);animated.Add(water);
         var strip=new List<Vector3>();var stripUV=new List<Vector2>();var stripPhase=new List<Vector4>();var stripTriangles=new List<int>();
-        for(float x=left;x<=right+.01f;x+=.25f){
+        for(float x=left;x<=right+.001f;x=x+.2f>right&&x<right?right:x+.2f){
             int start=strip.Count;
-            strip.Add(new Vector3(x,Mathf.Min(FloorAt(floor,x),level)-.32f,-3.12f));strip.Add(new Vector3(x,level+.06f,-3.12f));
+            strip.Add(new Vector3(x,Mathf.Min(FloorAt(floor,x)-.14f,level),-3.12f));strip.Add(new Vector3(x,level+.05f,-3.12f));
             stripUV.Add(new Vector2(x,0));stripUV.Add(new Vector2(x,1));
             stripPhase.Add(Vector4.zero);stripPhase.Add(Vector4.zero);
-            if(x+.25f<=right+.01f)stripTriangles.AddRange(new[]{start,start+1,start+2,start+2,start+1,start+3});
+            if(x<right)stripTriangles.AddRange(new[]{start,start+1,start+2,start+2,start+1,start+3});
         }
-        Effect("Waterfall lake front water",strip,stripUV,stripPhase,stripTriangles,front,4);
-        // Light on the water where the fall lands: splash, mist, floating foam and rings.
-        var glow=RockMaterial(1);glow.mainTexture=CaveTerrainKit.Load(CaveTerrainKit.LakeSplash);
+        Effect("Waterfall lake water",strip,stripUV,stripPhase,stripTriangles,water,4);
+        // Soft foam and mist where the fall lands; a thin drift of foam on the water.
+        var glow=RockMaterial(1);glow.mainTexture=CaveTerrainKit.Load(CaveTerrainKit.LakeFoam);
         glow.EnableKeyword("CAVE_GLOW");Translucent(glow,3000);animated.Add(glow);
         var sheet=new SpriteSheet(CaveTerrainKit.PropSheet);var phase=new List<Vector4>();
         void Light(int sprite,float x,float bottom,float width,float z,float strength,bool flip){
-            var rect=CaveTerrainKit.SplashSprites[sprite];
+            var rect=CaveTerrainKit.FoamSprites[sprite];
             sheet.Add(rect,new Vector2(x,bottom),width/rect.width,flip,false,z);
             for(int k=0;k<4;k++)phase.Add(new Vector4(x*1.7f+sprite,strength,0,0));
         }
         const float fall=96.3f;
-        Light(1,fall+.1f,level+.05f,3.2f,1.83f,.45f,false);
-        Light(0,fall,level+.18f,2.1f,1.8f,.8f,false);
-        Light(0,fall+.15f,level+.16f,1.7f,1.79f,.55f,true);
-        Light(2,fall+.9f,level+.22f,3.4f,1.8f,.6f,false);
-        Light(3,fall+1.4f,level+.05f,3,1.81f,.5f,false);
-        Light(3,fall+4.2f,level-.02f,2.4f,1.81f,.3f,true);
-        Effect("Waterfall splash and mist",sheet.Vertices,sheet.UV,phase,sheet.Triangles,glow);
-        var near=new SpriteSheet(CaveTerrainKit.PropSheet);var nearPhase=new List<Vector4>();
-        near.Add(CaveTerrainKit.SplashSprites[3],new Vector2(fall+.7f,level-.06f),2.2f/CaveTerrainKit.SplashSprites[3].width,false,false,-3.13f);
-        for(int k=0;k<4;k++)nearPhase.Add(new Vector4(3.3f,.35f,0,0));
-        var nearGlow=new Material(glow);owned.Add(nearGlow);nearGlow.renderQueue=3000;animated.Add(nearGlow);
-        Effect("Waterfall ripples in front",near.Vertices,near.UV,nearPhase,near.Triangles,nearGlow,5);
+        Light(1,fall+.2f,level-.05f,3,1.83f,.3f,false);
+        Light(0,fall,level-.04f,1.9f,1.8f,.5f,false);
+        Light(0,fall+.1f,level-.05f,1.5f,1.79f,.35f,true);
+        Light(2,fall+2.2f,level-.06f,4.6f,1.8f,.4f,false);
+        Effect("Waterfall foam and mist",sheet.Vertices,sheet.UV,phase,sheet.Triangles,glow);
     }
     void DrawSheet(string name,SpriteSheet sheet,string texture,float shade=1)
     {

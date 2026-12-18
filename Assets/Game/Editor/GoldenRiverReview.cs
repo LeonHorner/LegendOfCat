@@ -318,7 +318,7 @@ public static class GoldenRiverReview
                     File.WriteAllBytes($"{frames}/frame-{tick/4:00000}.png",pixels.EncodeToPNG());
                 }
                 bool complete = catchOnly ? tick > 150 && course.Cat.Grounded &&
-                    Mathf.Abs(course.Cat.transform.position.y-(CaveTerrainLayout.CatchHeight+CaveRoute.VerticalOffset+.51f)) < .15f
+                    Mathf.Abs(course.Cat.transform.position.y-(CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,101.5f)+CaveRoute.VerticalOffset+.51f)) < .15f
                     : (bool)type.GetProperty("Complete").GetValue(pilot);
                 if(complete) {
                     Debug.Log("Scripted optional loop recording completed in "+(tick*Time.fixedDeltaTime).ToString("F2")+"s; not human-input evidence.");return;

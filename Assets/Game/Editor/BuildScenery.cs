@@ -52,8 +52,10 @@ public static class BuildScenery
 
     public static readonly string[] GoldenRiverArt = {
         "Descent/cave-kit-stone", "Descent/cave-kit-ledge", "Descent/cave-kit-ceiling", "Descent/cave-kit-turf",
-        "Descent/cave-kit-side", "Descent/cave-kit-transition", "Descent/cave-kit-corner-turf", "Descent/cave-kit-corner-ledge",
-        "Descent/cave-kit-back-wall", "Descent/cave-kit-hall-dressing", "Descent/cave-kit-lake-surface", "Descent/cave-kit-lake-splash",
+        "Descent/cave-kit-side", "Descent/cave-kit-transition", "Descent/cave-kit-lake-bed", "Descent/cave-kit-lake-foam",
+        "Descent/cave-kit-back-wall", "Descent/cave-kit-hall-dressing",
+        "Descent/cave-kit-formation-entrance-edge", "Descent/cave-kit-formation-hall-boulder", "Descent/cave-kit-formation-spillway-wall",
+        "Descent/cave-kit-formation-seep-column", "Descent/cave-kit-formation-hollow-drop", "Descent/cave-kit-formation-riser",
         "Descent/cave-kit-floor-props", "Descent/cave-kit-hanging-props",
         "Descent/fern-falls", "Descent/fern-arch", "Descent/old-spillway", "Descent/cave-plants", "Descent/ruin-v1",
         "finale-watchtower-v1", "finale-rubble-v1", "finale-hillside-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",

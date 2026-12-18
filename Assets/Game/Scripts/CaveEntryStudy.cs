@@ -33,6 +33,7 @@ public sealed partial class CaveEntryStudy : MonoBehaviour
         UpdateDiscoveryDust(waterTime);
         if (grottoWall) grottoWall.SetFloat("_StreamClock",waterTime);
         foreach (var material in animated) material.SetFloat("_StreamClock",waterTime);
+        UpdateRoofCover(seconds);
     }
     MeshRenderer Painting(string name,Rect bounds,float z,string path)
     {

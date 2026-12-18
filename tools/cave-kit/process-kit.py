@@ -9,15 +9,19 @@ textures. It prints the registration rows and sprite rectangles that
 
     process-kit.py RAW_FOLDER [--only NAME ...]
 
-RAW_FOLDER holds the `<name>-raw.png` files that the prompts write. Needs numpy and
+RAW_FOLDER holds the `<name>-raw.png` files that the prompts write. Needs numpy, SciPy and
 Pillow (and runs `tools/make-seamless-texture.py` and `tools/key-sprite-sheet.py`).
+The formation prompts attach `formation-masks/NAME.png` (the collision silhouette, white) as a
+template, drawn grey on flat magenta; `formation-masks/frames.json` gives each frame in metres.
 """
 import argparse
 import importlib.util
+import json
 import os
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Game", "Resources", "GoldenRiver", "Descent")
@@ -252,38 +256,6 @@ def grade_turf(rgb, alpha):
     return match(rgb, rocks, BOULDERS, strength=0.9, contrast=0.7)
 
 
-def corner(folder, name, texture, turf, arm):
-    """A convex corner: top arm to the left of the vertex, face arm below it, air above and right."""
-    rgb, alpha = key(raw(folder, name))
-    solid = alpha > 0.5
-    height, width = solid.shape
-    rows = np.arange(height)
-    # The face: rightmost solid column of each row in the lower part of the image.
-    right = np.where(solid.any(1), width - 1 - np.argmax(solid[:, ::-1], 1), -1)
-    lower = rows[(rows > height * 0.7) & (right > 0)]
-    face = int(np.percentile(right[lower], 10))
-    # The top: first solid row of each column in the left part of the image.
-    top = np.where(solid.any(0), np.argmax(solid, 0), height)
-    left = np.arange(width)[(np.arange(width) < face - 300) & (top < height)]
-    contour = int(np.percentile(top[left], 90 if turf else 97))
-    vertex = (face, contour)
-    rgba = np.dstack([grade_turf(rgb, alpha) if turf else match(rgb, alpha > 0.5, BOULDERS, 0.9, 0.7), alpha * 255])
-    # End the arms on natural outlines about `arm` pixels from the vertex.
-    rgba = cut_end(rgba, face - arm - 90, face - arm + 60)
-    # Turned clockwise, row y becomes column height-1-y: rows below the arm's end lie to the left.
-    turned = np.ascontiguousarray(np.rot90(rgba, -1))
-    end = height - 1 - (contour + arm)
-    turned = cut_end(turned, end - 60, end + 90)
-    rgba = np.ascontiguousarray(np.rot90(turned, 1))
-    solid = rgba[..., 3] > 8
-    ys, xs = np.nonzero(solid)
-    x0, x1, y0, y1 = xs.min() - 4, xs.max() + 5, ys.min() - 4, ys.max() + 5
-    rgba = rgba[y0:y1, x0:x1]
-    rgba[..., 3] = np.where(rgba[..., 3] < 8, 0, rgba[..., 3])
-    report(texture, rgba, extra=f" vertex {vertex[0] - x0} {vertex[1] - y0}")
-    save(rgba, texture)
-
-
 def transition(folder, start=0.22, stop=0.9):
     rgb, alpha = key(raw(folder, "transition"))
     rgba = crop_band(np.dstack([rgb, alpha * 255]), 380)
@@ -345,26 +317,93 @@ def sprite_sheet(folder, name, texture):
     save(rgba, texture)
 
 
-def lake_surface(folder):
-    rgb, alpha = key(raw(folder, "lake-surface"))
-    rgba = crop_band(np.dstack([rgb, alpha * 255]), 280)
-    rgba = resize(wrap(rgba), 1344, 280)
-    alpha = rgba[..., 3] / 255
-    rows = band_rows(alpha, 50)
-    solid = alpha > 0.5
-    bottom = int(np.median(solid.shape[0] - 1 - np.argmax(solid[::-1], 0)))
-    report("cave-kit-lake-surface", rgba, rows, f" near waterline row {bottom}")
-    save(rgba, "cave-kit-lake-surface")
+def ledge_reference():
+    """Colour statistics of the processed cave ledge band: formations match the floor they join."""
+    image = np.asarray(Image.open(os.path.join(OUT, "cave-kit-ledge.png")).convert("RGBA")).astype(float)
+    return rgb_stats(image[..., :3], image[..., 3] > 127)
 
 
-def lake_splash(folder):
-    """Effects painted on black are drawn additively: their colour is their light."""
-    rgb = raw(folder, "lake-splash")
+def formation(folder, name, turf=False, depth=1.5, ppm=170):
+    """A formation painted to its collision silhouette (formation-masks/NAME.png, the template the
+    prompt attached in grey on magenta) and clipped to it: the painting is the whole object, so no
+    band or corner piece is laid over it. Its ends and its lower edge follow dark gaps between stones."""
+    masks = os.path.join(os.path.dirname(os.path.abspath(__file__)), "formation-masks")
+    frame = json.load(open(os.path.join(masks, "frames.json")))[name]
+    solid = np.asarray(Image.open(os.path.join(masks, name + ".png")).convert("L")) > 127
+    height, width = solid.shape
+    painted = Image.open(os.path.join(folder, "formation-" + name + "-raw.png")).convert("RGB").resize((width, height), Image.LANCZOS)
+    rgb, cover = key(np.asarray(painted).astype(float))
+    # Fill any spot inside the silhouette the painting left open with the nearest painted colour.
+    # (Edge pixels blended with the magenta count as open too, so no pink fringe survives.)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    pink = (r - g > 50) & (b - g > 40)
+    open_ = ndimage.binary_dilation((cover < 0.97) | pink, iterations=3)
+    # Where the painted top sits a little below (or above) the walkable outline, slide each column
+    # up (or down) so they meet; the shift fades out within a metre of the surface.
+    columns = np.arange(width)
+    mask_top = np.where(solid.any(0), np.argmax(solid, 0), height)
+    painted_top = np.where((~open_).any(0), np.argmax(~open_, 0), height)
+    shift = np.clip(painted_top - mask_top, -25, 40).astype(float)
+    steep = np.abs(np.gradient(ndimage.uniform_filter1d(mask_top.astype(float), 7))) > 1.5
+    valid = ~steep & (mask_top < height)
+    shift = np.interp(columns, columns[valid], shift[valid]) if valid.any() else shift * 0
+    shift = ndimage.gaussian_filter1d(shift, 6)
+    rows = np.arange(height)[:, None].astype(float)
+    fade = np.clip(1 - (rows - mask_top[None, :]) / frame["ppm"], 0, 1)
+    source = rows + shift[None, :] * fade
+    warped = [ndimage.map_coordinates(channel, [source, np.broadcast_to(columns, source.shape)], order=1, mode="nearest")
+              for channel in (rgb[..., 0], rgb[..., 1], rgb[..., 2], open_.astype(float))]
+    rgb = np.dstack(warped[:3])
+    open_ = warped[3] > 0.5
+    _, nearest = ndimage.distance_transform_edt(open_, return_indices=True)
+    rgb = np.where(open_[..., None], rgb[nearest[0], nearest[1]], rgb)
+    # Stone tops may stand a little proud of the walkable outline, as on every band.
+    proud = ndimage.distance_transform_edt(~solid) < 0.1 * frame["ppm"]
+    alpha = (solid | (proud & ~open_)).astype(float)
+    # Lower edge: about `depth` metres into the rock, earlier in dark cracks, later across stones.
+    inside = ndimage.distance_transform_edt(solid) / frame["ppm"]
+    lum = luminance(rgb) / 255
+    ragged = depth + (ndimage.gaussian_filter(lum, 3) - 0.35) * 1.2
+    alpha *= inside < ragged
+    alpha = ndimage.binary_opening(alpha > 0.5, iterations=2)
+    # Drop fragments that broke away from the formation along the lower edge.
+    labels, count = ndimage.label(alpha)
+    sizes = ndimage.sum(alpha, labels, range(1, count + 1))
+    alpha = np.isin(labels, 1 + np.nonzero(sizes >= sizes.max() * 0.02)[0]).astype(float)
+    rgba = np.dstack([rgb, alpha * 255])
+    # Ends: cut along cracks between 0.2 and 0.7 m in from each side of the frame.
+    m = frame["ppm"]
+    rgba = cut_end(rgba, int(0.2 * m), int(0.7 * m))
+    rgba = cut_end(rgba, width - int(0.7 * m), width - int(0.2 * m), keep_right=False)
+    rgb, alpha = rgba[..., :3], rgba[..., 3] / 255
+    rgb = grade_turf(rgb, alpha) if turf else match(rgb, alpha > 0.5, ledge_reference(), strength=0.8, contrast=0.6)
+    rgba = np.dstack([rgb, alpha * 255])
+    out = (round(frame["w"] * ppm), round(frame["h"] * ppm))
+    rgba = np.asarray(Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8), "RGBA").resize(out, Image.LANCZOS)).astype(float)
+    report("cave-kit-formation-" + name, rgba, extra=f" frame {frame['x0']} {frame['y0']} {frame['w']} {frame['h']}")
+    save(rgba, "cave-kit-formation-" + name)
+
+
+def lake_bed(folder):
+    rgb, alpha = key(raw(folder, "lake-bed"))
+    rgba = crop_band(np.dstack([rgb, alpha * 255]), 300)
+    rgba = resize(wrap(rgba), 1344, 300)
+    rgb, alpha = rgba[..., :3], rgba[..., 3] / 255
+    rgb = match(rgb, alpha > 0.5, ledge_reference(), strength=0.6, contrast=0.6)
+    rgba = np.dstack([rgb, alpha * 255])
+    rows = band_rows(alpha, 90)
+    report("cave-kit-lake-bed", rgba, rows)
+    save(rgba, "cave-kit-lake-bed")
+
+
+def lake_foam(folder):
+    """Foam and mist painted on black are drawn as light: their colour is their brightness."""
+    rgb = raw(folder, "lake-foam")
     light = rgb.max(-1)
     rgba = np.dstack([rgb, np.clip(light * 1.6, 0, 255)])
-    boxes = sprite_boxes(light > 24, grow=16, min_area=2000)
-    report("cave-kit-lake-splash", rgba, extra="\n  " + ",\n  ".join(f"new RectInt({x},{y},{w},{h})" for x, y, w, h in boxes))
-    save(rgba, "cave-kit-lake-splash")
+    boxes = sprite_boxes(light > 20, grow=16, min_area=2000)
+    report("cave-kit-lake-foam", rgba, extra="\n  " + ",\n  ".join(f"new RectInt({x},{y},{w},{h})" for x, y, w, h in boxes))
+    save(rgba, "cave-kit-lake-foam")
 
 
 def main():
@@ -380,16 +419,16 @@ def main():
         "ledge": lambda: floor_band(args.raw, "ledge", "cave-kit-ledge", BOULDERS, strength=0.35),
         "turf": lambda: floor_band(args.raw, "turf", "cave-kit-turf", BOULDERS, grass=True),
         "side": lambda: side_band(args.raw),
-        "corner-turf": lambda: corner(args.raw, "corner-turf", "cave-kit-corner-turf", True, 300),
-        "corner-ledge": lambda: corner(args.raw, "corner-ledge", "cave-kit-corner-ledge", False, 380),
         "transition": lambda: transition(args.raw),
         "ceiling": lambda: ceiling(args.raw),
         "back-wall": lambda: back_wall(args.raw),
         "hall-dressing": lambda: sprite_sheet(args.raw, "hall-dressing", "cave-kit-hall-dressing"),
         "floor-props": lambda: sprite_sheet(args.raw, "floor-props", "cave-kit-floor-props"),
         "hanging-props": lambda: sprite_sheet(args.raw, "hanging-props", "cave-kit-hanging-props"),
-        "lake-surface": lambda: lake_surface(args.raw),
-        "lake-splash": lambda: lake_splash(args.raw),
+        "lake-bed": lambda: lake_bed(args.raw),
+        "lake-foam": lambda: lake_foam(args.raw),
+        **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n == "entrance-edge"))
+           for n in ("entrance-edge", "hall-boulder", "spillway-wall", "seep-column", "hollow-drop", "riser")},
     }
     for name, step in steps.items():
         if not args.only or name in args.only:
