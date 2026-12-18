@@ -28,6 +28,8 @@ Decision (2026-12-12): a shared test-writing skill in `.agents/skills/` is writt
 
 Decision (2026-12-18): a first version of the test-writing skill and the skills `implement-issue`, `playtest-review` and `asset-provenance` are added before milestone 2, adapted from a related project's skills to Unity. The testing skill states general rules (determinism, test selection, tolerances, test smells) and the current reflection constraint, and test-first changes before the restructuring test observable behavior as decided above; #106 extends it with the milestone 2 test interface and the #100 target structure, and the first restructuring PR remains its trial. Rationale: the general rules already apply to every change, the Level 1 acceptance review needs a structured playtest method now, and the asset rules were spread across several files.
 
+Decision (2026-12-18): the `playtest-review` skill lists the steps agents run on their own: static checks from code and level data for every agent, captures and measurements in batch mode for local agents with Unity, and only the judgment of feel and the acceptance for maintainers. Rationale: reviews should not wait for a maintainer session when data and still images already reveal reachability, retry-cost and visibility problems.
+
 ## After the roadmap
 
 Milestones for further levels are created once [#21](https://github.com/LeonHorner/LegendOfCat/issues/21) has scoped them. The [six-level adventure](six-level-adventure.md) defines the approved journey and boss order. These issues have no milestone yet:
