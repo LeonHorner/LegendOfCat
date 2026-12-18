@@ -166,6 +166,11 @@ public sealed class MovementCourse : MonoBehaviour
         System.Array.Find(Platforms, platform => platform.x == spawn.x).z / 2);
 
     Vector2[] ActiveCheckpoints => LevelOne ? LevelOneCheckpointSpawns : CheckpointSpawns;
+    // Optional curiosities of this level. Finds stay pending until the completion is saved.
+    public CuriosityRun Curiosities { get; private set; } = new CuriosityRun(null);
+    public IReadOnlyList<CuriosityPickup> CuriosityPickups => curiosityPickups;
+    public event System.Action<CuriosityDefinition> CuriosityFound;
+    readonly List<CuriosityPickup> curiosityPickups = new List<CuriosityPickup>();
     // Developer and test jump targets. Checkpoints are included automatically; a new
     // named place only needs an entry in NamedJumpPoints to appear in the developer menu.
     public IReadOnlyList<JumpPoint> JumpPoints { get; private set; }
@@ -383,6 +388,10 @@ public sealed class MovementCourse : MonoBehaviour
         }
         // Main-route landmarks and platform silhouettes communicate progression without floating labels.
         if (!LevelOne) Label("FINISH / return or retry", LabFinish + Vector2.up * .48f);
+        if (LevelOne)
+            foreach (var definition in CuriosityCatalog.ForLevel("golden-river"))
+                curiosityPickups.Add(CuriosityPickup.Create(transform, definition));
+        RefreshCuriosities();
         if (LevelOne) gameObject.AddComponent<GoldenRiverAudio>().Initialize(this);
     }
     GameObject Block(string name, Vector2 position, Vector2 size, Color color)
@@ -421,6 +430,12 @@ public sealed class MovementCourse : MonoBehaviour
         bool atExit = Cat.Grounded && position.x >= exitMinX &&
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
+        if (!HasReachedExit)
+            foreach (var pickup in curiosityPickups)
+                if (pickup.Touches(catShape) && Curiosities.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
+                    pickup.SetState(CuriosityPickup.PickupState.FoundThisRun);
+                    CuriosityFound?.Invoke(pickup.Definition);
+                }
         if (!LevelOne && !Cat.Grounded) return;
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {
             Vector2 point = ActiveCheckpoints[i];
@@ -480,6 +495,9 @@ public sealed class MovementCourse : MonoBehaviour
         int checkpoint = point.Checkpoint;
         Run.JumpTo(checkpoint, JumpPointCatalog.Spawn(ActiveCheckpoints, Run.Start, checkpoint));
         Progress.SetReachedCheckpoints(checkpoint);
+        // Pending curiosities found at or after the target checkpoint are offered again, as on a retry.
+        Curiosities.Retry(checkpoint);
+        RefreshCuriosities();
         if (LevelOne) {
             float now = Run.ElapsedSeconds;
             if (checkpoint == 0) { IntroductionSeconds = -1; ascentStarted = ascentFinished = -1; finaleStarted = finaleFinished = -1; }
@@ -516,8 +534,31 @@ public sealed class MovementCourse : MonoBehaviour
         ascentStarted = Run.ElapsedSeconds;
         RespawnWithProgress(spawn, true);
     }
-    public void RetryCheckpoint() { if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
-    public void RestartRun() { finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    public void RetryCheckpoint() { Curiosities.Retry(Run.Checkpoint); RefreshCuriosities(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
+    public void RestartRun() { Curiosities.Restart(); RefreshCuriosities(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    // The menu supplies the permanently collected curiosities before play starts.
+    public void LoadCuriosities(IEnumerable<string> permanent)
+    {
+        Curiosities = new CuriosityRun(permanent);
+        RefreshCuriosities();
+    }
+
+    // After the completion was saved, this run's finds become permanent.
+    public void CommitCuriosities()
+    {
+        Curiosities.Commit();
+        RefreshCuriosities();
+    }
+
+    void RefreshCuriosities()
+    {
+        foreach (var pickup in curiosityPickups) {
+            string id = pickup.Definition.Id;
+            pickup.SetState(Curiosities.IsPermanent(id) ? CuriosityPickup.PickupState.Saved :
+                Curiosities.IsCollected(id) ? CuriosityPickup.PickupState.FoundThisRun : CuriosityPickup.PickupState.Available);
+        }
+    }
+
     void RespawnWithProgress(Vector2 spawn, bool preview = false)
     {
         Completion = null;

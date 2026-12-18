@@ -131,6 +131,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
         course.Completed += RecordCompletion;
+        course.LoadCuriosities(campaign != null ? campaign.Curiosities(id) : new string[0]);
+        course.CuriosityFound += ShowCuriosityFound;
         lastCompletion = null;
         lastResult = null;
         lastCompletionDeveloper = false;
@@ -266,7 +268,10 @@ public sealed partial class StarterScreen : MonoBehaviour
         lastCompletionDeveloper = developerRun || DeveloperMode.Enabled;
         if (lastCompletionDeveloper || campaign == null) return;
         try {
-            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries);
+            string[] found = course != null ? course.Curiosities.Pending : new string[0];
+            lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries, found);
+            // Only a saved completion makes the finds permanent; otherwise they stay pending.
+            if (lastResult.Saved && course != null) course.CommitCuriosities();
         } catch (ArgumentException error) {
             Debug.LogWarning("The level result was not recorded: " + error.Message);
         }
@@ -292,6 +297,8 @@ public sealed partial class StarterScreen : MonoBehaviour
         lines.Add(lastResult.NewCleanBest ? "New best without a fall!" :
             clean.HasValue ? "Best without a fall " + CampaignProgress.FormatSeconds(clean.Value) :
             "Finish without falling to set a best time without a fall.");
+        foreach (string curiosity in lastResult.NewCuriosities)
+            lines.Add("New curiosity: " + CuriosityName(id, curiosity) + "!");
         return lines.ToArray();
     }
 
@@ -451,8 +458,10 @@ public sealed partial class StarterScreen : MonoBehaviour
                 yield break;
             }
         }
-        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings") {
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings" || view == "level-one-curiosity") {
             OpenLevelOne();
+            if (view == "level-one-curiosity")
+                course.Cat.RespawnAt(MovementCourse.UpperRouteEntrance);
             if (view == "level-one-audio")
                 course.Cat.RespawnAt(MovementCourse.LevelOneCheckpointSpawns[0] - Vector2.right * 5);
             if (view == "level-one-water")
@@ -475,6 +484,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             if (view == "level-one-ascent") course.StartAscentPreview();
             if (view == "level-one-lift") course.StartVerticalLiftPreview();
         }
+        else if (view == "curiosities") OpenCuriosities();
         else if (view == "menu" || view == "settings" || view == "sound-credits") page = view;
         else if (!string.IsNullOrEmpty(view)) {
             page = "updates";
@@ -563,7 +573,7 @@ public sealed partial class StarterScreen : MonoBehaviour
         SaveVolumePreference();
         if (pendingDeveloperStart != null) pendingDeveloperStart = null;
         else if (popup) popup = false;
-        else if (page == "settings") page = "menu";
+        else if (page == "settings" || page == "curiosities") page = "menu";
         else if (page == "sound-credits" || page == "updates") page = "settings";
         else return false;
         previousFocus.Clear(); revealFocus = false; lastPage = null;

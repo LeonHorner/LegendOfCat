@@ -197,7 +197,19 @@ public sealed class DeveloperModeTests
             Assert.That(Vector2.Distance(Local(), typed), Is.LessThan(.01f));
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(1));
 
+            // A curiosity found after checkpoint 1 is offered again after a jump back to the start.
+            Call(course, "JumpTo", lift);
+            var curiosity = ((IEnumerable)Read(course, "CuriosityPickups")).Cast<object>().First();
+            var curiosityAt = (Vector2)Read(Read(curiosity, "Definition"), "Position");
+            Call(Read(course, "Cat"), "RespawnAt", (Vector2)course.transform.TransformPoint(curiosityAt));
+            Physics2D.SyncTransforms();
+            Call(course, "Update");
+            Assert.That((string[])Read(Read(course, "Curiosities"), "Pending"), Is.Not.Empty);
+            // The course update advanced the run timer; the jump below must not change it.
+            elapsed = (float)Read(run, "ElapsedSeconds");
             Call(course, "JumpTo", Point("Start"));
+            Assert.That((string[])Read(Read(course, "Curiosities"), "Pending"), Is.Empty);
+            Assert.That(Read(curiosity, "State").ToString(), Is.EqualTo("Available"));
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(0));
             Assert.That(State(1), Is.EqualTo("Unreached"));
             Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(elapsed));

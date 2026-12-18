@@ -78,7 +78,7 @@ These are Unity-rendered presentation captures, not a recording of player input.
 
 Ownership: water entry/recovery, the controller's recovery lock, camera handoff,
 course/study attachment, the new reaction sheet, authoring tool and scoped tests.
-Open PRs #51 (Blender character authoring), #53 (keepsake decision docs) and #59
+Open PRs #51 (Blender character authoring), #53 (curiosity decision docs) and #59
 (CI/licensing) have no overlapping files. New PR #62 (stomp combat) shares
 CatController with the original water feature. This storyboard revision only edits
 WaterRecovery, the authoring tool/tests and water assets/documentation; it leaves

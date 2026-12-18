@@ -29,7 +29,7 @@ Reusing their old oversized bitmaps unchanged is not the plan.
 
 Preserve accepted playable platforms and their art, terrain/collisions, motor,
 camera gameplay framing, movers, checkpoints, entrance/exit contracts, foreground
-water/recovery, Mika and animation, menus, pause/audio, results and keepsakes.
+water/recovery, Mika and animation, menus, pause/audio, results and curiosities.
 Background work must not move or reinterpret actual landings. Preserve existing
 Easter Eggs, their unique placement and behavior; introduce no new jokes or lore.
 No new rendering framework, gameplay ability, scene-wide geometry redesign or
@@ -213,7 +213,7 @@ be open in the original checkout; leave it and its Library alone.
 Reuse PR #97 and its feature branch. The receiving agent owns background art,
 composition and scoped renderer integration. #72 / PR #79 and its follow-up #90
 own cave geometry/local artwork; #89 owns audio/pause/finish and its clocks;
-#94/#95 own campaign/results and keepsakes. Recheck current heads and native
+#94/#95 own campaign/results and curiosities. Recheck current heads and native
 relationships before editing shared files. The last planning audit found no
 blocked-by relationships for #73 and main at `7abd3fb`.
 

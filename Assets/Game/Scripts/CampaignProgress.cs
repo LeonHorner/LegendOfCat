@@ -1,15 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 
-// Permanent campaign records. Only a successful level completion writes this file;
-// retry, restart and quitting a run never change it. Format: docs/data-migrations.md.
+// Permanent campaign records. A successful level completion writes this file, and opening the
+// Curiosities page marks new finds as seen; retry, restart and quitting a run never change it.
+// Format: docs/data-migrations.md.
 public sealed class CampaignProgress
 {
     public const string FileName = "campaign-progress.json";
     public const int CurrentVersion = 0;
     const double MaxSeconds = 360000;
+    const int MaxCuriositiesPerLevel = 256;
+    static readonly Regex CuriosityId = new Regex("^[a-z0-9]+(-[a-z0-9]+)*$");
 
     // Campaign order. Increase a level's layout revision when its route changes enough
     // that old times are no longer comparable; older records are retired, not deleted.
@@ -21,8 +27,12 @@ public sealed class CampaignProgress
         public bool Saved { get; internal set; }
         public bool NewBest { get; internal set; }
         public bool NewCleanBest { get; internal set; }
+        public string[] NewCuriosities { get; internal set; } = new string[0];
         public string Warning { get; internal set; } = "";
     }
+
+    // Time source for found dates; tests replace it.
+    public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
     readonly VersionedJsonFile file;
     readonly string[] order;
@@ -63,6 +73,18 @@ public sealed class CampaignProgress
             if (layout?.Type != JTokenType.Integer || layout.Value<long>() < 0 || layout.Value<long>() > int.MaxValue)
                 throw new InvalidDataException("layout must be a non-negative integer.");
             ValidateTimes(level);
+            var curiosities = level["curiosities"];
+            if (curiosities != null) {
+                if (!(curiosities is JObject found) || found.Count > MaxCuriositiesPerLevel)
+                    throw new InvalidDataException("curiosities must be an object keyed by curiosity id.");
+                foreach (var entry in found.Properties()) {
+                    if (!IsValidCuriosityId(entry.Name) || !(entry.Value is JObject record))
+                        throw new InvalidDataException("Each curiosity needs a valid id and a record object.");
+                    if (FoundAt(record) == null) throw new InvalidDataException("foundAt must be a UTC date and time.");
+                    var seen = record["seen"];
+                    if (seen != null && seen.Type != JTokenType.Boolean) throw new InvalidDataException("seen must be a boolean.");
+                }
+            }
             var retired = level["retiredRecords"];
             if (retired == null) continue;
             if (!(retired is JArray records)) throw new InvalidDataException("retiredRecords must be an array.");
@@ -93,12 +115,28 @@ public sealed class CampaignProgress
         return value;
     }
 
+    // A curiosity's foundAt: an ISO 8601 UTC time, read back by Newtonsoft as a date or a string.
+    static DateTime? FoundAt(JObject record)
+    {
+        var token = record["foundAt"];
+        if (token?.Type == JTokenType.Date) {
+            var value = token.Value<DateTime>();
+            return value.Kind == DateTimeKind.Utc ? value : (DateTime?)null;
+        }
+        if (token?.Type != JTokenType.String) return null;
+        return DateTime.TryParseExact((string)token, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture,
+            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : (DateTime?)null;
+    }
+
     // Player-facing record time, truncated like the run timer: 02:15.43.
     public static string FormatSeconds(double seconds)
     {
         long hundredths = (long)Math.Floor(Math.Max(0, seconds) * 100);
         return $"{hundredths / 6000:00}:{hundredths / 100 % 60:00}.{hundredths % 100:00}";
     }
+
+    // Stable lowercase ids such as "river-shell"; they never change once shipped.
+    public static bool IsValidCuriosityId(string id) => id != null && id.Length <= 64 && CuriosityId.IsMatch(id);
 
     JObject Level(string id) => Available ? file.Data["levels"][id] as JObject : null;
 
@@ -118,8 +156,50 @@ public sealed class CampaignProgress
     public double? BestSeconds(string id) => CurrentRecord(id) is JObject level ? Seconds(level, "bestSeconds") : null;
     public double? BestCleanSeconds(string id) => CurrentRecord(id) is JObject level ? Seconds(level, "bestCleanSeconds") : null;
 
-    public Result RecordCompletion(string id, double seconds, int retries)
+    // Permanent curiosities survive layout revisions; they are a collection, not a record.
+    public string[] Curiosities(string id) =>
+        (Level(id)?["curiosities"] as JObject)?.Properties().Select(entry => entry.Name).ToArray() ?? new string[0];
+
+    JObject CuriosityRecord(string levelId, string curiosityId) =>
+        (Level(levelId)?["curiosities"] as JObject)?[curiosityId] as JObject;
+
+    // When the completion that kept the curiosity was saved, in UTC.
+    public DateTime? CuriosityFoundAt(string levelId, string curiosityId) =>
+        CuriosityRecord(levelId, curiosityId) is JObject record ? FoundAt(record) : null;
+
+    // New until the player has opened the Curiosities page once since finding it.
+    public bool IsCuriosityNew(string levelId, string curiosityId) =>
+        CuriosityRecord(levelId, curiosityId)?["seen"]?.Type == JTokenType.Boolean &&
+        !CuriosityRecord(levelId, curiosityId)["seen"].Value<bool>();
+
+    public bool HasNewCuriosities => Available && ((JObject)file.Data["levels"]).Properties()
+        .Select(level => (level.Value as JObject)?["curiosities"] as JObject).Where(found => found != null)
+        .SelectMany(found => found.Properties()).Any(entry => entry.Value["seen"]?.Type == JTokenType.Boolean && !entry.Value["seen"].Value<bool>());
+
+    // Opening the Curiosities page: every new curiosity counts as seen. Returns false when the
+    // file cannot be written; the markers then stay and nothing else changes.
+    public bool MarkCuriositiesSeen()
     {
+        if (!HasNewCuriosities) return true;
+        var levels = (JObject)file.Data["levels"];
+        var previous = levels.DeepClone();
+        foreach (var found in levels.Properties().Select(level => (level.Value as JObject)?["curiosities"] as JObject).Where(found => found != null))
+            foreach (var entry in found.Properties())
+                if (entry.Value["seen"]?.Type == JTokenType.Boolean) entry.Value["seen"] = true;
+        try {
+            file.Save();
+            return true;
+        } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) {
+            file.Data["levels"] = previous;
+            return false;
+        }
+    }
+
+    public Result RecordCompletion(string id, double seconds, int retries, IEnumerable<string> curiosities = null)
+    {
+        var found = (curiosities ?? Enumerable.Empty<string>()).ToArray();
+        if (found.Any(curiosity => !IsValidCuriosityId(curiosity)))
+            throw new ArgumentException("Invalid curiosity id.", nameof(curiosities));
         if (!layouts.TryGetValue(id, out int layout)) throw new ArgumentException("Unknown campaign level: " + id);
         if (double.IsNaN(seconds) || !(seconds > 0) || seconds > MaxSeconds || retries < 0)
             throw new ArgumentOutOfRangeException(nameof(seconds), "A completion needs a positive time and non-negative retries.");
@@ -133,6 +213,10 @@ public sealed class CampaignProgress
             result.Warning = "These records belong to a newer version of this level and were left unchanged.";
             return result;
         }
+        var existing = Curiosities(id);
+        var added = found.Distinct(StringComparer.Ordinal).Where(curiosity => !existing.Contains(curiosity)).ToArray();
+        if (existing.Length + added.Length > MaxCuriositiesPerLevel)
+            throw new ArgumentException("Too many curiosities for one level.", nameof(curiosities));
         if (level == null) levels[id] = level = new JObject { ["completed"] = false, ["layout"] = layout };
         if (level["layout"].Value<int>() < layout) Retire(level, layout);
 
@@ -142,12 +226,18 @@ public sealed class CampaignProgress
         if (result.NewBest) level["bestSeconds"] = seconds;
         result.NewCleanBest = retries == 0 && (!clean.HasValue || seconds < clean);
         if (result.NewCleanBest) level["bestCleanSeconds"] = seconds;
+        var collected = level["curiosities"] as JObject ?? new JObject();
+        string foundAt = Clock().ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        foreach (var curiosity in added) collected[curiosity] = new JObject { ["foundAt"] = foundAt, ["seen"] = false };
+        if (collected.Count > 0) level["curiosities"] = collected;
+        result.NewCuriosities = added;
         try {
             file.Save();
             result.Saved = true;
         } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) {
             file.Data["levels"] = previous;
             result.NewBest = result.NewCleanBest = false;
+            result.NewCuriosities = new string[0];
             result.Warning = "This result could not be saved. Your earlier progress is unchanged. " + error.Message;
         }
         return result;
