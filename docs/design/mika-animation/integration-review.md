@@ -1,6 +1,6 @@
 # Mika presentation integration review
 
-Follow-up to merged PR #41 and the user's 2026-10-24 review. Related issue #10
+Follow-up to merged PR #41 and the maintainers' 2026-10-24 review. Related issue #10
 is completed by the active movement set, subject to final exact-head validation.
 The approved four-frame run remains unchanged; authored full-character flight
 and landing bridges are documented in movement-completion/README.md.
@@ -14,7 +14,7 @@ those components or its existing tests. Integration tests consume their public
 behavior and the actual Resources/MovementCourse and Resources/MikaOriginal
 prefabs. Visual inspection additionally exposed a stray-pixel pivot in original
 run pose 6. This branch owns the Editor contact-pivot helper and its regenerated
-sprite metadata; #44 does not modify them. At the user's request the scope now
+sprite metadata; #44 does not modify them. At the maintainers' request the scope now
 includes character animation/import tools, four complete-character transition
 drawings, the character prefab and archival cleanup. Controller/input/course,
 settings, scenes and package configuration are not independently modified.
@@ -63,10 +63,10 @@ they do not claim all four depicted paws meet arbitrary sloping geometry.
 
 ## Movement evidence and reproduction
 
-- [Integrated playback](integrated-movement-review.mp4): six seconds, 360 frames
+- Integrated playback: six seconds, 360 frames
   at 60 Hz, using real Resources course and character prefabs in local 2D physics.
-- [Review strip](integrated-review-strip.png) and
-  [grayscale strip](integrated-review-grayscale.png): crops at original render
+- Review strip and
+  grayscale strip: crops at original render
   scale, without anatomical edits. The character is deliberately small.
 - [Recording metadata](integrated-review.json): phase/source summary and limits.
 

@@ -1,6 +1,6 @@
 # Bounded apex experiment
 
-The user authorized exactly one added drawing before the apex first, then a
+Maintainers authorized exactly one added drawing before the apex first, then a
 second after it only if the first improves the existing transition. Original
 endpoints, four-frame run, jump duration and physics must remain unchanged.
 

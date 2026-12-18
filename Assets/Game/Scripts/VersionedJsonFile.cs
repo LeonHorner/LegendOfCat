@@ -14,6 +14,8 @@ public sealed class VersionedJsonFile
     public JObject Data { get; private set; }
     public bool CanWrite { get; private set; }
     public string Warning { get; private set; } = "";
+    // True when the file was written by a newer game; it must never be overwritten.
+    public bool NewerFormat { get; private set; }
 
     public VersionedJsonFile(string path, int currentVersion, Func<JObject> defaults,
         Action<JObject> validate, params Action<JObject>[] migrations)
@@ -35,6 +37,7 @@ public sealed class VersionedJsonFile
             });
             var version = ReadVersion(loaded);
             if (version > currentVersion) {
+                NewerFormat = true;
                 Warning = "This file uses a newer data format. Defaults are temporary; the original file will not be overwritten.";
                 return;
             }
@@ -113,8 +116,14 @@ public static class MenuSettings
     public const int CurrentVersion = 0;
 
     public static VersionedJsonFile Open(string path) => new VersionedJsonFile(path, CurrentVersion,
-        () => new JObject { ["lastOfferedVersion"] = "", ["showLevelProgress"] = true },
+        () => new JObject { ["lastOfferedVersion"] = "", ["showLevelProgress"] = true, ["masterVolume"] = .7f },
         data => {
+            if (data["masterVolume"] == null) data["masterVolume"] = .7f;
+            var volume = data["masterVolume"];
+            if ((volume.Type != JTokenType.Float && volume.Type != JTokenType.Integer) ||
+                double.IsNaN((double)volume) || double.IsInfinity((double)volume) ||
+                (double)volume < 0 || (double)volume > 1)
+                throw new InvalidDataException("masterVolume must be a finite number between zero and one.");
             if (data["lastOfferedVersion"] == null) data["lastOfferedVersion"] = "";
             if (data["showLevelProgress"] == null) data["showLevelProgress"] = true;
             if (data["showLevelProgress"].Type != JTokenType.Boolean)
