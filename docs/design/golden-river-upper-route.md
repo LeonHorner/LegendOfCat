@@ -16,7 +16,7 @@ Paul's play session reported nine visual problems. Each now has a review still (
 
 ## Playability revision: secret shortcut, 2026-11-27
 
-A playability review found the cave could be walked end to end, nothing could fail, the waterfall pool was fake water, players entered by accident and the route was slower than the surface. Paul accepted every proposed change and chose a secret shortcut: the cave is harder and faster than the surface. The [current route, timing check and frame-time logging](golden-river-upper-route/river-channel-review/README.md) supersede the sections below. The standalone entrance study, the rejected bank-49 route code and the review media of earlier prototypes were removed. Their paintings are in `Assets/Game/Art/GoldenRiverArchive`.
+A playability review found the cave could be walked end to end, nothing could fail, the waterfall pool was fake water, players entered by accident and the route was slower than the surface. Paul accepted every proposed change and chose a secret shortcut: the cave is harder and faster than the surface. The [current route, timing check and frame-time logging](golden-river-upper-route/river-channel-review/README.md) supersede the sections below. The standalone entrance study, the rejected bank-49 route code and the review media of earlier prototypes were removed. Their paintings were archived in `Assets/Game/Art/GoldenRiverArchive`, which was removed from the repository on 2026-12-12; they remain in Git history.
 
 ## River-carved slate playtest — 2026-11-20
 

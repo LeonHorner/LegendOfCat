@@ -9,7 +9,6 @@ public static class CaveTerrainImport
     static void BeforePlay(PlayModeStateChange state){if(state==PlayModeStateChange.ExitingEditMode)BakeMasks();}
     public static void Prepare()
     {
-        ArchiveRejectedTerrain();
         PrepareKit();
         foreach(var pair in new[]{new[]{"cave-rock-material","LegendOfCat/CaveRock"}}){
             string path="Assets/Game/Resources/GoldenRiver/Descent/"+pair[0]+".mat";
@@ -74,21 +73,5 @@ public static class CaveTerrainImport
             Debug.Log(name+" "+texture.width+"x"+texture.height+" "+texture.format+" "+bytes+" bytes");
         }
         Debug.Log("Complete active descent imported texture memory: "+total);
-    }
-    static void ArchiveRejectedTerrain()
-    {
-        const string root="Assets/Game/Art/GoldenRiverArchive";
-        const string folder=root+"/terrain-rebuild-2026-11-14";
-        if(!AssetDatabase.IsValidFolder(folder))AssetDatabase.CreateFolder(root,"terrain-rebuild-2026-11-14");
-        foreach(var name in new[]{"anchored-ledge-v1","shore-left-v1","shore-right-v1","shore-exit-roof-v1","shore-exit-floor-v1",
-            "return-floor-a-v1","return-floor-b-v1","return-roof-v1","entry-bank-v3","cliff-stone-v2",
-            "cave-edge-short-v2","cave-edge-medium-v2","cave-edge-wide-v2","entry-left-v1","entry-overhang-v1",
-            "inner-corner-v1","ceiling-v1","rock-face-v1","rooted-face-v1","tread-short-v1","tread-medium-v1",
-            "tread-wide-v1","rear-rock-v1","floor-v1","vegetation-v1","shore-entry-v1","shore-exit-v1"}){
-            string source="Assets/Game/Resources/GoldenRiver/Descent/"+name+".png";
-            if(!AssetDatabase.LoadAssetAtPath<Texture2D>(source))continue;
-            string error=AssetDatabase.MoveAsset(source,folder+"/"+name+".png");
-            if(!string.IsNullOrEmpty(error))throw new System.InvalidOperationException(error);
-        }
     }
 }

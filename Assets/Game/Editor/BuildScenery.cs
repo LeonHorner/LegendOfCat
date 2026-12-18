@@ -79,37 +79,9 @@ public static class BuildScenery
     public static void ImportGoldenRiverArt()
     {
         CaveTerrainImport.Prepare();
-        const string rejectedRoof="Assets/Game/Resources/GoldenRiver/Descent/discovery-ceiling-v1.png";
-        if(AssetDatabase.LoadAssetAtPath<Texture2D>(rejectedRoof)) {
-            string error=AssetDatabase.MoveAsset(rejectedRoof,"Assets/Game/Art/GoldenRiverArchive/discovery-ceiling-v1.png");
-            if(!string.IsNullOrEmpty(error))throw new System.InvalidOperationException(error);
-        }
-        const string rejectedFloor="Assets/Game/Resources/GoldenRiver/Descent/discovery-floor-v1.png";
-        if(AssetDatabase.LoadAssetAtPath<Texture2D>(rejectedFloor)) {
-            string error=AssetDatabase.MoveAsset(rejectedFloor,"Assets/Game/Art/GoldenRiverArchive/discovery-floor-v1.png");
-            if(!string.IsNullOrEmpty(error))throw new System.InvalidOperationException(error);
-        }
         const string entryMaterial="Assets/Game/Resources/GoldenRiver/Descent/entry-study-material.mat";
         if(!AssetDatabase.LoadAssetAtPath<Material>(entryMaterial))
             AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/EntryStudyPaint")),entryMaterial);
-        const string rejectedEntry="Assets/Game/Resources/GoldenRiver/Descent/entry-study-right-v1.png";
-        if(AssetDatabase.LoadAssetAtPath<Texture2D>(rejectedEntry)) {
-            string error=AssetDatabase.MoveAsset(rejectedEntry,"Assets/Game/Art/GoldenRiverArchive/entry-study-right-v1.png");
-            if(!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
-        const string rejectedLeft="Assets/Game/Resources/GoldenRiver/Descent/entry-study-left-v1.png";
-        if(AssetDatabase.LoadAssetAtPath<Texture2D>(rejectedLeft)) {
-            string error=AssetDatabase.MoveAsset(rejectedLeft,"Assets/Game/Art/GoldenRiverArchive/entry-study-left-v1.png");
-            if(!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
-        foreach (string name in new[] { "garden-court-v1", "garden-wall-v1" }) {
-            string source = "Assets/Game/Resources/GoldenRiver/" + name + ".png";
-            if (!AssetDatabase.LoadAssetAtPath<Texture2D>(source)) continue;
-            const string archive = "Assets/Game/Art/GoldenRiverArchive";
-            if (!AssetDatabase.IsValidFolder(archive)) AssetDatabase.CreateFolder("Assets/Game/Art", "GoldenRiverArchive");
-            string error = AssetDatabase.MoveAsset(source, archive + "/" + name + ".png");
-            if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
         const string checkpointMaterial = "Assets/Game/Resources/GoldenRiver/checkpoint-material.mat";
         if (!AssetDatabase.LoadAssetAtPath<Material>(checkpointMaterial))
             AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/Checkpoint")), checkpointMaterial);
