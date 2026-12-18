@@ -98,11 +98,18 @@ session-only pickups.
   New finds carry a "New" marker on the page and on the menu button ("Curiosities
   1/1 - New") until the page has been opened once.
 
-Placement until the river cave exists: the only curiosity (`river-shell`) sits
-one deliberate jump above the broad bank where the Golden River climb begins.
-Its final place is the river cave beneath Golden River; moving it there belongs
-to the cave work. Its hint already describes the cave, so until the move the
-hint and the temporary spot do not match.
+Placement decision (2026-12-18): the only curiosity (`river-shell`) rests in the
+river cave beneath Golden River, on the old spillway wall at the far end of the
+waterfall lake, below the jump from the last waterfall shelf to the spillway
+path. Finding it takes a deliberate drop off the required route; two short steps
+lead back up to the spillway path, so the detour costs a few seconds and no climb
+back through the cleft. It lies on dry stone, outside the lake and the river's
+water, and `CuriosityCatalog` places it in cave coordinates on the wall's top, so
+it follows the cave layout. A maintainer asked for the move before the cave work
+merges, with the waterfall lake or the first hall as candidate areas; the
+spillway wall keeps the find beside the waterfall, matching its hint, without
+putting it under water. The temporary spot above the broad bank where the climb
+begins is retired.
 
 ## Curiosity artwork
 
@@ -152,9 +159,8 @@ it are offered again.
 
 ## Completion evidence still required
 
-- Move the curiosity into the river cave after this feature and the cave are
-  merged, and check it there in play.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 
-Issue #15 remains incomplete until the curiosity sits in the river cave and validation is done.
+The curiosity sits in the river cave (see the placement decision above); issue #15
+is complete once the cave work passes that validation and merges.

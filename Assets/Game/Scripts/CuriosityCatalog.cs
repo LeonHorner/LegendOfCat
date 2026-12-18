@@ -36,15 +36,17 @@ public static class CuriosityCatalog
         }
     }
 
-    // Placeholder placement for review in play: above the broad bank at the start of the climb,
-    // one deliberate jump off the required route. The final place is the river cave beneath Golden River.
-    static readonly Vector2 ClimbBank = MovementCourse.UpperRouteEntrance;
+    // The river shell rests on the old spillway wall at the far end of the waterfall lake, below the
+    // jump from the last waterfall shelf to the spillway path: a short drop off the required route,
+    // with two steps back up. Placed in cave coordinates on the wall's top, so it moves with the cave.
+    static Vector2 OnSpillwayWall(float x) =>
+        CaveRoute.ToCourse(new Vector2(x, CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest, x) + .5f));
 
     public static readonly IReadOnlyList<Level> Levels = new[] {
         new Level("golden-river", "Golden River",
             new CuriosityDefinition("river-shell", "River shell",
                 "Polished smooth by the river and tucked away in the cave beneath Golden River.",
-                ClimbBank + new Vector2(1.5f, 1.9f)))
+                OnSpillwayWall(108.6f)))
     };
 
     public static IReadOnlyList<CuriosityDefinition> ForLevel(string id) =>
