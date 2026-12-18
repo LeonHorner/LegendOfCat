@@ -23,6 +23,8 @@ export default {
       preset: 'conventionalcommits',
       parserOpts: strictBreaking
     }],
+    // Publication must use exactly the notes bundled into the packages.
+    './tools/bundled-release-notes.mjs',
     ['./tools/release-github.mjs', {
       successComment: false, failComment: false,
       assets: [{ path: 'artifacts/published/*' }]

@@ -14,6 +14,8 @@ public static class UpdatePolicy
     public static bool ShouldOffer(string available, string lastOffered)
         => !string.IsNullOrEmpty(available) && available != lastOffered;
 
+    public const string ReleasesPageUrl = "https://github.com/LeonHorner/LegendOfCat/releases";
+
     public static bool IsReleaseUrl(string url) => url != null &&
         url.StartsWith("https://github.com/LeonHorner/LegendOfCat/releases/", StringComparison.Ordinal);
 }

@@ -128,6 +128,13 @@ public sealed class LevelProgress
 
     internal void MarkCheckpointReached(int sequence) => reachedCheckpoints[sequence - 1] = true;
 
+    // A developer jump leaves earlier checkpoints reached and later ones unreached.
+    internal void SetReachedCheckpoints(int highest)
+    {
+        for (int i = 0; i < reachedCheckpoints.Length; i++) reachedCheckpoints[i] = i < highest;
+        clearedGuideCheckpoint = Mathf.Min(clearedGuideCheckpoint, highest);
+    }
+
     public CheckpointState GetCheckpointState(int sequence, int activeCheckpoint) =>
         sequence == activeCheckpoint ? CheckpointState.Active :
         reachedCheckpoints[sequence - 1] ? CheckpointState.Reached : CheckpointState.Unreached;

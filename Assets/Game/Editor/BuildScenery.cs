@@ -19,9 +19,6 @@ public static class BuildScenery
             .Select(p => p.sourceAssetPath));
         if (paths.Count == 0)
             throw new BuildFailedException("Packed-art auditing requires a complete clean build report.");
-        if (paths.Any(p => p.StartsWith("Assets/Game/Art/BackgroundStudyArchive/", System.StringComparison.Ordinal)
-            || p.StartsWith("Assets/Game/Art/GoldenRiverArchive/", System.StringComparison.Ordinal)))
-            throw new BuildFailedException("Historical background artwork must not be packed into the player.");
         foreach (string name in ActiveLayers)
             if (!paths.Contains(ResourcesDirectory + name + ".png"))
                 throw new BuildFailedException("Missing selected scenery in player build: " + name);
@@ -55,12 +52,23 @@ public static class BuildScenery
         "Descent/concept-entry-rock-v1", "Descent/river-cut-slate", "Descent/fountain-fissure-wall", "Descent/rooted-channel-wall", "Descent/fern-falls", "Descent/fern-arch", "Descent/old-spillway", "Descent/cave-plants", "Descent/mossy-bedrock", "Descent/rooted-vault",
         "Descent/entry-module-3-v1", "Descent/entry-module-5-v1",
         "Descent/terrain-stone-v1", "Descent/ruin-v1",
-        "finale-watchtower-v1", "finale-rubble-v1", "finale-hillside-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",
+        "finale-rubble-v1", "finale-gate-v1", "finale-guide-v1", "finale-vertical-guide-v1", "finale-wall-v1", "finale-pier-v1", "finale-garden-v1",
         "checkpoint-states-v1", "checkpoint-tree-v1", "checkpoint-arch-v1",
-        "near-extended-panorama-v1", "far-extended-panorama-v1", "bank-tall-ascent-v1", "shelf-ascent-masonry-v1", "landmark-hillside-fortress-v1", "shelf-root", "shelf-masonry", "landmark-waterwheel-hill-v2", "landmark-viaduct-hill-v2", "landmark-willow-hill-v2",
-        "valley-panorama-v3", "far-valley-panorama-v4", "bank-narrow-v3", "bank-medium-v3", "bank-wide-v3",
+        "bank-tall-ascent-v1", "shelf-ascent-masonry-v1", "shelf-root", "shelf-masonry",
+        "bank-narrow-v3", "bank-medium-v3", "bank-wide-v3",
         "shelf-root-compact-v3", "shelf-masonry-compact-v3",
-        "egg-watching-fish", "egg-no-cats-sign", "river-water-v2", "river-rock-groups-v1", "river-rock-groups-v2", "river-rock-groups-v3"
+        "egg-watching-fish", "egg-no-cats-sign", "river-water-v2", "river-rock-groups-v1", "river-rock-groups-v2", "river-rock-groups-v3",
+        "Scenery/bg-sky-seamless-v1",
+        "Scenery/bg-near-valley-00", "Scenery/bg-near-valley-01", "Scenery/bg-near-valley-02",
+        "Scenery/bg-near-valley-03", "Scenery/bg-near-valley-04", "Scenery/bg-near-valley-05",
+        "Scenery/bg-near-valley-06", "Scenery/bg-near-valley-07", "Scenery/bg-near-valley-08",
+        "Scenery/bg-far-ridges-00", "Scenery/bg-far-ridges-01", "Scenery/bg-far-ridges-02",
+        "Scenery/bg-far-ridges-03", "Scenery/bg-far-ridges-04", "Scenery/bg-far-ridges-05",
+        "Scenery/bg-landmark-watermill-v1", "Scenery/bg-landmark-aqueduct-v1", "Scenery/bg-landmark-cat-king-v1",
+        "Scenery/bg-landmark-willow-v1", "Scenery/bg-landmark-abbey-west-v1", "Scenery/bg-landmark-abbey-east-v1",
+        "Scenery/bg-landmark-fortress-v1", "Scenery/bg-landmark-citadel-west-v1", "Scenery/bg-landmark-citadel-east-v1",
+        "Scenery/bg-landmark-roof-gardens-v1", "Scenery/bg-landmark-courtyard-v1", "Scenery/bg-landmark-crown-keep-v1",
+        "Scenery/bg-landmark-watchtower-v1"
     };
 
     [MenuItem("LegendOfCat/Scenery/Import Golden River variety art")]
@@ -101,27 +109,19 @@ public static class BuildScenery
         const string checkpointMaterial = "Assets/Game/Resources/GoldenRiver/checkpoint-material.mat";
         if (!AssetDatabase.LoadAssetAtPath<Material>(checkpointMaterial))
             AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/Checkpoint")), checkpointMaterial);
-        ArchiveLandmarkCutouts();
-        const string repeatingStones = "Assets/Game/Resources/GoldenRiver/river-stones-slab-v1.png";
-        if (AssetDatabase.LoadAssetAtPath<Texture2D>(repeatingStones)) {
-            string error = AssetDatabase.MoveAsset(repeatingStones, "Assets/Game/Art/GoldenRiverArchive/river-stones-slab-v1.png");
-            if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
-        const string rejectedKing = "Assets/Game/Resources/GoldenRiver/egg-cat-king.png";
-        if (AssetDatabase.LoadAssetAtPath<Texture2D>(rejectedKing)) {
-            string error = AssetDatabase.MoveAsset(rejectedKing, "Assets/Game/Art/GoldenRiverArchive/egg-cat-king.png");
-            if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
         foreach (string name in GoldenRiverArt) {
             if(name.StartsWith("Descent/entry-module-", System.StringComparison.Ordinal)||name.StartsWith("Descent/concept-entry-", System.StringComparison.Ordinal)) continue;
             var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Game/Resources/GoldenRiver/" + name + ".png");
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            bool isUnifiedScenery = name.StartsWith("Scenery/", System.StringComparison.Ordinal);
+            bool isSky = name == "Scenery/bg-sky-seamless-v1";
+            importer.textureCompression = isUnifiedScenery ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
             importer.isReadable = false;
-            importer.alphaIsTransparency = true;
-            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaIsTransparency = !isSky;
+            importer.wrapMode = isSky ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
             importer.npotScale = TextureImporterNPOTScale.None;
-            importer.maxTextureSize = name.Contains("extended-panorama") ? 16384 : name.Contains("panorama") || name == "checkpoint-states-v1" ? 4096 : 2048;
+            importer.maxTextureSize = isUnifiedScenery || name == "checkpoint-states-v1" ? 4096 : 2048;
             if (name.StartsWith("Descent/", System.StringComparison.Ordinal)) {
                 // Desktop block compression requires aligned dimensions. UV registration stays unchanged.
                 importer.npotScale = TextureImporterNPOTScale.ToNearest;
@@ -135,19 +135,6 @@ public static class BuildScenery
             importer.SaveAndReimport();
         }
         AssetDatabase.SaveAssets();
-    }
-
-    static void ArchiveLandmarkCutouts()
-    {
-        const string archive = "Assets/Game/Art/GoldenRiverArchive";
-        foreach (string name in new[] { "waterwheel", "viaduct", "willow" }) {
-            string source = "Assets/Game/Resources/GoldenRiver/landmark-" + name + ".png";
-            if (!AssetDatabase.LoadAssetAtPath<Texture2D>(source)) continue;
-            if (!AssetDatabase.IsValidFolder(archive)) AssetDatabase.CreateFolder("Assets/Game/Art", "GoldenRiverArchive");
-            // Unity moves the asset and its GUID-bearing metadata together.
-            string error = AssetDatabase.MoveAsset(source, archive + "/landmark-" + name + ".png");
-            if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
-        }
     }
 
     // Resources materials retain shader references in player builds; Shader.Find alone does not.

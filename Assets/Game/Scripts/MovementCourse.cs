@@ -130,6 +130,7 @@ public sealed class MovementCourse : MonoBehaviour
     public static readonly int OverlookIndex = AscentPlatforms.Length - 1;
     public static Vector2 UpperRouteRejoin => CaveRoute.Rejoin;
     public static readonly Vector2 LevelOneExit = new Vector2(FinaleRoute.Last.x + 4.5f, FinaleRoute.Last.y + 1.27f);
+    public static readonly Vector2 LevelOneGateCenter = new Vector2(FinaleRoute.Last.x + 1f, FinaleRoute.Last.y + 1.27f);
     Vector3[] ActivePlatforms => LevelOne ? CompletePlatforms : Platforms;
     public static readonly Vector2 LabFinish = new Vector2(100, 0.52f);
     public LevelProgress Progress { get; private set; }
@@ -145,7 +146,14 @@ public sealed class MovementCourse : MonoBehaviour
     // Configure before enabling the object. The movement lab retains its original course.
     public bool LevelOne;
     public event System.Action ExitReached;
+    public event System.Action<LevelCompletion> Completed;
+    public const float FinishPresentationDuration = 2.2f;
+    public LevelCompletion Completion { get; private set; }
     public bool HasReachedExit { get; private set; }
+    public float FinishPresentationElapsed { get; private set; }
+    public bool FinishMenuReady => HasReachedExit && (!LevelOne || FinishPresentationElapsed >= FinishPresentationDuration);
+    public void RevealFinishMenuNow() { if (HasReachedExit) FinishPresentationElapsed = FinishPresentationDuration; }
+    SceneryRenderer sceneryRenderer;
     // Session time includes retries, excludes pauses; frozen on the first checkpoint.
     public float IntroductionSeconds { get; private set; } = -1;
     float ascentFinished = -1, ascentStarted = -1;
@@ -158,6 +166,25 @@ public sealed class MovementCourse : MonoBehaviour
         System.Array.Find(Platforms, platform => platform.x == spawn.x).z / 2);
 
     Vector2[] ActiveCheckpoints => LevelOne ? LevelOneCheckpointSpawns : CheckpointSpawns;
+    // Optional curiosities of this level. Finds stay pending until the completion is saved.
+    public CuriosityRun Curiosities { get; private set; } = new CuriosityRun(null);
+    public IReadOnlyList<CuriosityPickup> CuriosityPickups => curiosityPickups;
+    public event System.Action<CuriosityDefinition> CuriosityFound;
+    readonly List<CuriosityPickup> curiosityPickups = new List<CuriosityPickup>();
+    // Developer and test jump targets. Checkpoints are included automatically; a new
+    // named place only needs an entry in NamedJumpPoints to appear in the developer menu.
+    public IReadOnlyList<JumpPoint> JumpPoints { get; private set; }
+    public Camera View => courseCamera;
+    public CatCamera CameraFollow { get; private set; }
+    IEnumerable<JumpPointCatalog.Named> NamedJumpPoints()
+    {
+        yield return new JumpPointCatalog.Named("Start", JumpPointCatalog.MainRoute, Run.Start);
+        if (!LevelOne) yield break;
+        var lift = AscentPlatforms[50];
+        yield return new JumpPointCatalog.Named("Vertical lift", JumpPointCatalog.MainRoute, new Vector2(lift.x, lift.y + 1.27f));
+        var approach = FinaleRoute.Platforms[FinaleRoute.Platforms.Length - 2];
+        yield return new JumpPointCatalog.Named("Finale gate approach", JumpPointCatalog.MainRoute, new Vector2(approach.x, approach.y + 1.27f));
+    }
     public System.Action BackToMenu;
     readonly System.Collections.Generic.List<MovingSupport> supports = new System.Collections.Generic.List<MovingSupport>();
     Sprite square;
@@ -227,11 +254,13 @@ public sealed class MovementCourse : MonoBehaviour
         // Session spawn coordinates belong to this course, not its current world placement.
         Run = new RunLifecycle(player.transform.localPosition);
         Progress = LevelProgress.ForCourse(LevelOne, Run.Start);
+        JumpPoints = JumpPointCatalog.Build(ActiveCheckpoints, NamedJumpPoints());
         Cat.FellOutOfBounds += RetryCheckpoint;
         var input = player.AddComponent<CatInput>();
         input.controller = Cat;
         input.BackToMenu = () => BackToMenu?.Invoke();
-        input.RetryCheckpoint = RetryCheckpoint;
+        // A checkpoint retry after the finish can only produce a slower time; the finish menu offers Play again instead.
+        input.RetryCheckpoint = () => { if (!(LevelOne && HasReachedExit)) RetryCheckpoint(); };
         input.RestartRun = RestartRun;
         input.TogglePause = TogglePause;
         visual = new GameObject("Temporary quadruped silhouette").transform;
@@ -269,7 +298,10 @@ public sealed class MovementCourse : MonoBehaviour
         bars.backgroundColor = Color.black;
         bars.cullingMask = 0;
         var follow = courseCamera.gameObject.AddComponent<CatCamera>();
+        CameraFollow = follow;
         follow.target = player.transform;
+        if (LevelOne && !FindFirstObjectByType<AudioListener>())
+            courseCamera.gameObject.AddComponent<AudioListener>();
         follow.courseRoot = transform;
         follow.fixedHeight = true;
         var last = ActivePlatforms[ActivePlatforms.Length - 1];
@@ -278,7 +310,7 @@ public sealed class MovementCourse : MonoBehaviour
         Cat.ReturnedToStart += follow.Snap;
         var scenery = new GameObject("Golden River scenery");
         scenery.transform.SetParent(transform, false);
-        var sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
+        sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
         if (LevelOne) {
             sceneryRenderer.FloatingPlatforms = LevelOneFloatingPlatforms;
             sceneryRenderer.RootPlatforms = LevelOneRootPlatforms;
@@ -370,6 +402,11 @@ public sealed class MovementCourse : MonoBehaviour
         }
         // Main-route landmarks and platform silhouettes communicate progression without floating labels.
         if (!LevelOne) Label("FINISH / return or retry", LabFinish + Vector2.up * .48f);
+        if (LevelOne)
+            foreach (var definition in CuriosityCatalog.ForLevel("golden-river"))
+                curiosityPickups.Add(CuriosityPickup.Create(transform, definition));
+        RefreshCuriosities();
+        if (LevelOne) gameObject.AddComponent<GoldenRiverAudio>().Initialize(this);
     }
     GameObject Block(string name, Vector2 position, Vector2 size, Color color)
     {
@@ -403,9 +440,16 @@ public sealed class MovementCourse : MonoBehaviour
         if (Run.Paused) return;
         Vector2 position = transform.InverseTransformPoint(catBody.position);
         Vector2 finish = LevelOne ? LevelOneExit : LabFinish;
-        bool atExit = Cat.Grounded && position.x >= finish.x - 1 &&
+        float exitMinX = LevelOne ? LevelOneGateCenter.x - 0.15f : finish.x - 1;
+        bool atExit = Cat.Grounded && position.x >= exitMinX &&
             position.x <= finish.x + 3 && Mathf.Abs(position.y - finish.y) <= 0.2f;
         Progress.UpdatePosition(position, atExit);
+        if (!HasReachedExit)
+            foreach (var pickup in curiosityPickups)
+                if (pickup.Touches(catShape) && Curiosities.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
+                    pickup.SetState(CuriosityPickup.PickupState.FoundThisRun);
+                    CuriosityFound?.Invoke(pickup.Definition);
+                }
         if (!LevelOne && !Cat.Grounded) return;
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {
             Vector2 point = ActiveCheckpoints[i];
@@ -422,10 +466,30 @@ public sealed class MovementCourse : MonoBehaviour
             }
         }
         if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0,AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
+        if (HasReachedExit && LevelOne) {
+            if (FinishPresentationElapsed < FinishPresentationDuration)
+                FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + Time.deltaTime);
+            sceneryRenderer?.SetFinishPresentation(true, FinishPresentationElapsed);
+            return;
+        }
         if (atExit && !HasReachedExit) {
             HasReachedExit = true;
+            FinishPresentationElapsed = 0;
             finaleFinished = FinaleSeconds;
             Run.Complete();
+            if (LevelOne) {
+                Completion = new LevelCompletion("golden-river", Run.ElapsedSeconds, Run.Retries);
+                if (Mathf.Abs(position.x - LevelOneGateCenter.x) <= 1.5f) {
+                    var gateWorld = transform.TransformPoint(LevelOneGateCenter);
+                    catBody.position = new Vector2(gateWorld.x, catBody.position.y);
+                    Cat.transform.position = new Vector3(gateWorld.x, Cat.transform.position.y, Cat.transform.position.z);
+                }
+                Cat.SetPaused(true);
+                Cat.GetComponentInChildren<MikaSpritePresentation>()?.SetFinishIdlePose(1);
+                foreach (var support in supports) support.SynchronizePause();
+                sceneryRenderer?.SetFinishPresentation(true, 0);
+                Completed?.Invoke(Completion);
+            }
             ExitReached?.Invoke();
         }
     }
@@ -437,6 +501,39 @@ public sealed class MovementCourse : MonoBehaviour
         ascentFinished=0; finaleStarted=Run.ElapsedSeconds; finaleFinished=-1;
         RespawnWithProgress(LevelOneCheckpointSpawns[1]);
     }
+    // Leaves the run as if Mika had walked there: earlier checkpoints reached, later ones
+    // not, and Retry returns to the last reached checkpoint. The run timer keeps running.
+    public void JumpTo(JumpPoint point)
+    {
+        if (point == null) throw new System.ArgumentNullException(nameof(point));
+        int checkpoint = point.Checkpoint;
+        Run.JumpTo(checkpoint, JumpPointCatalog.Spawn(ActiveCheckpoints, Run.Start, checkpoint));
+        Progress.SetReachedCheckpoints(checkpoint);
+        // Pending curiosities found at or after the target checkpoint are offered again, as on a retry.
+        Curiosities.Retry(checkpoint);
+        RefreshCuriosities();
+        if (LevelOne) {
+            float now = Run.ElapsedSeconds;
+            if (checkpoint == 0) { IntroductionSeconds = -1; ascentStarted = ascentFinished = -1; finaleStarted = finaleFinished = -1; }
+            if (checkpoint >= 1) {
+                if (IntroductionSeconds < 0) IntroductionSeconds = now;
+                ascentStarted = now; ascentFinished = -1; finaleStarted = finaleFinished = -1;
+            }
+            if (checkpoint >= 2) { ascentFinished = 0; finaleStarted = now; }
+        }
+        foreach (var support in supports) support.ResetPhase();
+        HasReachedExit = false;
+        RespawnWithProgress(point.Position, true);
+        foreach (var support in supports) support.SynchronizePause();
+        GetComponent<GoldenRiverAudio>()?.SynchronizePause();
+    }
+
+    // An arbitrary course-local position, with the checkpoints Mika passes on foot before it.
+    public JumpPoint PointAt(string name, Vector2 position) =>
+        new JumpPoint(name, JumpPointCatalog.Custom, position, JumpPointCatalog.ReachedBefore(ActiveCheckpoints, position));
+
+    public Vector2 CatPosition => transform.InverseTransformPoint(Cat.transform.position);
+
     public void StartAscentPreview() => StartPreviewAt(LevelOneCheckpointSpawns[0]);
     public void StartDescentPreview()
     {
@@ -456,15 +553,47 @@ public sealed class MovementCourse : MonoBehaviour
         ascentStarted = Run.ElapsedSeconds;
         RespawnWithProgress(spawn, true);
     }
-    public void RetryCheckpoint() { if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
-    public void RestartRun() { finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    public void RetryCheckpoint() { Curiosities.Retry(Run.Checkpoint); RefreshCuriosities(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
+    public void RestartRun() { Curiosities.Restart(); RefreshCuriosities(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    // The menu supplies the permanently collected curiosities before play starts.
+    public void LoadCuriosities(IEnumerable<string> permanent)
+    {
+        Curiosities = new CuriosityRun(permanent);
+        RefreshCuriosities();
+    }
+
+    // After the completion was saved, this run's finds become permanent.
+    public void CommitCuriosities()
+    {
+        Curiosities.Commit();
+        RefreshCuriosities();
+    }
+
+    void RefreshCuriosities()
+    {
+        foreach (var pickup in curiosityPickups) {
+            string id = pickup.Definition.Id;
+            pickup.SetState(Curiosities.IsPermanent(id) ? CuriosityPickup.PickupState.Saved :
+                Curiosities.IsCollected(id) ? CuriosityPickup.PickupState.FoundThisRun : CuriosityPickup.PickupState.Available);
+        }
+    }
+
     void RespawnWithProgress(Vector2 spawn, bool preview = false)
     {
+        Completion = null;
+        FinishPresentationElapsed = 0;
+        sceneryRenderer?.SetFinishPresentation(false, 0);
         Cat.RespawnAt(transform.TransformPoint(spawn));
         Progress.Reset(spawn, Run.Checkpoint, preview);
     }
 
-    public void TogglePause() => Cat.SetPaused(Run.TogglePause());
+    public void TogglePause()
+    {
+        if (LevelOne && HasReachedExit) return;
+        Cat.SetPaused(Run.TogglePause());
+        foreach (var support in supports) support.SynchronizePause();
+        GetComponent<GoldenRiverAudio>()?.SynchronizePause();
+    }
 
     void LateUpdate()
     {
@@ -472,6 +601,7 @@ public sealed class MovementCourse : MonoBehaviour
             courseCamera.rect = MenuLayout.Letterbox16By9(Screen.width, Screen.height);
             courseCamera.aspect = 16f / 9f;
         }
+        if (Cat.Paused) return;
         var velocity = Cat.Motion.Velocity;
         if (originalMika) return;
         if (Mathf.Abs(velocity.x) > 0.1f) facing = Mathf.Sign(velocity.x);

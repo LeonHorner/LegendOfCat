@@ -1,6 +1,6 @@
 # Proportion review 3 — not integrated
 
-The user rejected revision 2 because Mika shrank during flight and returned to
+Maintainers rejected revision 2 because Mika shrank during flight and returned to
 normal size. This candidate uses one coherent eight-pose sheet for standing,
 flight and landing rather than mixing differently proportioned source families.
 
@@ -27,7 +27,7 @@ jump trajectory and fixes the shoulder position, making residual size changes
 easier to distinguish from articulation. review-strip.png shows all phases.
 The final bookend repeats pose 0; all intermediate images use the common scale.
 
-This is a review candidate, not a claim that the user's visual feedback is
+This is a review candidate, not a claim that the maintainers' visual feedback is
 resolved. Unity assets, the four-frame run and the current playable prototype
 are unchanged. PR #45 remains draft and issue #10 remains incomplete. New
 integration and exact-head validation follow review, not merely successful tests.
