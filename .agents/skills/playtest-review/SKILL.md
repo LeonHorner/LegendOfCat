@@ -1,14 +1,30 @@
 ---
 name: playtest-review
-description: Review a LegendOfCat level or gameplay feature for usability, playability and accessibility without a formal player study - a walkthrough of every route segment, a heuristic evaluation with game-specific heuristics, an accessibility check against the Game Accessibility Guidelines and a structured maintainer playtest, with findings rated by severity and confirmed by a maintainer. Use when asked for a playtest, level review or acceptance review, before a release, or after larger level, control or menu changes.
+description: Review a LegendOfCat level or gameplay feature for usability, playability and accessibility without a formal player study - static checks any agent can run from code and level data, captures and measurements a local agent runs with Unity in batch mode, a segment walkthrough, game heuristics, an accessibility check against the Game Accessibility Guidelines and a structured maintainer playtest, with findings rated by severity and confirmed by a maintainer. Use when asked for a playtest, level review or acceptance review, before a release, or after larger level, control or menu changes.
 ---
 
 # Playtest review
 
-A review finds likely problems by inspection and by watching real play. Scripted
-runs, screenshots and passing tests prove reachability, not that a level is
-readable, fair or fun. Every finding stays **potential** until a maintainer
-confirms it, and only a maintainer accepts a level.
+A review finds likely problems by inspection, measurement and watching real
+play. Scripted runs, screenshots and passing tests prove reachability, not that
+a level is readable, fair or fun. Every finding stays **potential** until a
+maintainer confirms it, and only a maintainer accepts a level.
+
+## Who runs which step
+
+Run every step your environment allows, without asking, and state in the
+report which tiers ran.
+
+| Tier | Who | Steps |
+|---|---|---|
+| A | Any agent, including cloud agents without Unity | [Preparation](#preparation), [A. Static review](#a-static-review), then sections 1 to 3 on code, data and existing captures |
+| B | A local agent with the pinned Unity Editor | Tier A, [B. Captures and measurements](#b-captures-and-measurements), then sections 1 to 3 on the new captures |
+| C | A maintainer, prepared by an agent | [4. Maintainer playtest](#4-maintainer-playtest) and acceptance |
+
+Tiers A and B answer what can be seen in data and still images: reachability
+margins, retry cost, visibility of the next landing, contrast and settings.
+Only tier C judges feel, fun, confusion of a first-time player and timing of
+human play. Never report a tier A or B result as player acceptance.
 
 ## Preparation
 
@@ -17,21 +33,71 @@ confirms it, and only a maintainer accepts a level.
 2. Read the [level design guide](../../../docs/design/level-design-guide.md),
    the [game direction](../../../docs/design/game-direction.md) and the
    [art direction](../../../docs/design/art-direction.md). Their lessons and
-   readability requirements are review criteria.
+   numbers (such as the 20 percent reach reserve and 3-unit precision
+   landings) are review criteria.
 3. Split each route into segments between checkpoints; each segment has a
-   teaching goal or challenge.
-4. Get the real game in motion: **LegendOfCat > Golden River > Play whole
-   Golden River level** in the Editor, or a preview build (see
-   [development](../../../docs/development.md#local-windows-ui-preview)).
-   Use the [developer mode](../../../docs/development.md#developer-mode) to
-   jump to segments and to show colliders and camera bounds; review the final
-   impression with the developer mode off.
-5. Review at 960×540 and 640×360 and in grayscale, including reverse travel,
-   falls and underpasses. Capture screenshots and short recordings for the
-   report; attach recordings to the issue or pull request, never commit them.
+   teaching goal or challenge. The route data lives in `MovementCourse`
+   (`CompletePlatforms`, `AscentPlatforms`, `LevelOneCheckpointSpawns`,
+   `UpperRouteEntrance`, `UpperRouteRejoin`) and `FinaleRoute`.
+4. Collect existing evidence: screenshots and recordings attached to the
+   related issues and pull requests, and the review records in `docs/design`.
 
-An agent without Unity or a display can only review code, captures and
-recordings supplied to it. State what was seen in motion and what was not.
+## A. Static review
+
+Any agent can run these checks from the repository. Write a small throwaway
+script in a scratch directory when a calculation helps; do not commit it
+unless it becomes a maintained test.
+
+1. **Reach margins.** Compute the jump envelope from `CatMotion` and
+   `CatController` (run speed, jump height, gravity, coyote time, jump buffer)
+   and compare every gap and rise along each route with it. Flag jumps below
+   the 20 percent reach reserve, landings narrower than 3 units (2.5 for brief
+   harder steps) and jumps whose headroom is blocked by a platform above.
+2. **Retry cost.** For every hazard and fall, find where Mika returns (catch
+   terrace, checkpoint or start) and estimate the time back to the failed jump
+   from the distance and run speed. Flag long returns before hard jumps and
+   waits for movers on the way back.
+3. **New demands.** List where each action (run, jump, high jump, ride, wait
+   for a mover, drop down) appears first, and check that it appears first
+   without a fall into a hazard.
+4. **Controls and settings.** Read `CatInput`, the pause and settings menus:
+   remapping, keyboard and gamepad parity, pause from every state, separate
+   volume controls, no required rapid tapping or long holds.
+5. **Text and signals.** Check text sizes at 640×360, information shown only
+   by color or only by sound, and flashing effects.
+6. **Contrast of art.** Convert platform and background artwork to grayscale
+   and to the 640×360 scale and compare the brightness of playable surfaces
+   with the scenery behind them. Look at the results yourself.
+7. **Existing captures.** Review the screenshots and recordings collected in
+   preparation with sections 1 to 3, and note their revision.
+
+## B. Captures and measurements
+
+A local agent with the pinned Editor runs these in batch mode and inspects the
+results itself.
+
+1. **Tests.** Run the EditMode tests (see the [testing
+   skill](../testing/SKILL.md)); route, collision and recovery tests show what
+   is already proven.
+2. **Route captures.** Run the review capture with the real runtime course:
+
+   ```
+   Unity -batchmode -projectPath <project> -executeMethod GoldenRiverReview.Record -reviewOutput <scratch-folder> [-ascentReview | -checkpointReview | -finaleReview [-finaleMotion]]
+   ```
+
+   It writes each review point at 960×540 and 640×360 and in grayscale. Run
+   every variant that covers the scope. When a segment in scope, such as a new
+   route, has no review point, add its points to `GoldenRiverReview` in the
+   pull request that changes the segment.
+3. **Menu and finish captures.** Build the development player with
+   `BuildGame.BuildPreview` (see
+   [development](../../../docs/development.md)) and use `--preview-view` and
+   `--preview-capture` for menus and the level exit.
+4. **Inspect every image.** Answer the segment questions 1, 2 and 4 and the
+   visual heuristics 4 and 10 for each capture, compare color and grayscale,
+   and check that the next landing is in view at each takeoff point.
+5. Keep captures in the scratch folder; attach the relevant ones to the issue
+   or pull request with the report and never commit review series.
 
 ## 1. Segment walkthrough
 
@@ -46,14 +112,16 @@ this level:
 5. Is a failure understandable, and how long does recovery take (local catch
    terrace, checkpoint, or restart of a longer section)?
 
-Every "no" is a finding. Note the segment and the position from the
-developer mode (F7).
+Every "no" is a finding. Note the segment and the world position (from
+the route data or the developer mode, F7). Questions 3 and 5 can be answered
+from data; questions 1, 2 and 4 need captures or play.
 
 ## 2. Heuristic evaluation
 
-Play each route at least twice: once to understand the flow, once to inspect
-each segment. Check these game usability heuristics (after Pinelle, Wong and
-Stach):
+Check these game usability heuristics (after Pinelle, Wong and Stach).
+Tiers A and B can check heuristics 2, 4, 5, 6, 8, 9 and 10 from code, data and
+captures; heuristics 1, 3 and 7 and how the playability items feel need play
+and belong to the maintainer playtest unless a measurement settles them.
 
 1. Actions get consistent, immediate responses.
 2. Players can adjust video, audio and difficulty-related settings.
@@ -99,7 +167,8 @@ part of the review.
 
 ## 4. Maintainer playtest
 
-The agent prepares the session and the maintainer plays:
+The agent prepares the session from the findings of tiers A and B, and the
+maintainer plays:
 
 1. List the tasks: for example, a first complete run without developer mode,
    a run with every optional route, deliberate falls at each segment, pause,
@@ -111,6 +180,13 @@ The agent prepares the session and the maintainer plays:
 4. Rapid iteration (RITE): when a problem and its fix are clear, fix it before
    the next session and check in that session that it is solved and caused no
    new problem.
+5. Play in the Editor with **LegendOfCat > Golden River > Play whole Golden
+   River level** or in a preview build. The [developer
+   mode](../../../docs/development.md#developer-mode) jumps to segments and
+   shows colliders and camera bounds; judge the final impression with it off.
+   Review at 960×540 and 640×360 and in grayscale, including reverse travel,
+   falls and underpasses. Attach recordings to the issue or pull request, never
+   commit them.
 
 ## Severity
 
@@ -133,8 +209,8 @@ Write the report as a table, one finding per row, sorted by severity:
 |---|---|---|---|---|---|---|
 
 - Merge duplicates that appear in several segments into one finding.
-- State what was reviewed (revision, routes, window sizes, grayscale, input
-  devices) and what was not.
+- State the tiers that ran and what was reviewed (revision, routes, window
+  sizes, grayscale, input devices), and what was not.
 - Post the report on the issue or pull request. Mark every finding as
   potential; the maintainer confirms or rejects it. Confirmed findings of
   severity 2 or higher become issues or remaining work; severity 3 and 4 block
