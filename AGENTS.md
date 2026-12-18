@@ -10,6 +10,7 @@ Shared agent skills live in `.agents/skills/` and are edited only there. Claude 
 |---|---|
 | [implement-issue](.agents/skills/implement-issue/SKILL.md) | implementing an issue, feature or bug fix (test cases, test-first development, self-review) |
 | [testing](.agents/skills/testing/SKILL.md) | writing or reviewing tests, or making game code deterministic |
+| [asset-provenance](.agents/skills/asset-provenance/SKILL.md) | adding, changing or removing artwork, models, sounds or interface graphics (license, sources, prompts, `.meta` files, ASSETS.md) |
 | [playtest-review](.agents/skills/playtest-review/SKILL.md) | reviewing a level or gameplay feature for usability, playability and accessibility, or preparing a maintainer playtest |
 
 When a convention changes, update its skill in the same pull request.
