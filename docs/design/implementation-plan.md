@@ -26,6 +26,8 @@ Decision (2026-12-12): milestone 2 writes behavior tests only. They observe what
 
 Decision (2026-12-12): a shared test-writing skill in `.agents/skills/` is written after milestone 2 and before the restructuring starts. Agents then write unit tests with every change and develop logic test-first where it pays off. Rationale: testability is designed into the new modules from the start instead of added later. The skill builds on the experience of milestone 2 and on the target structure from #100, and the first restructuring PR serves as its trial.
 
+Decision (2026-12-18): a first version of the test-writing skill and the skills `implement-issue` and `playtest-review` are added before milestone 2, adapted from a related project's skills to Unity. The testing skill states general rules (determinism, test selection, tolerances, test smells) and the current reflection constraint, and test-first changes before the restructuring test observable behavior as decided above; #106 extends it with the milestone 2 test interface and the #100 target structure, and the first restructuring PR remains its trial. Rationale: the general rules already apply to every change, and the Level 1 acceptance review needs a structured playtest method now.
+
 ## After the roadmap
 
 Milestones for further levels are created once [#21](https://github.com/LeonHorner/LegendOfCat/issues/21) has scoped them. The [six-level adventure](six-level-adventure.md) defines the approved journey and boss order. These issues have no milestone yet:

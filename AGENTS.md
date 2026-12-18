@@ -1,6 +1,18 @@
 # Agent instructions
 
-AGENTS.md is the single instruction file for all AI coding agents in this repository. Do not add tool-specific instruction files such as CLAUDE.md or GEMINI.md. Shared agent skills live in `.agents/skills/`.
+AGENTS.md is the single instruction file for all AI coding agents in this repository. Do not add tool-specific instruction files such as CLAUDE.md or GEMINI.md.
+
+## Skills
+
+Shared agent skills live in `.agents/skills/` and are edited only there. Claude Code discovers skills only in `.claude/skills/`, which holds generated pointers: after adding, renaming or removing a skill, or changing its `name` or `description`, run `node tools/sync-claude-skills.mjs` and commit the result. CI checks the pointers.
+
+| Skill | Use it when |
+|---|---|
+| [implement-issue](.agents/skills/implement-issue/SKILL.md) | implementing an issue, feature or bug fix (test cases, test-first development, self-review) |
+| [testing](.agents/skills/testing/SKILL.md) | writing or reviewing tests, or making game code deterministic |
+| [playtest-review](.agents/skills/playtest-review/SKILL.md) | reviewing a level or gameplay feature for usability, playability and accessibility, or preparing a maintainer playtest |
+
+When a convention changes, update its skill in the same pull request.
 
 ## Project overview
 
@@ -15,6 +27,7 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 - `Launcher`, `Launcher.WorkflowTests`: desktop launcher and its tests.
 - `tools`: build, packaging, release and validation scripts with their tests.
 - `art`: editable sources of shipped artwork and models.
+- `.agents/skills`: shared agent skills (see [Skills](#skills)); `.claude/skills`: generated pointers to them.
 - `docs`: development, release and CI documentation; `docs/design`: product and design decisions; `docs/archive`: completed one-off records. See [where documentation belongs](#where-documentation-belongs).
 - `ASSETS.md`: provenance of all assets.
 
@@ -92,6 +105,8 @@ A single file larger than 10 MB needs a justification in the PR description. Whe
 - Ask maintainers about unresolved product choices before locking them in, and record the decision in `docs/design`.
 
 ## Issue-to-PR workflow
+
+Follow the [implement-issue skill](.agents/skills/implement-issue/SKILL.md) for the work itself.
 
 1. Read the requested issue, linked issues, acceptance criteria, blocked-by relationships, open PRs and active branches before editing. Identify overlapping files, shared Unity assets, project settings and integration points.
 2. The unit of work is a coherent feature, not an issue. Several related issues may share one branch and one PR. Reuse an existing feature branch or PR instead of opening competing work. Never work directly on `main`.
