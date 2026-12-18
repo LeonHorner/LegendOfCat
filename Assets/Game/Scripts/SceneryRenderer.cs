@@ -9,6 +9,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     public const float FinaleRuinTravel = .22f;
     public Camera View { get; private set; }
     public const float CameraFloor = 1f;
+    // Half the height of the normal course view (the camera's orthographic size at zoom 1).
+    public const float NormalViewHalfHeight = 5.5f;
     public static bool IsFloating(int index) => index == 3 || index == 4 || index == 8 || index == 12;
     public CatController Cat { get; private set; }
     // Optional course-owned styling; null retains the original Movement Lab selection.
@@ -820,9 +822,13 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         if (descentCoverage) cornerMaterial.SetFloat("_CornerDaylight", Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6, 0, localView.y)));
         // Distant scenery has no physical join to the world-space terrain or foreground water.
         if (RouteLandmarks) {
-            layers[0].localPosition = new Vector3(localView.x, localView.y, 0f);
-            layers[1].localPosition = new Vector3(localView.x, localView.y, 0f);
-            layers[2].localPosition = new Vector3(localView.x, localView.y, 0f);
+            // The sky and the distant valley are painted for the normal view. Where the cave widens the
+            // view, they grow with it, so they still fill the frame instead of floating in a dark void.
+            float backdropScale = Mathf.Max(1, View.orthographicSize / (NormalViewHalfHeight * transform.lossyScale.y));
+            for (int i = 0; i < 3; i++) {
+                layers[i].localPosition = new Vector3(localView.x, localView.y, 0f);
+                layers[i].localScale = new Vector3(backdropScale, backdropScale, 1);
+            }
             if (routeSkyMaterial) {
                 float uOffset = Mathf.Repeat(localView.x * SkyTravel / routeSkyTileWorldWidth, 1f);
                 routeSkyMaterial.mainTextureOffset = new Vector2(uOffset, 0f);

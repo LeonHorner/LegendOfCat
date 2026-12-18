@@ -16,6 +16,12 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     readonly RaycastHit2D[] contacts = new RaycastHit2D[8];
     float groundCorrection;
     const float MaximumCorrection = 0.04f;
+    // Running over a crest or a bend in a cave slope lifts Mika off the rock for a few physics
+    // steps, or stops her for one. Slower than a jump, and within this gap below her paws or this
+    // time, she is still drawn running on the rock.
+    const float SlopeLiftReach = 0.3f, BriefLift = 0.12f, BriefStall = 0.06f, JumpSpeed = 6f;
+    bool jumpedOffRock, onRock, onCaveRock;
+    float liftedFor, stalledFor, strideVelocity;
 
     void OnEnable()
     {
@@ -34,6 +40,8 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         previousPosition = controller.transform.position;
         groundCorrection = 0;
         gradeAngle=gradeOffset=0;
+        jumpedOffRock=onRock=onCaveRock=false;
+        liftedFor=stalledFor=strideVelocity=0;
         ApplyFrame();
         AlignPaws(0, true);
     }
@@ -78,8 +86,9 @@ public sealed class MikaSpritePresentation : MonoBehaviour
                 }
             }
         }
+        onCaveRock=measured;
         if (measured) heldFor=0;
-        else if (RiverbankTerrain && (heldFor+=Mathf.Max(0,deltaTime))<.2f) {
+        else if (RiverbankTerrain && (onRock || (heldFor+=Mathf.Max(0,deltaTime))<.2f)) {
             angle=gradeAngle;centerOffset=gradeOffset;
         }
         groundCorrection = snap ? correction : Mathf.MoveTowards(groundCorrection, correction,
@@ -92,6 +101,25 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         var position = transform.position;
         position.y = floor + groundCorrection + gradeOffset;
         transform.position = position;
+    }
+
+    // The controller's grounded flag drops for a step or a few where a cave slope bends under a
+    // running cat. Drawing those steps as jumps flickers between the jump, landing and run drawings,
+    // so the drawing treats her as on the rock while she stays close above it, or has only just left
+    // it, and has not jumped. Running down a steep slope can briefly fall faster than the rock drops.
+    bool DrawnOnRock(float deltaTime)
+    {
+        if (controller.Grounded) { jumpedOffRock = false; liftedFor = 0; return false; }
+        liftedFor += Mathf.Max(0, deltaTime);
+        float rise = controller.Motion.Velocity.y;
+        if (rise > JumpSpeed) jumpedOffRock = true;
+        if (jumpedOffRock || !RiverbankTerrain || !shape) return false;
+        float floor = shape.transform.TransformPoint(shape.offset - Vector2.up * shape.size.y * 0.5f).y;
+        float center = shape.bounds.center.x, span = shape.bounds.extents.x * .8f;
+        float? back = GroundAt(center - span, floor), front = GroundAt(center + span, floor);
+        if (!back.HasValue && !front.HasValue) return false;
+        float ground = Mathf.Max(back ?? float.NegativeInfinity, front ?? float.NegativeInfinity);
+        return floor - ground < SlopeLiftReach || liftedFor < BriefLift;
     }
 
     // Triggers (water, checkpoints) and Mika's own box can fill a small buffer before the rock.
@@ -113,12 +141,17 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         if (!controller || controller.Paused) return;
         Vector3 position = controller.transform.position;
         Animation.LandingSoon = false;
-        if (shape && !controller.Grounded && controller.Motion.Velocity.y < 0) {
+        onRock = DrawnOnRock(deltaTime);
+        bool grounded = controller.Grounded || onRock;
+        if (shape && !grounded && controller.Motion.Velocity.y < 0) {
             int count = shape.Cast(Vector2.down, new ContactFilter2D { useTriggers = false }, contacts, 0.45f);
             for (int i = 0; i < count; i++)
                 if (contacts[i].normal.y > 0.7f) Animation.LandingSoon = true;
         }
-        Animation.Step(deltaTime, controller.Grounded, controller.PresentationVelocity,
+        var velocity = controller.PresentationVelocity;
+        if (Mathf.Abs(velocity.x) > 0.1f) { strideVelocity = velocity.x; stalledFor = 0; }
+        else if (grounded && onCaveRock && (stalledFor += Mathf.Max(0, deltaTime)) < BriefStall) velocity.x = strideVelocity;
+        Animation.Step(deltaTime, grounded, velocity,
             position.x - previousPosition.x);
         previousPosition = position;
         ApplyFrame();

@@ -45,6 +45,11 @@ public sealed class DescentCameraTests
                 Assert.That(cat.transform.position.y,Is.InRange(bottom,top));
                 // The cave opens the view; the main river stays above it all the same.
                 Assert.That(camera.orthographicSize,Is.EqualTo(5.5f*1.3f).Within(.02f));
+                // The sky grows with the wider view, so no dark void shows above it at the cave mouths.
+                var sky=root.GetComponentsInChildren<MeshRenderer>().First(r=>r.transform.parent.name=="Painted depth 0");
+                float halfWidth=camera.orthographicSize*16/9,middle=camera.transform.position.x;
+                Assert.That(sky.bounds.min.y<bottom&&sky.bounds.max.y>top&&sky.bounds.min.x<middle-halfWidth&&sky.bounds.max.x>middle+halfWidth,
+                    Is.True,"The sky must fill the widened cave view.");
                 Assert.That(camera.transform.position.z,Is.EqualTo(-10).Within(.001f));
                 Assert.That(camera.cullingMask,Is.EqualTo(mask));
                 if(p.x==99.4f)Assert.That(-26.3f,Is.InRange(bottom,top),"The catch below the waterfall shelves is visible before takeoff.");

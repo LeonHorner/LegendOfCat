@@ -105,6 +105,24 @@ public static class CaveRebuildReview
         if(shell.State!=CuriosityPickup.PickupState.FoundThisRun)throw new System.InvalidOperationException("The river shell is not found on the spillway wall.");
         Reach(new Vector3(110.5f,-20.4f,1));Reach(new Vector3(113,-18.7f,1));
         Debug.Log("River shell found by a drop off the last waterfall shelf; two hops return to the spillway path.");
+        // Running up the bending daylight climb and down the entrance ramp, Mika is drawn running the
+        // whole way: where a bend lifts her off the rock for a moment, no jump or landing drawing shows.
+        void RequireSteadyStride(Vector2 start,float to)
+        {
+            var presentation=cat.GetComponentInChildren<MikaSpritePresentation>();
+            cat.RespawnAt(CaveRoute.ToCourse(start));for(int i=0;i<15;i++)Tick();
+            float direction=Mathf.Sign(to-start.x);cat.Motion.SetMove(direction);
+            for(int i=0;i<900&&direction*(CaveRoute.ToLocal(cat.transform.localPosition).x-to)<0;i++){
+                Tick();presentation.RenderPose(.02f);
+                if(i>20&&presentation.Animation.Current!=MikaAnimation.Pose.Run)
+                    throw new System.InvalidOperationException("Running the slope from "+start+" shows "+presentation.Animation.Current+" at "+CaveRoute.ToLocal(cat.transform.localPosition));
+            }
+            cat.Motion.SetMove(0);
+            if(direction*(CaveRoute.ToLocal(cat.transform.localPosition).x-to)<0)throw new System.InvalidOperationException("Running the slope from "+start+" stopped at "+CaveRoute.ToLocal(cat.transform.localPosition));
+        }
+        RequireSteadyStride(new Vector2(200,-7.6f),235);
+        RequireSteadyStride(new Vector2(6.5f,-2.4f),19.5f);
+        Debug.Log("Mika runs the daylight climb and the entrance ramp without jump or landing drawings.");
         cat.RespawnAt(routeEnd);for(int i=0;i<15;i++)Tick();
         WalkTo(200); WalkTo(240);
         DropToFloor(203.5f,-5.8f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.ExitBank,203.5f));

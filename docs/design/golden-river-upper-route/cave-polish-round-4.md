@@ -22,4 +22,20 @@ with Codex `image_gen`, not pieces cut from existing textures and stitched toget
 - `CaveMaskBakingTests`, `DescentHazardTests`, `CaveGeometryTests` and `DescentCameraTests`: 10 of 10 pass. The whole-level tests were not run, because of the machine's memory.
 - Render time per frame with the cave camera (1920 x 1080, median of 90 frames, three runs, same session): first hall 0.86 ms before and 0.82 ms after; lake 0.78 ms before and 0.71 ms after; daylight exit 0.74 ms before and 0.72 ms after.
 
+## Playtest follow-up: the daylight exit (2026-12-18)
+
+Owner feedback on commit `d348263`: leaving the cave, the sky floats in as a rectangle with a black void above it, and running up the bending exit slope Mika flickers between standing straight and following the curve.
+
+| Feedback | Cause | Change |
+| --- | --- | --- |
+| Sky floating in, black void behind | The cave widens the view to 1.3 times the normal size and eases it back over the exit climb. The sky and the distant valley are painted for the normal view, so in the wider view the sky panel no longer reached the top of the frame and the camera's dark clear colour showed above it | `SceneryRenderer` scales the three distant layers (sky, valley, ridges) with the view whenever it is wider than normal, so the backdrop looks the same at every zoom and always fills the frame. At the normal zoom nothing changes |
+| Flicker on the bending climb | Where the slope bends, the running cat leaves the rock for one to four physics steps or stops for one. The controller's grounded flag drops, and the drawing switched to the jump, landing and idle drawings each time | `MikaSpritePresentation` keeps Mika drawn running on cave rock through those moments (see [Mika animation](../mika-animation/README.md)). A real jump, a walk-off and a fall still switch at once |
+
+Checks (owner's editor, simulated at 50 physics steps and 100 drawn frames per second):
+
+- Running from the daylight hollow to the top of the exit climb (x 200 to 236): 75 of 272 physics steps are airborne. Before, the drawing changed between run, jump and landing 89 times; after, it stays on the run drawing throughout. The stance angle changes by at most 3.6 degrees per step in both cases.
+- The spillway path (x 112 to 146), the entrance ramp both ways and the exit climb downhill also keep the run drawing; the deliberate drop at the entrance edge still shows its fall and landing.
+- Frames of the exit with the follow camera: the sky fills the frame at every zoom, before the change a dark band showed above it.
+- The route walk now also runs the exit climb and the entrance ramp and fails if any drawing but the run shows; `DescentCameraTests` checks that the sky covers the widened cave view.
+
 Still open: the owner's playtest of the new cleft, the lake and the formation paintings.
