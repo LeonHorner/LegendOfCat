@@ -1,6 +1,6 @@
 # Transition revision 2 — review only
 
-The user reviewed the preceding jump/landing preview on 2026-10-24 and reported
+Maintainers reviewed the preceding jump/landing preview on 2026-10-24 and reported
 that transitions were still too abrupt. PR #45 was returned to draft. Previous
 green tests/builds establish technical correctness only; issue #10 is not complete
 until this visual feedback is resolved. Do not reuse the previous completion claim.

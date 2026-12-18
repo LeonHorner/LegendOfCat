@@ -1,6 +1,6 @@
 # Water and statue correction — 2026-11-02
 
-Original generated sources, built-in image-generation tool (model identifier not exposed). The user rejected the repeated water-stone paintings and the first full-panorama statue refinement. Only the detailed statue study below was retained. PhotoCraft 0.19.0 was used for a traced vector mask, bicubic reduction to 33 by 57 pixels, and a layer composite onto the existing parapet. The layered source and high-resolution statue study are preserved under sources/. No surrounding scenery was regenerated for the final statue composite.
+Original generated sources, built-in image-generation tool (model identifier not exposed). Maintainers rejected the repeated water-stone paintings and the first full-panorama statue refinement. Only the detailed statue study below was retained. PhotoCraft 0.19.0 was used for a traced vector mask, bicubic reduction to 33 by 57 pixels, and a layer composite onto the existing parapet. The layered source and high-resolution statue study are preserved under sources/. No surrounding scenery was regenerated for the final statue composite.
 
 Water waves now repeat without stones; each of six distinct rock drawings is anchored once. The mesh retains transparent headroom instead of clipping at the old v=0.25 cutoff. No gameplay collision or persistent format changes.
 

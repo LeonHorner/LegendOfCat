@@ -2,7 +2,7 @@
 
 ## Accepted initial prototype controls - 2026-11-15
 
-The user rejected explicit weapon switching and F/Q near the movement keys.
+Maintainers rejected explicit weapon switching and F/Q near the movement keys.
 The owner accepted the initial prototype with two direct attacks and mouse
 alternatives on 2026-11-15, authorizing regression checks and PR readiness.
 Movement-facing aim remains; the mouse position does not aim shots.

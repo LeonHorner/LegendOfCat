@@ -8,6 +8,7 @@ import { runSnapshotRelease } from './release-snapshot.mjs';
 import { createSnapshotTag, publish as publishSnapshot } from './release-github.mjs';
 import { assertSnapshot } from './release-approval.mjs';
 import config from '../release.config.js';
+import { writeBundledReleaseNotes } from './bundled-release-notes.mjs';
 
 const approval = resolve('tools/release-approval.mjs');
 const changelog = config.plugins.find(p => Array.isArray(p) && p[0] === './tools/release-changelog.mjs');
@@ -28,11 +29,19 @@ function fixture(message) {
   git(cwd, 'checkout', '--detach', sha);
   return { dir, cwd, remote, sha, mock };
 }
-async function run(f, {dryRun = false, minor = 'true', major = 'false', expected} = {}) {
-  const env = { ...process.env, CI:'true', GITHUB_ACTIONS:'true', GITHUB_EVENT_NAME:'push', GITHUB_REF:'refs/heads/main', GITHUB_SHA:f.sha, ALLOW_MINOR:minor, ALLOW_MAJOR:major, EXPECTED:expected || '' };
+async function run(f, {dryRun = false, minor = 'true', major = 'false', expected, extraEnv = {}, plugins} = {}) {
+  const env = { ...process.env, CI:'true', GITHUB_ACTIONS:'true', GITHUB_EVENT_NAME:'push', GITHUB_REF:'refs/heads/main', GITHUB_SHA:f.sha, ALLOW_MINOR:minor, ALLOW_MAJOR:major, EXPECTED:expected || '', ...extraEnv };
   delete env.GITHUB_TOKEN; delete env.GH_TOKEN;
   return runSnapshotRelease({ cwd:f.cwd, env, dryRun, options:{ branches:['main'], tagFormat:'v${version}',
-    plugins:[analyzer, approval, [resolve(changelog[0]), changelog[1]], f.mock] } });
+    plugins: plugins || [analyzer, approval, [resolve(changelog[0]), changelog[1]], f.mock] } });
+}
+// Real note generation plus the bundled-notes check, without the stub notes plugin.
+function bundledPlugins(f) {
+  return [analyzer, approval, resolve('tools/release-notes.mjs'), [resolve(changelog[0]), changelog[1]],
+    resolve('tools/bundled-release-notes.mjs'), f.mock.replace(/mock\.mjs$/, 'publish-only.mjs')];
+}
+function publishOnly(f) {
+  writeFileSync(join(f.dir, 'publish-only.mjs'), `import { writeFileSync } from 'node:fs';\nexport async function publish(_c, ctx) { writeFileSync(${JSON.stringify(join(f.dir,'published.json'))}, JSON.stringify(ctx.nextRelease)); return {name:'mock'}; }\n`);
 }
 
 test('semantic-release plans and publishes patch and minor through its real lifecycle', async () => {
@@ -86,6 +95,32 @@ test('a newer main does not alter the planned or published snapshot', async () =
   } finally { rmSync(f.dir, {recursive:true, force:true}); }
 });
 
+
+test('published notes equal the planned notes bundled into packages, even on a later day', async () => {
+  const f = fixture('feat!: incompatible campaign save\n\nBREAKING CHANGE: older campaign saves must be migrated');
+  try {
+    publishOnly(f);
+    const plugins = bundledPlugins(f);
+    const plan = await run(f, {dryRun:true, major:'true', plugins, extraEnv:{RELEASE_DATE:'2026-12-05'}});
+    assert.equal(plan.nextRelease.version, '1.0.0');
+    assert.match(plan.nextRelease.notes, /## Download LegendOfCat/);
+    assert.match(plan.nextRelease.notes, /\(2026-12-05\)/);
+    assert.match(plan.nextRelease.notes, /BREAKING CHANGES/);
+    const planned = join(f.dir, 'release-notes.json');
+    writeBundledReleaseNotes(planned, '1.0.0', plan.nextRelease.notes);
+
+    // Without the planned date the heading would change and publication must stop untagged.
+    await assert.rejects(run(f, {expected:'1.0.0', major:'true', plugins, extraEnv:{RELEASE_DATE:'2026-12-06', PLANNED_NOTES:planned}}), /differ/);
+    assert.equal(git(f.cwd, 'tag', '--list', 'v1.0.0'), '');
+    assert.equal(existsSync(join(f.dir, 'published.json')), false);
+    await assert.rejects(run(f, {expected:'1.0.0', major:'true', plugins, extraEnv:{RELEASE_DATE:'2026-12-05'}}), /PLANNED_NOTES/);
+    assert.equal(git(f.cwd, 'tag', '--list', 'v1.0.0'), '');
+
+    const result = await run(f, {expected:'1.0.0', major:'true', plugins, extraEnv:{RELEASE_DATE:'2026-12-05', PLANNED_NOTES:planned}});
+    assert.equal(result.nextRelease.notes, plan.nextRelease.notes);
+    assert.equal(JSON.parse(readFileSync(join(f.dir, 'published.json'))).notes, plan.nextRelease.notes);
+  } finally { rmSync(f.dir, {recursive:true, force:true}); }
+});
 
 test('disabled minor approval fails during planning without publishing', async () => {
   const f = fixture('feat: add menu');

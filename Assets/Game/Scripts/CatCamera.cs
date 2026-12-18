@@ -18,11 +18,16 @@ public sealed class CatCamera : MonoBehaviour
     public System.Func<Vector2,float> PassageZoom;
     float zoom = 1;
     bool snap = true;
-    public void Snap() { snap = true; }
+    // Ascent dead zone around the tracked height, and the course-local x where fixed height ends.
+    public const float UpperEdge = 2.6f, LowerEdge = -2.2f, FixedHeightEndX = 425;
+    public float TrackedHeight => trackedHeight;
+    public void Snap() => snap = true;
     void LateUpdate() => Follow(Time.deltaTime);
 
     public void Follow(float deltaSeconds)
     {
+        if (!rider && target) rider = target.GetComponent<CatController>();
+        if (rider && rider.Paused) return;
         var water = target ? target.GetComponent<WaterRecovery>() : null;
         if (water && water.CameraHeld) return;
         // Read the interpolated render transform, never the fixed-step Rigidbody position.
@@ -41,8 +46,8 @@ public sealed class CatCamera : MonoBehaviour
             float localY = courseRoot.InverseTransformPoint(target.position).y;
             float localX = courseRoot.InverseTransformPoint(target.position).x;
             // Follow near the upper edge, leaving ordinary jumps inside a broad resting zone.
-            const float upperEdge = 2.6f, lowerEdge = -2.2f;
-            if (localX < 425) trackedHeight = 1;
+            const float upperEdge = UpperEdge, lowerEdge = LowerEdge;
+            if (localX < FixedHeightEndX) trackedHeight = 1;
             else if (snap) trackedHeight = Mathf.Max(1, localY - upperEdge);
             else if (localY > trackedHeight + upperEdge) trackedHeight = localY - upperEdge;
             else if (localY < trackedHeight + lowerEdge) trackedHeight = Mathf.Max(1, localY - lowerEdge);

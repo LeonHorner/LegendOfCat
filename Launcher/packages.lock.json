@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net8.0": {
+      "ppy.SDL2-CS": {
+        "type": "Direct",
+        "requested": "[1.0.741-alpha, )",
+        "resolved": "1.0.741-alpha",
+        "contentHash": "6mjubcZCHcYRog2nit9gmcQss7hTprnAvfR9U3UmCcEi1KoNyzKDuI862mNae0dmgLPviSubywG08e54jT52Lg=="
+      },
       "Velopack": {
         "type": "Direct",
         "requested": "[1.2.161, )",
@@ -9,7 +15,21 @@
         "contentHash": "OpHNacIumnkhaaX3ZlQ/TCR4YPOJvud2/PAOoWb6o+mIrLwIVA275I5wAgt4q/1O2VrJeDwR1qFQyqzG4lUArg=="
       }
     },
-    "net8.0/linux-x64": {},
-    "net8.0/win-x64": {}
+    "net8.0/linux-x64": {
+      "ppy.SDL2-CS": {
+        "type": "Direct",
+        "requested": "[1.0.741-alpha, )",
+        "resolved": "1.0.741-alpha",
+        "contentHash": "6mjubcZCHcYRog2nit9gmcQss7hTprnAvfR9U3UmCcEi1KoNyzKDuI862mNae0dmgLPviSubywG08e54jT52Lg=="
+      }
+    },
+    "net8.0/win-x64": {
+      "ppy.SDL2-CS": {
+        "type": "Direct",
+        "requested": "[1.0.741-alpha, )",
+        "resolved": "1.0.741-alpha",
+        "contentHash": "6mjubcZCHcYRog2nit9gmcQss7hTprnAvfR9U3UmCcEi1KoNyzKDuI862mNae0dmgLPviSubywG08e54jT52Lg=="
+      }
+    }
   }
 }

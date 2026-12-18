@@ -2,8 +2,9 @@
 
 This contract applies to future issues, maintainers and AI agents. Implementations must follow
 it whenever they add or change files containing player-owned data. The current implementation
-is `VersionedJsonFile` with the `MenuSettings` schema. There are no gameplay saves or editable
-level files yet; do not invent their data models before those features exist.
+is `VersionedJsonFile` with the `MenuSettings` schema. The only gameplay save is the campaign
+progress file below. There are no editable level files yet; do not invent their data models
+before those features exist.
 
 ## Independent schemas
 
@@ -59,9 +60,41 @@ non-string reminder is invalid and must not be overwritten. Reminder writes pres
 fields and go through the same validated atomic-save path. The chained migration tests use
 synthetic examples to verify the mechanism; they do not establish released gameplay schemas.
 
+Issue #74 adds optional menu schema-0 `masterVolume`, a finite number in [0, 1]
+defaulting to 0.7 when absent. This is a backward-compatible field addition with
+no version bump or migration. Invalid explicit values block writes and preserve
+the original; unknown fields and future-version files retain existing protection.
+The preference controls the Unity listener for all game sounds. No gameplay save
+format is introduced.
+
 ## Desktop display settings
 
 `display-settings.json` is independent from `menu-settings.json` and starts at schemaVersion 0. It stores `width` (640–16384), `height` (360–16384) and `fullscreen` (boolean). It uses `VersionedJsonFile` to preserve unknown fields and block writes to invalid, unreadable or newer files. A missing file defaults to a windowed 1280 × 720 player. Display settings never reset menu settings or game saves.
+
+## Release history cache
+
+`release-history.json` is a disposable cache, not player-owned data: it can always be rebuilt by the next successful online check. It starts at its own schemaVersion **0** (unreleased; it may still evolve in place until it ships):
+
+`{ "schemaVersion": 0, "fetchedAt": 1764921600, "releases": [ { "version": "v1.2.3", "notes": "<Markdown>", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3" } ] }`
+
+`fetchedAt` is the Unix time in seconds of the successful fetch. At most 100 releases are stored, each with a stable `vX.Y.Z` or `X.Y.Z` version, an official release URL and notes of at most 256 KiB. It is written through `VersionedJsonFile` (atomic temporary file + replace) and only from a non-empty validated GitHub response. Loading never rewrites it. A newer schemaVersion is preserved byte-for-byte and never overwritten. An unreadable or invalid cache is ignored when loading; the next successful refresh renames it to `release-history.json.invalid.<id>.bak` and writes a fresh snapshot.
+
+The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json` are read-only build content, not persistent data; see [Releasing](releasing.md#bundled-release-notes).
+
+## Campaign progress
+
+`campaign-progress.json` is the player's permanent campaign record (`CampaignProgress`). It starts at its own schemaVersion **0** (unreleased; it may still evolve in place until it ships):
+
+`{ "schemaVersion": 0, "levels": { "golden-river": { "completed": true, "layout": 1, "bestSeconds": 182.5, "bestCleanSeconds": 190.25, "curiosities": { "river-shell": { "foundAt": "2026-12-15T16:20:05Z", "seen": true } }, "retiredRecords": [ { "layout": 0, "bestSeconds": 140 } ] } } }`
+
+- Keys of `levels` are stable level IDs. `completed` is a boolean and `layout` the level's layout revision when its records were set.
+- `bestSeconds` is the fastest completion; the run timer keeps running through checkpoint retries. `bestCleanSeconds` is the fastest completion without any checkpoint retry; falls count as retries. Both are optional positive numbers; a clean record implies an overall record that is no slower.
+- When a level's route changes enough that times are no longer comparable, increase its entry in `CampaignProgress.CampaignLayouts`. This is not a schema change. On the next completion the old times move to `retiredRecords`; completion and unlocks are kept. Records from a newer layout than the running game knows are shown as no record and never overwritten.
+- `curiosities` maps the permanently collected optional curiosities (#15) by stable lowercase ID (`river-shell`) to a record, at most 256 per level. `foundAt` is the UTC time (`yyyy-MM-ddTHH:mm:ssZ`) of the saved completion that kept it and never changes afterwards. `seen` is optional; `false` marks a find as new until the player opens the Curiosities page, which sets it to `true`. Unknown fields in a curiosity record are preserved. Curiosity IDs never change once shipped. They are a collection, not a record, so they survive layout revisions. A find stays pending during the run (`CuriosityRun`) and is added only by a saved level completion. A checkpoint retry keeps pending finds made before the active checkpoint was reached and discards later ones. A full restart discards all pending finds.
+- Levels unlock in `CampaignProgress.CampaignLevels` order: the first level is always available, each later level after the previous one is completed.
+- A successful level completion writes the file, and opening the Curiosities page writes it when it marks new finds as seen. Retry, restart and quitting a run never change it, and opening it never creates it. If marking finds as seen cannot be saved, the markers stay and nothing else changes.
+- Unknown levels and fields are preserved. An unreadable, invalid or newer file is never replaced or reset: the game warns, keeps the first level playable and saves no new results until the file is resolved.
+- Saves from the legacy Java game are not imported (decision in #17): the redesigned levels make old results incomparable.
 
 ## Checklist for each future issue or PR
 

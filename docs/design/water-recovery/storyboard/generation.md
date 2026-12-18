@@ -1,8 +1,8 @@
 # Head-turn source generation
 
 Generated on 2026-10-31 with the built-in OpenAI image generation tool. Exact model
-ID was not exposed. Reference: `approved-storyboard.png`, selected by the user in
-this chat. Final source: `Assets/Game/Resources/WaterRecovery/turn-reactions.png`.
+ID was not exposed. Reference: `approved-storyboard.png`, selected by maintainers.
+Final source: `Assets/Game/Resources/WaterRecovery/turn-reactions.png`.
 Actual generated alpha and source pixels are retained; no optical flow, morphing
 or cutout rig is used. The first atlas attempt had poorly separated cells and was
 not selected. The second added explicit spacing constraints. Unity import retains

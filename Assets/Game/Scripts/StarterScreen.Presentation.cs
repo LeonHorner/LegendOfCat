@@ -5,8 +5,10 @@ public sealed partial class StarterScreen
 {
     GUIStyle titleStyle, headingStyle, textStyle, smallStyle, buttonStyle, panelStyle;
     GUIStyle runTimerStyle;
+    GUIStyle volumeTrackStyle, volumeThumbStyle;
     Texture2D runClockIcon, runClockHand;
     Texture2D backdrop, panelTexture, buttonTexture, hoverTexture, focusTexture;
+    Texture2D volumeTrackTexture;
     readonly List<string> focusable = new List<string>();
     readonly List<string> previousFocus = new List<string>();
     Vector2 popupScroll;
@@ -16,7 +18,7 @@ public sealed partial class StarterScreen
     bool simulateCutout;
     float guiScale = 1;
     bool revealFocus;
-    bool gameplayMenuVisible;
+    bool gameplayMenuVisible, gameplaySettings;
     Vector2 gameplayControlsScroll, gameplayMenuScroll;
     bool UpdatesSupported {
         get {
@@ -60,6 +62,16 @@ public sealed partial class StarterScreen
         buttonStyle.focused.background = focusTexture;
         buttonStyle.active.background = focusTexture;
         buttonStyle.normal.textColor = buttonStyle.hover.textColor = buttonStyle.focused.textColor = buttonStyle.active.textColor = Ink;
+        volumeTrackTexture = new Texture2D(5, 28) { hideFlags = HideFlags.HideAndDontSave };
+        for (int y = 0; y < 28; y++) for (int x = 0; x < 5; x++)
+            volumeTrackTexture.SetPixel(x, y, y < 9 || y > 18 ? Color.clear :
+                buttonTexture.GetPixel(x == 0 || x == 4 || y == 9 || y == 18 ? 0 : 2, 2));
+        volumeTrackTexture.Apply();
+        volumeTrackStyle = new GUIStyle(GUI.skin.horizontalSlider) { fixedHeight = 28, border = new RectOffset(2, 2, 0, 0), padding = new RectOffset(), margin = new RectOffset(0, 0, 4, 8) };
+        volumeTrackStyle.normal.background = volumeTrackTexture;
+        volumeThumbStyle = new GUIStyle(GUI.skin.horizontalSliderThumb) { fixedWidth = 24, fixedHeight = 28, border = new RectOffset(2, 2, 2, 2), margin = new RectOffset() };
+        volumeThumbStyle.normal.background = hoverTexture;
+        volumeThumbStyle.hover.background = volumeThumbStyle.active.background = volumeThumbStyle.focused.background = focusTexture;
         panelStyle = new GUIStyle { normal = { background = panelTexture }, border = new RectOffset(2, 2, 2, 2), padding = new RectOffset(24, 24, 20, 20) };
     }
 
@@ -68,14 +80,14 @@ public sealed partial class StarterScreen
         control = control ?? label;
         GUI.SetNextControlName(control);
         if (GUI.enabled) focusable.Add(control);
-        bool keyboard = GUI.enabled && !Event.current.alt && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
-            (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+        bool keyboard = GUI.enabled && GUI.GetNameOfFocusedControl() == control && Event.current.type == EventType.KeyDown &&
+            MenuFocus.Activates(Event.current.keyCode, Event.current.alt);
         if (keyboard) Event.current.Use();
         bool clicked = GUILayout.Button(label, buttonStyle, GUILayout.MinHeight(gameplayMenuVisible ? 48 : Mathf.Max(48, 48 / guiScale)));
         if (revealFocus && Event.current.type == EventType.Repaint && GUI.GetNameOfFocusedControl() == control) {
             var rect = GUILayoutUtility.GetLastRect();
-            if (popup) popupScroll.y = Mathf.Max(0, rect.y - 80);
-            else if (!fixedNavigation) scroll.y = Mathf.Max(0, rect.y - 80);
+            if (popup) popupScroll.y = MenuFocus.Reveal(popupScroll.y, rect.y, false);
+            else scroll.y = MenuFocus.Reveal(scroll.y, rect.y, fixedNavigation);
             revealFocus = false;
         }
         return clicked || keyboard;
@@ -83,12 +95,10 @@ public sealed partial class StarterScreen
     void NavigateFocus()
     {
         var e = Event.current;
-        if (e.type != EventType.KeyDown || previousFocus.Count == 0) return;
-        if (e.keyCode != KeyCode.Tab && e.keyCode != KeyCode.DownArrow && e.keyCode != KeyCode.UpArrow) return;
-        int index = previousFocus.IndexOf(GUI.GetNameOfFocusedControl());
-        int direction = e.shift || e.keyCode == KeyCode.UpArrow ? -1 : 1;
-        index = (index + direction + previousFocus.Count) % previousFocus.Count;
-        GUI.FocusControl(previousFocus[index]);
+        if (e.type != EventType.KeyDown) return;
+        var next = MenuFocus.Next(previousFocus, GUI.GetNameOfFocusedControl(), e.keyCode, e.shift);
+        if (next == null) return;
+        GUI.FocusControl(next);
         revealFocus = true;
         e.Use();
     }
@@ -98,8 +108,14 @@ public sealed partial class StarterScreen
     {
         if (course != null || stompArena != null || rangedArena != null) {
             DrawRunTimer(ActiveRun.ElapsedSeconds);
+            DrawCuriosityNotice();
+            DrawDeveloperOverlays();
+            DrawDeveloperBadge(true);
             DrawGameplayMenu();
             return;
+        }
+        if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && BackFromMenu()) {
+            Event.current.Use(); GUI.FocusControl(null);
         }
         gameplayMenuVisible = false;
         PrepareStyles();
@@ -129,7 +145,7 @@ public sealed partial class StarterScreen
         Label("LEGEND OF CAT", titleStyle);
         Label("A little cat. A wider world.", smallStyle);
         GUILayout.Space(16);
-        GUI.enabled = !popup && !applying && state != "applying";
+        GUI.enabled = !Modal && !applying && state != "applying";
         // Fade page content only; controls are immediately interactive. No moving scenery.
         GUI.color = new Color(1, 1, 1, Mathf.Lerp(0.75f, 1, Mathf.Clamp01((Time.unscaledTime - pageStarted) / 0.16f)));
         if (page == "updates" && Button("Back to settings", fixedNavigation: true)) page = "settings";
@@ -139,37 +155,41 @@ public sealed partial class StarterScreen
             Label("The adventure is taking shape.", headingStyle);
             Label("Explore the current build and make yourself at home. Mika's campaign is still in development.");
             GUILayout.Space(18);
-            if (Button("Golden River preview")) OpenLevelOne();
-            if (Button("Movement lab")) page = "play";
-            if (Button("Simple combat lab")) OpenStompArena();
-            if (Button("Ranged combat lab")) OpenRangedArena();
+            if (Button("Golden River preview")) BeginRun(OpenLevelOne);
+            string goldenRiver = LevelSummary("golden-river");
+            if (goldenRiver.Length > 0) Label(goldenRiver, smallStyle);
+            if (Button("Simple combat lab")) BeginRun(OpenStompArena);
+            if (Button("Ranged combat lab")) BeginRun(OpenRangedArena);
+            if (CuriosityCatalog.Count > 0 && Button(CuriositiesButtonLabel(), "Curiosities")) OpenCuriosities();
             if (Button(string.IsNullOrEmpty(available) ? "Settings" : "Settings - Update available")) page = "settings";
             if (Button("Quit")) Application.Quit();
-        } else if (page == "play") {
-            Label("Movement lab prototype", headingStyle);
-            Label("Run and jump through a longer painted river course with four checkpoints. Mika's campaign is still in development; this is a movement prototype.");
-            GUILayout.Space(16);
-            if (Button("Enter movement lab")) OpenCourse();
-            if (Button("Back to menu")) page = "menu";
         } else if (page == "settings") {
             Label("Settings", headingStyle);
             Label("A few comforts for the journey.");
+            DrawPlaySettings(false);
             GUI.enabled = false;
             Button("Language - Coming later");
-            GUI.enabled = !popup;
-            if (display != null) {
-                GUILayout.Space(12);
-                Label("Display", headingStyle);
-                GUI.enabled = !popup && !display.Switching;
-                if (Button(fullscreen ? "Fullscreen: On" : "Fullscreen: Off"))
-                    SetFullscreen(!fullscreen);
-                GUI.enabled = !popup;
-                Label("Resize the window by dragging its borders. F11 or Alt+Enter toggles fullscreen.", smallStyle);
-            }
-            if (Button(ShowLevelProgress ? "Level progress bar: On" : "Level progress bar: Off"))
-                SetShowLevelProgress(!ShowLevelProgress);
+            GUI.enabled = !Modal;
+            if (Button("Sound credits")) page = "sound-credits";
             if (Button(string.IsNullOrEmpty(available) ? "Versions & updates" : "Versions & updates - Available")) page = "updates";
+            DrawDeveloperSetting();
             if (Button("Back to menu")) page = "menu";
+        } else if (page == "curiosities") {
+            DrawCuriosityCollection();
+        } else if (page == "sound-credits") {
+            Label("Sound credits", headingStyle);
+            Label("Checkpoint: Fantasy Achievement Unlock - Magical Stinger by TommasoMotteran. CC BY 4.0. Adapted: excerpt, softer entrance, bell-layer removal and extended shimmer.");
+            if (Button("Checkpoint source and author")) Application.OpenURL("https://freesound.org/people/TommasoMotteran/sounds/859080/");
+            if (Button("CC BY 4.0 license")) Application.OpenURL("https://creativecommons.org/licenses/by/4.0/");
+            Label("River: Flowing River by Ultra-Edward. CC0 1.0. Adapted into a seamless river loop.");
+            if (Button("River source")) Application.OpenURL("https://freesound.org/people/Ultra-Edward/sounds/808370/");
+            Label("Birds: WoodThrushinMorningShawneeForestMay272012.wav by kvgarlic. CC0 1.0. Isolated into four sparse bird calls.");
+            if (Button("Birds source")) Application.OpenURL("https://freesound.org/people/kvgarlic/sounds/156826/");
+            Label("Water entry: jump-into-water.flac by yurkobb. CC0 1.0. Shortened and made quieter.");
+            if (Button("Water entry source")) Application.OpenURL("https://freesound.org/people/yurkobb/sounds/280219/");
+            if (Button("CC0 1.0 dedication")) Application.OpenURL("https://creativecommons.org/publicdomain/zero/1.0/");
+            Label("Wind and finish chime: original project sound effects. PolyForm Noncommercial 1.0.0.");
+            if (Button("Back to settings")) page = "settings";
         } else {
             Label("Versions & updates", headingStyle);
             Label(StatusText());
@@ -182,12 +202,13 @@ public sealed partial class StarterScreen
             }
             if (!string.IsNullOrEmpty(error)) Label(error);
             bool busy = state == "checking" || state == "downloading" || state == "ready" || state == "applying";
-            GUI.enabled = !popup && !busy && UpdatesSupported;
+            GUI.enabled = !Modal && !busy && UpdatesSupported;
             if (Button(state == "error" ? "Retry" : "Check for updates")) Send("check");
             if (!string.IsNullOrEmpty(available) && Button("Update now - " + available)) Send("download");
-            GUI.enabled = !popup;
+            GUI.enabled = !Modal;
             GUILayout.Space(16);
             Label("Release history", headingStyle);
+            if (Button("View on GitHub", "releases-page")) Application.OpenURL(UpdatePolicy.ReleasesPageUrl);
             if (releases.Length == 0) Label("No release history loaded.", smallStyle);
             for (int index = 0; index < Mathf.Min(releases.Length, ReleaseHistory.MaxReleases); index++) {
                 var release = releases[index];
@@ -201,7 +222,6 @@ public sealed partial class StarterScreen
                     if (block.Heading && ReleaseHistory.IsVersionHeading(block.Text, release.version)) continue;
                     Label(block.Text, block.Heading ? headingStyle : textStyle);
                 }
-                if (Button("View full notes on GitHub", "release-" + index) && IsReleaseUrl(release.url)) Application.OpenURL(release.url);
                 GUILayout.EndVertical();
             }
             if (releases.Length > ReleaseHistory.MaxReleases) Label("More releases are available on GitHub.", smallStyle);
@@ -213,7 +233,9 @@ public sealed partial class StarterScreen
         GUILayout.EndScrollView();
         GUI.color = Color.white;
         GUILayout.Space(12);
-        Label("Version " + Application.version, smallStyle);
+        // Five clicks on the version in Settings unlock the hidden developer mode for this session.
+        if (GUILayout.Button("Version " + Application.version, smallStyle) && page == "settings")
+            DeveloperMode.RegisterVersionClick();
         if (Preview) Label("LOCAL PREVIEW - Simulated updates. Nothing is installed.", smallStyle);
         GUILayout.EndArea();
         GUI.enabled = true;
@@ -235,9 +257,12 @@ public sealed partial class StarterScreen
             if (!wasPopup) GUI.FocusControl("Later");
         }
         wasPopup = popup;
+        if (!popup) DrawDeveloperWarningPopup(width, height);
         if (Event.current.type == EventType.Repaint) { previousFocus.Clear(); previousFocus.AddRange(focusable); }
         GUI.color = oldColor;
         GUI.matrix = oldMatrix;
+        DrawDeveloperBadge(false);
+        SignalLauncherAfterMenuRepaint();
     }
 
     void DrawRunTimer(float elapsedSeconds)
@@ -321,11 +346,44 @@ public sealed partial class StarterScreen
         return hand;
     }
 
+    void DrawPlaySettings(bool inGame)
+    {
+        Label("Sound volume: " + Mathf.RoundToInt(MasterVolume * 100) + "%", smallStyle);
+        GUI.enabled = inGame || !Modal;
+        GUI.SetNextControlName("Sound volume");
+        if (GUI.enabled) focusable.Add("Sound volume");
+        SetMasterVolume(GUILayout.HorizontalSlider(MasterVolume, 0, 1, volumeTrackStyle, volumeThumbStyle));
+        if (display != null) {
+            GUILayout.Space(12);
+            Label("Display", headingStyle);
+            GUI.enabled = (inGame || !Modal) && !display.Switching;
+            if (Button(fullscreen ? "Fullscreen: On" : "Fullscreen: Off")) SetFullscreen(!fullscreen);
+            GUI.enabled = inGame || !Modal;
+            if (!inGame) Label("Resize the window by dragging its borders. F11 or Alt+Enter toggles fullscreen.", smallStyle);
+        }
+        if ((!inGame || course != null) && Button(ShowLevelProgress ? "Level progress bar: On" : "Level progress bar: Off"))
+            SetShowLevelProgress(!ShowLevelProgress);
+    }
+
     void DrawGameplayMenu()
     {
-        bool finished = rangedArena != null ? rangedArena.Combat.Finished : stompArena != null && stompArena.Combat.Finished;
+        bool levelFinished = course != null && course.LevelOne && course.HasReachedExit;
+        if (levelFinished && !course.FinishMenuReady) {
+            var e = Event.current;
+            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.Space || e.keyCode == KeyCode.Escape)) {
+                course.RevealFinishMenuNow();
+                e.Use();
+            } else {
+                gameplayMenuVisible = false;
+                return;
+            }
+        }
+        bool finished = levelFinished || (rangedArena != null ? rangedArena.Combat.Finished : stompArena != null && stompArena.Combat.Finished);
         bool paused = ActiveRun?.Paused ?? false;
         if (!paused && !finished) {
+            gameplaySettings = false;
+            developerPage = 0;
+            confirmDeveloperInRun = false;
             if (gameplayMenuVisible) {
                 previousFocus.Clear();
                 GUI.FocusControl(null);
@@ -340,7 +398,8 @@ public sealed partial class StarterScreen
         var oldMatrix = GUI.matrix;
         var oldColor = GUI.color;
         int oldDepth = GUI.depth;
-        GUI.depth = -10;
+        // Keep pause controls above the water-recovery blackout.
+        GUI.depth = -2000;
         guiScale = 1;
         GUI.matrix = Matrix4x4.TRS(new Vector3(region.x, region.y), Quaternion.identity, Vector3.one);
         GUI.color = Color.white;
@@ -354,22 +413,53 @@ public sealed partial class StarterScreen
         }
         NavigateFocus(); focusable.Clear();
         GUILayout.BeginArea(new Rect((region.width - panelWidth) / 2, (region.height - panelHeight) / 2, panelWidth, panelHeight), panelStyle);
-        Label(finished ? (rangedArena != null || stompArena.Combat.BossHealth == 0 ? "Target defeated" : "Try again") : "Paused", headingStyle);
-        GUILayout.Space(8);
-        if (wide) { GUILayout.BeginHorizontal(); GUILayout.BeginVertical(GUILayout.Width(220)); }
-        else gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
-        bool resume = !finished && Button("Resume", fixedNavigation: true);
-        bool retry = Button("Retry", fixedNavigation: true);
-        bool restart = Button("Restart", fixedNavigation: true);
-        bool menu = Button("Main menu", fixedNavigation: true);
-        if (wide) {
-            GUILayout.EndVertical(); GUILayout.Space(20); GUILayout.BeginVertical();
-            Label("Controls", textStyle);
-            gameplayControlsScroll = GUILayout.BeginScrollView(gameplayControlsScroll);
-        } else { GUILayout.Space(16); Label("Controls", textStyle); }
-        DrawGameplayControls();
-        if (wide) { GUILayout.EndScrollView(); GUILayout.EndVertical(); GUILayout.EndHorizontal(); }
-        else GUILayout.EndScrollView();
+        bool resume = false, retry = false, restart = false, menu = false, settings = false, back = false;
+        bool developer = false, developerBack = false, openJumps = false, jumpBack = false;
+        int warningChoice = 0, enableChoice = 0;
+        JumpPoint jumpTarget = null;
+        // Only the jump page has text fields; elsewhere gameplay keys stay active.
+        if (developerPage != 2 || pendingDeveloperStart != null || confirmDeveloperInRun) editingCoordinates = false;
+        if (pendingDeveloperStart != null) {
+            warningChoice = DrawDeveloperStartWarning();
+        } else if (confirmDeveloperInRun) {
+            enableChoice = DrawInRunDeveloperConfirmation();
+        } else if (developerPage == 1) {
+            developerBack = DrawDeveloperOptions(out openJumps);
+        } else if (developerPage == 2) {
+            jumpBack = DrawJumpList(out jumpTarget);
+        } else if (gameplaySettings) {
+            Label("Settings", headingStyle);
+            gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
+            DrawPlaySettings(true);
+            DrawInRunDeveloperSetting();
+            GUILayout.EndScrollView();
+            back = Button("Back to pause", fixedNavigation: true);
+        } else {
+            Label(levelFinished ? "Golden River complete" : finished ?
+                (rangedArena != null || stompArena.Combat.BossHealth == 0 ? "Target defeated" : "Try again") : "Paused", headingStyle);
+            if (levelFinished) {
+                Label("You made it through the valley.", smallStyle);
+                foreach (string line in CompletionSummary()) Label(line, smallStyle);
+            }
+            GUILayout.Space(8);
+            if (wide) { GUILayout.BeginHorizontal(); GUILayout.BeginVertical(GUILayout.Width(220)); }
+            else gameplayMenuScroll = GUILayout.BeginScrollView(gameplayMenuScroll);
+            resume = !finished && Button("Resume", fixedNavigation: true);
+            // After the Golden River finish a checkpoint retry could only add time; offer a fresh run.
+            retry = !levelFinished && Button("Retry", fixedNavigation: true);
+            restart = Button(levelFinished ? "Play again" : "Restart", fixedNavigation: true);
+            settings = !finished && Button("Settings", fixedNavigation: true);
+            developer = DeveloperMode.Enabled && Button("Developer  (F1)", "Developer", true);
+            menu = Button("Main menu", fixedNavigation: true);
+            if (wide) {
+                GUILayout.EndVertical(); GUILayout.Space(20); GUILayout.BeginVertical();
+                Label("Controls", textStyle);
+                gameplayControlsScroll = GUILayout.BeginScrollView(gameplayControlsScroll);
+            } else { GUILayout.Space(16); Label("Controls", textStyle); }
+            DrawGameplayControls();
+            if (wide) { GUILayout.EndScrollView(); GUILayout.EndVertical(); GUILayout.EndHorizontal(); }
+            else GUILayout.EndScrollView();
+        }
         GUILayout.EndArea();
         if (Event.current.type == EventType.Repaint) {
             previousFocus.Clear();
@@ -379,20 +469,32 @@ public sealed partial class StarterScreen
         GUI.color = oldColor;
         GUI.depth = oldDepth;
 
+        if (warningChoice != 0) { ApplyDeveloperStartChoice(warningChoice); return; }
+        if (enableChoice == 1) { EnableDeveloperModeDuringRun(); return; }
+        if (enableChoice == 2) { confirmDeveloperInRun = false; gameplayMenuVisible = false; return; }
+        if (developerBack || jumpBack || openJumps || developer) {
+            developerPage = developer || jumpBack ? 1 : openJumps ? 2 : 0;
+            developerScroll = Vector2.zero;
+            gameplayMenuVisible = false;
+            return;
+        }
+        if (jumpTarget != null && course != null) { developerPage = 0; course.JumpTo(jumpTarget); return; }
+        if (back) { CloseGameplaySettings(); return; }
+        if (settings) { OpenGameplaySettings(); return; }
         if (course != null) {
             if (resume) course.TogglePause();
             else if (retry) course.RetryCheckpoint();
-            else if (restart) course.RestartRun();
+            else if (restart) BeginRun(course.RestartRun);
             else if (menu) CloseCourse();
         } else if (rangedArena != null) {
             if (resume) rangedArena.TogglePause();
             else if (retry) rangedArena.Retry();
-            else if (restart) rangedArena.Restart();
+            else if (restart) BeginRun(rangedArena.Restart);
             else if (menu) CloseRangedArena();
         } else {
             if (resume) stompArena.TogglePause();
             else if (retry) stompArena.Retry();
-            else if (restart) stompArena.Restart();
+            else if (restart) BeginRun(stompArena.Restart);
             else if (menu) CloseStompArena();
         }
     }
@@ -402,7 +504,7 @@ public sealed partial class StarterScreen
         Label("Keyboard / mouse", textStyle);
         if (rangedArena != null)
             Label("J / Left mouse: paw pulse\nK / Right mouse: hold to charge the light orb, release to throw\nR: reload the last-used attack\nUsing the other attack interrupts reload.", smallStyle);
-        Label("Move: A/D or Left/Right arrows\nJump: Space, W or Up arrow\nPause / resume: P\nMain menu: Esc\nRestart run: Backspace", smallStyle);
+        Label("Move: A/D or Left/Right arrows\nJump: Space, W or Up arrow\nPause / resume: Esc or P\nMain menu: choose Main menu while paused\nRestart run: Backspace", smallStyle);
         Label(rangedArena != null ? "Retry: choose Retry in this menu" : "Retry checkpoint: R", smallStyle);
         GUILayout.Space(12);
         Label("Controller", textStyle);

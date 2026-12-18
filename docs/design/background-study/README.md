@@ -1,14 +1,13 @@
 # Golden River: selected scenery and historical study
 
 Issue [#50](https://github.com/LeonHorner/LegendOfCat/issues/50).
-On 2026-10-30 the user selected Subtle distance, requested removal of the chooser
+On 2026-10-30 maintainers selected Subtle distance, requested removal of the chooser
 and asked for animated foreground water. The runtime now has one fixed direction.
 Earlier A/B/C and connected-river studies remain archived evidence.
 
-The [curated review archive](archive/README.md) preserves thirteen major stages,
-the seven original feedback uploads, and compact versions of the local motion
-captures independently of feature-branch history. Its manifest records source
-revisions, checksums and known provenance limits.
+Review images, captures and the curated review archive were removed from the
+repository on 2026-12-12 under the repository content rules; they remain in Git
+history.
 
 ## Run
 
@@ -84,12 +83,12 @@ water activity only; movement and collision are unchanged.
 
 ## Current evidence
 
-- [Selected view](subtle-distance.png) and [small grayscale](subtle-distance-small-grayscale.png).
-- [Standing water, fixed camera](water-flow.mp4): six seconds at 25 fps.
-- [Full running water activity](water-running.mp4): six seconds at 25 fps; an isolated water-state preview, not a player-input recording.
-- [Opening route with camera reversal](subtle-animation.mp4): approximately 11.24 seconds at 25 fps.
-- [Grounded shore](subtle-ground.png), [extended route](subtle-extended.png), [raised-camera stress](subtle-jump-stress.png).
-- [Actual raised ground contact](play-ground-contact.png) and [highest-platform jump](play-jump.png).
+- Selected view and small grayscale.
+- Standing water, fixed camera: six seconds at 25 fps.
+- Full running water activity: six seconds at 25 fps; an isolated water-state preview, not a player-input recording.
+- Opening route with camera reversal: approximately 11.24 seconds at 25 fps.
+- Grounded shore, extended route, raised-camera stress.
+- Actual raised ground contact and highest-platform jump.
 
 These are historical deterministic captures from the original background study.
 Its comparison-capture command and export script have been retired; the files
@@ -100,14 +99,14 @@ They are not measurements of gameplay frame pacing or a full input traversal.
 
 | Archived direction | Depth/readability and cost | Evidence |
 | --- | --- | --- |
-| Stronger distant parallax | More noticeable relative motion; same modular art families | [A still](candidate-0.png), [video](candidate-0.mp4) |
-| Quiet distant panorama | Least distant motion, flatter spatial separation | [B still](candidate-1.png), [video](candidate-1.mp4) |
-| Subtle distance, selected | Retains atmospheric separation with calmer motion behind landing edges | [C still](candidate-2.png), [video](candidate-2.mp4) |
+| Stronger distant parallax | More noticeable relative motion; same modular art families | A still, video |
+| Quiet distant panorama | Least distant motion, flatter spatial separation | B still, video |
+| Subtle distance, selected | Retains atmospheric separation with calmer motion behind landing edges | C still, video |
 
-The [superseded subpixel water clip](water-animation.mp4) is retained as a record
-of the motion the user found imperceptible.
-These A/B/C captures predate the water animation. The [separated-depth reversal](separated-depth-review.mp4)
-and [A/B/C comparison](comparison.gif) preserve the earlier comparison. The old
+The superseded subpixel water clip is retained as a record
+of the motion maintainers found imperceptible.
+These A/B/C captures predate the water animation. The separated-depth reversal
+and A/B/C comparison preserve the earlier comparison. The old
 world-shore-review.mp4 records a rejected connected-world experiment. None of the
 old studies is exposed by the current runtime.
 

@@ -20,6 +20,8 @@ artifacts/
 publish/
 Launcher/bin/
 Launcher/obj/
+Launcher.WorkflowTests/bin/
+Launcher.WorkflowTests/obj/
 tools/LauncherProgressTests/bin/
 tools/LauncherProgressTests/obj/
 *.ulf
