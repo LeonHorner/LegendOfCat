@@ -5,8 +5,9 @@ between ascent banks 10 and 39 (issue #72). Its current route, controls for a
 local playtest and the maintainer playtest checklist are in the
 [river cave playtest guide](golden-river-upper-route/river-channel-review/README.md).
 The latest art and layout changes are recorded in
-[cave polish round 3](golden-river-upper-route/cave-polish-round-3.md) and
-[round 4](golden-river-upper-route/cave-polish-round-4.md).
+[cave polish round 3](golden-river-upper-route/cave-polish-round-3.md),
+[round 4](golden-river-upper-route/cave-polish-round-4.md) and
+[round 5](golden-river-upper-route/cave-polish-round-5.md).
 
 The dated sections below record earlier iterations, newest first. Review media and
 raw evidence of those iterations are no longer in the repository; they remain in

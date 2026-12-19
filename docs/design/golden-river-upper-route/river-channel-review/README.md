@@ -33,7 +33,8 @@ Positions are cave-local metres, as in `CaveTerrainLayout`.
    lead forward. The first returns up the spillway slope; the second has a rock
    column back up to the widest shelf.
 7. **Daylight bank.** A hollow in the bank takes a hop out. The last climb to
-   bank 39 is about 30 degrees, well inside the walkable limit of about 45 degrees.
+   bank 39 alternates rises of about 28 to 38 degrees with two short shoulders,
+   well inside the walkable limit of about 45 degrees.
 
 Inside, the camera view widens to 1.3 times the normal size and stays below the
 main river. Over both jump sections it lowers, so the floor a miss would land on is
@@ -117,5 +118,5 @@ along the same contours from a fixed seed (`CaveDecorations.cs`), with a larger
 dimmed layer on the back wall. `CaveKitReview.Capture` (call it in play mode)
 renders stills along the whole cave for a visual check of seams and scale.
 Provenance of every kit texture is in [ASSETS.md](../../../../ASSETS.md); the review
-rounds are in [round 3](../cave-polish-round-3.md) and
-[round 4](../cave-polish-round-4.md).
+rounds are in [round 3](../cave-polish-round-3.md),
+[round 4](../cave-polish-round-4.md) and [round 5](../cave-polish-round-5.md).

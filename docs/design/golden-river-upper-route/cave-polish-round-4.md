@@ -38,4 +38,4 @@ Checks (local Unity Editor, simulated at 50 physics steps and 100 drawn frames p
 - Frames of the exit with the follow camera: the sky fills the frame at every zoom, before the change a dark band showed above it.
 - The route walk now also runs the exit climb and the entrance ramp and fails if any drawing but the run shows; `DescentCameraTests` checks that the sky covers the widened cave view.
 
-Still open: the maintainer playtest of the new cleft, the lake and the formation paintings.
+The maintainer playtest of this round led to [round 5](cave-polish-round-5.md).
