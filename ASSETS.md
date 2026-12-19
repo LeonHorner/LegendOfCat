@@ -922,3 +922,10 @@ Untextured views and the painted profile guided the depth of the cups.
 Low views and mirrored jaw sections informed the chin correction and
 slight forward lift of the muzzle. All ten whiskers follow the new
 surface. The GLB reimport matches both Blender meshes and the coat.
+
+Blender profile comparisons guided the shape of the hind legs. The
+revised hocks retain a bend and flow into fuller thighs. The positions
+of the lower 25 mm of all four paws were checked against the prior
+revision. A local color blend across neighboring points on the mesh
+softens two heel seams and the marks above the hind toes. Low-angle
+views guided the transition to the pads.
