@@ -897,3 +897,9 @@ under one eye. Both sides now follow a consistent orbital curve, with the
 whiskers seated against the revised muzzle. The user's direction was to
 compare random angles with the existing turnaround studies and keep the
 warm coat palette. The original packed textures and asset license apply.
+
+A three-quarter view revealed a cool patch along the transition from the
+right flank to the cream belly. The correction samples the existing fur
+tones and follows the direction of the hair. Side and rear comparisons
+with the generated profile informed the hip curve, belly line and spacing
+of the hind paws. All four soles retain their original ground height.
