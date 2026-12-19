@@ -230,21 +230,26 @@ sources and their derivatives; no endorsement is implied.
   `cave-kit-side.png`, `cave-kit-transition.png` and `cave-kit-lake-bed.png`,
   the hall back wall `cave-kit-back-wall.png`, the sprite sheets
   `cave-kit-hall-dressing.png`, `cave-kit-floor-props.png`,
-  `cave-kit-hanging-props.png` and `cave-kit-lake-foam.png`, and one painting
-  per rock formation (`cave-kit-formation-entrance-edge.png`,
+  `cave-kit-hanging-props.png`, `cave-kit-foliage.png` and
+  `cave-kit-lake-foam.png`, and one painting per rock formation
+  (`cave-kit-formation-entrance-edge.png`, `-ramp-upper`, `-ramp-lower`,
   `-hall-boulder`, `-cleft-steps`, `-spillway-wall`, `-spillway-steps`,
-  `-seep-column`, `-hollow-drop` and `-riser`); the fern grotto, spillway,
+  `-seep-column`, `-gully-end`, `-hollow-drop`, `-riser`, and outside the cave
+  `-shore-spur`, `-crown-end`, `-bluff` and `-shore-end`); the fern grotto, spillway,
   daylight arch, plant sheet and fountain ruin (`fern-falls.png`,
   `old-spillway.png`, `fern-arch.png`, `cave-plants.png`, `ruin-v1.png`); and
   the materials `cave-rock-material.mat` and `entry-study-material.mat`.
 - **Source:** the cave kit comes from OpenAI Codex CLI 0.162.1 (agent model
   gpt-6.1-terra, low reasoning effort) calling its built-in `image_gen` tool,
-  one image per texture: the stone, bands, back wall and sprite sheets on
-  2026-12-12, the formations, lake bed and lake foam on 2026-12-18. The image
+  one image per texture: the stone, bands, back wall and the first sprite sheets
+  on 2026-12-12, the first eight formations, lake bed and lake foam on
+  2026-12-18, the other seven formations and the foliage sheet on 2026-12-19.
+  The image
   model revision is not exposed by the tool. References were downscaled copies
   of the main route's `bank-wide-v3`, `bank-tall-ascent-v1`,
-  `river-rock-groups-v3`, `shelf-root`, `river-water-v2` and `ruin-v1`, the
-  a capture of the main route's start (no longer in the repository) and the
+  `river-rock-groups-v3`, `shelf-root`, `river-water-v2` and `ruin-v1`, earlier
+  kit pieces (stone tile, ledge and turf bands, formations, plant sheets), a
+  capture of the main route's start (no longer in the repository) and the
   approved entrance concept
   (`docs/design/golden-river-upper-route/approved-entrance-concept.jpg`); each formation prompt also attached its collision
   silhouette from `tools/cave-kit/formation-masks/` as a layout template.
@@ -271,9 +276,12 @@ sources and their derivatives; no endorsement is implied.
   shape, with one painting per rock formation instead of overlapping bands; a
   wide, shallow lake that Mika wades through, drawn with the main river's water
   graded in the cave shader; and rock that covers the river only while Mika is
-  inside the cave, so the upper path keeps its view of the water. Review notes:
-  [cave polish round 3](docs/design/golden-river-upper-route/cave-polish-round-3.md)
-  and [round 4](docs/design/golden-river-upper-route/cave-polish-round-4.md).
+  inside the cave, so the upper path keeps its view of the water; broken,
+  painted cliff ends instead of straight cuts, and a painted ramp whose stones
+  grow out of the rock. Review notes:
+  [cave polish round 3](docs/design/golden-river-upper-route/cave-polish-round-3.md),
+  [round 4](docs/design/golden-river-upper-route/cave-polish-round-4.md) and
+  [round 5](docs/design/golden-river-upper-route/cave-polish-round-5.md).
 
 ## Curiosities
 

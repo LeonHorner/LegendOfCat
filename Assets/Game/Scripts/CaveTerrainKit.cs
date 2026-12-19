@@ -49,20 +49,38 @@ public static class CaveTerrainKit
         public readonly string Texture;
         public readonly Rect Frame;
         public readonly bool Turf;
-        public Formation(string texture,float x,float y,float width,float height,bool turf=false)
-        {Texture=texture;Frame=new Rect(x,y,width,height);Turf=turf;}
+        // On the floor line the floor bands give way to the painting; elsewhere it owns its spot.
+        public readonly bool OnFloor;
+        // Depth in front of the cave's solid bodies (sunlit turf pieces sit a little further forward).
+        public readonly float Depth;
+        public Formation(string texture,float x,float y,float width,float height,bool turf=false,bool onFloor=true,float depth=0)
+        {Texture=texture;Frame=new Rect(x,y,width,height);Turf=turf;OnFloor=onFloor;Depth=depth!=0?depth:turf?-3.07f:-3.04f;}
         public float Left=>Frame.xMin+.7f;
         public float Right=>Frame.xMax-.7f;
     }
     public static readonly Formation[] Formations={
+        // A rock outcrop in the river hides where the water ends at the upstream bank: it stands in
+        // front of the water.
+        new Formation("cave-kit-formation-shore-spur",-9.2f,-5.8f,4.6f,4.6f,true,false,-3.1f),
         new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true),
+        // The ramp down into the cave: stones grown into the rock, with no line between band and stone.
+        new Formation("cave-kit-formation-ramp-upper",6,-10,7.8f,7.8f),
+        new Formation("cave-kit-formation-ramp-lower",13.1f,-13.9f,8.2f,8.2f,depth:-3.045f),
+        // The entrance crown's broken end above the river, with boulders at the water line.
+        new Formation("cave-kit-formation-crown-end",16.6f,-4.6f,7.2f,7.2f,true,false),
         new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f),
         new Formation("cave-kit-formation-cleft-steps",60.8f,-20.3f,9,6),
         new Formation("cave-kit-formation-spillway-wall",102.6f,-27.6f,7,7),
         new Formation("cave-kit-formation-spillway-steps",108.4f,-22.8f,7.2f,4.8f),
         new Formation("cave-kit-formation-seep-column",161.2f,-19.9f,9.9f,6.6f),
+        // The broken face at the end of the second seep gully, below the daylight hollow.
+        new Formation("cave-kit-formation-gully-end",180.2f,-16.2f,8.4f,8.4f),
+        // The upper path's bluff over the exit: its broken left face and the slope between its treads.
+        new Formation("cave-kit-formation-bluff",184.2f,-3.6f,9,9,true,false),
         new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f),
-        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f)};
+        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f),
+        // The daylight shore's end: a broken cliff stepping down to the river.
+        new Formation("cave-kit-formation-shore-end",243.6f,-5,7,10.5f,true)};
     // Decoration sheets (1536 x 1024), drawn at their own density.
     public const string FloorProps="cave-kit-floor-props",HangingProps="cave-kit-hanging-props",HallDressing="cave-kit-hall-dressing";
     public const float PropPixelsPerMetre=220;
@@ -76,6 +94,15 @@ public static class CaveTerrainKit
         new RectInt(43,150,205,753),new RectInt(332,151,168,534),new RectInt(570,150,180,283),
         new RectInt(821,151,176,465),new RectInt(1072,151,196,264),new RectInt(1344,152,130,641)};
     public const int HangingCap=44;
+    // More cave plants: a fern clump, pale mushrooms, ivy over a stone, a moss cushion and a grass
+    // tuft stand on their bottom edge; an ivy curtain, a root tangle and a moss fringe hang from
+    // their top edge.
+    public const string Foliage="cave-kit-foliage";
+    public static readonly RectInt[] FoliageStanding={
+        new RectInt(389,111,378,212),new RectInt(841,139,205,186),new RectInt(1110,159,403,164),
+        new RectInt(26,204,344,120),new RectInt(46,546,362,208)};
+    public static readonly RectInt[] FoliageHanging={
+        new RectInt(496,452,220,511),new RectInt(829,453,205,491),new RectInt(1154,446,294,266)};
     // Mid-ground hall dressing: stalagmites, a broken column, a fallen arch, an outcrop, ruin
     // blocks, a rock pillar, a pebble pile and a pedestal.
     public static readonly RectInt[] HallSprites={
@@ -93,6 +120,6 @@ public static class CaveTerrainKit
     public static readonly string[] Textures={StoneTexture,Band.Ledge.Texture,Band.Ceiling.Texture,Band.Turf.Texture,Band.Side.Texture,
         Band.Transition.Texture,Band.LakeBed.Texture,BackWall};
     public static readonly string[] Sprites=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(
-        new[]{FloorProps,HangingProps,HallDressing,LakeFoam},System.Linq.Enumerable.Select(Formations,f=>f.Texture)));
+        new[]{FloorProps,HangingProps,HallDressing,LakeFoam,Foliage},System.Linq.Enumerable.Select(Formations,f=>f.Texture)));
     public static Texture2D Load(string name)=>Resources.Load<Texture2D>(Folder+name);
 }

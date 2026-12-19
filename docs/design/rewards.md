@@ -98,18 +98,17 @@ session-only pickups.
   New finds carry a "New" marker on the page and on the menu button ("Curiosities
   1/1 - New") until the page has been opened once.
 
-Placement decision (2026-12-18): the only curiosity (`river-shell`) rests in the
-river cave beneath Golden River, on the old spillway wall at the far end of the
-waterfall lake, below the jump from the last waterfall shelf to the spillway
-path. Finding it takes a deliberate drop off the required route; two short steps
-lead back up to the spillway path, so the detour costs a few seconds and no climb
-back through the cleft. It lies on dry stone, outside the lake and the river's
-water, and `CuriosityCatalog` places it in cave coordinates on the wall's top, so
-it follows the cave layout. A maintainer asked for the move before the cave work
-merges, with the waterfall lake or the first hall as candidate areas; the
-spillway wall keeps the find beside the waterfall, matching its hint, without
-putting it under water. The temporary spot above the broad bank where the climb
-begins is retired.
+Placement decision (2026-12-19): the only curiosity (`river-shell`) lies in the
+river cave beneath Golden River, in the shallow water of the waterfall lake, near
+the old spillway wall at the lake's far end (cave x 102.4). Its lower part sits
+under the water line: the lake water is drawn in front of it, as in front of Mika,
+who collects it while wading. Finding it takes a deliberate drop off the waterfall
+shelves into the lake; the way back to the route leads up the catch, through the
+cleft and up to the lip, so the find costs a real detour. `CuriosityCatalog` places
+it in cave coordinates on the lake bed, so it follows the cave layout. Maintainers
+reviewed the first cave spot (2026-12-18, on the spillway wall above the lake) in
+play and moved it into the lake. The temporary spot above the broad bank where the
+climb begins is retired.
 
 ## Curiosity artwork
 

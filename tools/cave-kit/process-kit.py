@@ -384,6 +384,11 @@ def formation(folder, name, turf=False, depth=1.5, ppm=170):
     save(rgba, "cave-kit-formation-" + name)
 
 
+# Formations in daylight are graded like the main route's banks (grass and boulders); the rest
+# like the cave's ledge band. The river spur keeps its whole shape (it stands free in the water).
+SUNLIT = ("entrance-edge", "crown-end", "shore-end", "bluff", "shore-spur")
+
+
 def lake_bed(folder):
     rgb, alpha = key(raw(folder, "lake-bed"))
     rgba = crop_band(np.dstack([rgb, alpha * 255]), 300)
@@ -427,9 +432,11 @@ def main():
         "hanging-props": lambda: sprite_sheet(args.raw, "hanging-props", "cave-kit-hanging-props"),
         "lake-bed": lambda: lake_bed(args.raw),
         "lake-foam": lambda: lake_foam(args.raw),
-        **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n == "entrance-edge"))
+        "foliage": lambda: sprite_sheet(args.raw, "foliage", "cave-kit-foliage"),
+        **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n in SUNLIT, depth=5.0 if n == "shore-spur" else 1.5))
            for n in ("entrance-edge", "hall-boulder", "cleft-steps", "spillway-wall", "spillway-steps",
-                     "seep-column", "hollow-drop", "riser")},
+                     "seep-column", "hollow-drop", "riser", "gully-end", "ramp-upper", "ramp-lower",
+                     "crown-end", "shore-end", "bluff", "shore-spur")},
     }
     for name, step in steps.items():
         if not args.only or name in args.only:

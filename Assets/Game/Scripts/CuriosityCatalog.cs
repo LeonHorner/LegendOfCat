@@ -36,17 +36,18 @@ public static class CuriosityCatalog
         }
     }
 
-    // The river shell rests on the old spillway wall at the far end of the waterfall lake, below the
-    // jump from the last waterfall shelf to the spillway path: a short drop off the required route,
-    // with two steps back up. Placed in cave coordinates on the wall's top, so it moves with the cave.
-    static Vector2 OnSpillwayWall(float x) =>
-        CaveRoute.ToCourse(new Vector2(x, CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest, x) + .5f));
+    // The river shell lies in the shallow water of the waterfall lake, near the old spillway wall at
+    // its far end: a deliberate drop off the waterfall shelves finds it, and the way back leads up
+    // the catch and the cleft. Its lower part sits under the water line. Placed in cave coordinates
+    // on the lake bed, so it moves with the cave.
+    static Vector2 InWaterfallLake(float x) =>
+        CaveRoute.ToCourse(new Vector2(x, CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest, x) + .42f));
 
     public static readonly IReadOnlyList<Level> Levels = new[] {
         new Level("golden-river", "Golden River",
             new CuriosityDefinition("river-shell", "River shell",
                 "Polished smooth by the river and tucked away in the cave beneath Golden River.",
-                OnSpillwayWall(108.6f)))
+                InWaterfallLake(102.4f)))
     };
 
     public static IReadOnlyList<CuriosityDefinition> ForLevel(string id) =>

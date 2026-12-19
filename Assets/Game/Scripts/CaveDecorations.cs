@@ -82,6 +82,33 @@ public sealed partial class CaveEntryStudy
                 floorSheet.Add(CaveTerrainKit.FloorSprites[pick],ground+Vector2.down*.15f,scale,Seed(x,22)>.5f,false,depth+.02f*k);
             }
         }
+        // A second, denser layer of plants: moss, ferns, mushrooms, ivy and grass tufts along the
+        // floors (slopes too) and ivy, roots and moss fringes under the roof, all in one mesh.
+        var foliage=new SpriteSheet(CaveTerrainKit.PropSheet);
+        foreach(var line in floors){
+            var along=ArcLengths(line);float length=along[line.Count-1];
+            for(float s=1.2f+2*Seed(line[0].x,30);s<length-1;s+=1.5f+2.6f*Seed(s+line[0].x,31)){
+                var p=PointAlong(line,along,s);
+                var tangent=(PointAlong(line,along,s+.5f)-PointAlong(line,along,s-.5f)).normalized;
+                if(Mathf.Abs(tangent.y)>.62f||p.x<5||p.x>205||p.x>94.5f&&p.x<104.6f||IsReserved(p.x))continue;
+                var sprite=CaveTerrainKit.FoliageStanding[Mathf.FloorToInt(Seed(p.x,32)*5)%5];
+                float scale=(.55f+.4f*Seed(p.x,33))/CaveTerrainKit.PropPixelsPerMetre;
+                // On a slope the base sinks further, so its downhill side never floats.
+                float sink=.12f+Mathf.Abs(tangent.y)*sprite.width*scale*.45f;
+                foliage.Add(sprite,new Vector2(p.x,p.y-sink),scale,Seed(p.x,34)>.5f,false,depth+.01f);
+            }
+        }
+        for(float s=2.6f;s<roofAlong[roof.Count-1];s+=2.4f+2.8f*Seed(s,35)){
+            var p=PointAlong(roof,roofAlong,s);
+            if(p.x<6||p.x>204||IsReserved(p.x))continue;
+            float room=.45f*(p.y-FloorBelow(p.x));
+            float scale=(.6f+.35f*Seed(p.x,36))/CaveTerrainKit.PropPixelsPerMetre;
+            var sprite=CaveTerrainKit.FoliageHanging[Mathf.FloorToInt(Seed(p.x,37)*3)%3];
+            if(sprite.height*scale>room)sprite=CaveTerrainKit.FoliageHanging[2];
+            if(sprite.height*scale>room)continue;
+            foliage.Add(sprite,new Vector2(p.x,p.y+.08f),scale,Seed(p.x,38)>.5f,true,depth+.01f);
+        }
+        DrawSheet("Cave foliage",foliage,CaveTerrainKit.Foliage);
         DrawSheet("Cave floor plants",floorSheet,CaveTerrainKit.FloorProps);
         DrawSheet("Cave hanging roots",hangingSheet,CaveTerrainKit.HangingProps);
         DrawSheet("Cave back wall roots",backSheet,CaveTerrainKit.HangingProps,.5f);
@@ -144,7 +171,7 @@ public sealed partial class CaveEntryStudy
     readonly List<Material> animated=new List<Material>();
     // A wide, shallow lake fills the bowl under the waterfall: the main river's water, graded
     // for the cave, fills the space between the bed and the water line and meets the rock at
-    // both ends. It is drawn in front of Mika, so she wades in it up to her belly; pebbles lie on
+    // both ends. It is drawn in front of Mika and the river shell, so she wades in it up to her belly; pebbles lie on
     // its bed, soft foam and mist rise where the fall lands. Scenery only: wading changes nothing.
     void AddLake(IList<Vector2> floor)
     {
@@ -161,7 +188,8 @@ public sealed partial class CaveEntryStudy
             stripPhase.Add(Vector4.zero);stripPhase.Add(Vector4.zero);
             if(x<right)stripTriangles.AddRange(new[]{start,start+1,start+2,start+2,start+1,start+3});
         }
-        Effect("Waterfall lake water",strip,stripUV,stripPhase,stripTriangles,water,4);
+        // Sorted above the curiosities as well as Mika, so the river shell in the lake lies under the water line.
+        Effect("Waterfall lake water",strip,stripUV,stripPhase,stripTriangles,water,24);
         // Soft foam and mist where the fall lands; a thin drift of foam on the water.
         var glow=RockMaterial(1);glow.mainTexture=CaveTerrainKit.Load(CaveTerrainKit.LakeFoam);
         glow.EnableKeyword("CAVE_GLOW");Translucent(glow,3000);animated.Add(glow);

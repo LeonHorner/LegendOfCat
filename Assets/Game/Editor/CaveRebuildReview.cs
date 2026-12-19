@@ -95,16 +95,15 @@ public static class CaveRebuildReview
             }
             throw new System.InvalidOperationException("Walk from "+start+" to "+x+" stopped at "+CaveRoute.ToLocal(cat.transform.localPosition));
         }
-        // The river shell lies off the required route: the forward path leaves it behind, a drop
-        // off the last waterfall shelf onto the spillway wall finds it, and two hops lead back up.
+        // The river shell lies in the waterfall lake, off the required route: the forward path leaves
+        // it behind, and a deliberate drop off the waterfall shelves into the lake finds it.
         var routeEnd=(Vector2)cat.transform.localPosition;
         CuriosityPickup shell=null;foreach(var pickup in course.CuriosityPickups)if(pickup.Definition.Id=="river-shell")shell=pickup;
         if(shell==null||shell.State!=CuriosityPickup.PickupState.Available)throw new System.InvalidOperationException("The required cave route collects the river shell.");
-        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(106.5f,-18.1f)));for(int i=0;i<15;i++)Tick();
-        Reach(new Vector3(108.6f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,108.6f),0));
-        if(shell.State!=CuriosityPickup.PickupState.FoundThisRun)throw new System.InvalidOperationException("The river shell is not found on the spillway wall.");
-        Reach(new Vector3(110.5f,-20.4f,1));Reach(new Vector3(113,-18.7f,1));
-        Debug.Log("River shell found by a drop off the last waterfall shelf; two hops return to the spillway path.");
+        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(100.2f,-18.1f)));for(int i=0;i<15;i++)Tick();
+        Reach(new Vector3(102.4f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,102.4f),0));
+        if(shell.State!=CuriosityPickup.PickupState.FoundThisRun)throw new System.InvalidOperationException("The river shell is not found in the waterfall lake.");
+        Debug.Log("River shell found in the waterfall lake after a drop off the waterfall shelves.");
         // Running up the bending daylight climb and down the entrance ramp, Mika is drawn running the
         // whole way: where a bend lifts her off the rock for a moment, no jump or landing drawing shows.
         void RequireSteadyStride(Vector2 start,float to)

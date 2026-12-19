@@ -86,9 +86,14 @@ Shader "LegendOfCat/CaveRock"
                     float2 uv=(world-float2(80,-29.6))/float2(32,16);
                     float seam=sin(world.y*.73)*.028;
                     stream=(1-smoothstep(.011,.034,abs(uv.x-.508)))*smoothstep(.13,.18,uv.y)*(1-smoothstep(.89,.94,uv.y));
-                    float ripples=sin(uv.y*170+_StreamClock*10);
-                    uv.y+=stream*ripples*.006;
-                    float3 falls=tex2D(_Falls,saturate(uv)).rgb*(1.3+stream*(.22+ripples*.16));
+                    // The fall's own painted streaks slide down: two copies offset half a cycle apart,
+                    // each faded out while it jumps back, so the flow loops without bands or a flash.
+                    float cycle=_StreamClock*.45;
+                    float first=frac(cycle),second=frac(cycle+.5);
+                    float blend=abs(first*2-1);
+                    float2 drop=float2(0,.05)*stream;
+                    float3 flowing=lerp(tex2D(_Falls,saturate(uv+drop*first)).rgb,tex2D(_Falls,saturate(uv+drop*second)).rgb,blend);
+                    float3 falls=lerp(tex2D(_Falls,saturate(uv)).rgb,flowing,stream)*(1.3+stream*.2);
                     float grotto=smoothstep(0,.2,uv.x+seam)*(1-smoothstep(.8,1,uv.x+seam));
                     grotto*=smoothstep(-.045,.12,uv.y)*(1-smoothstep(.88,1.05,uv.y));
                     rock=lerp(rock,falls,grotto);

@@ -24,12 +24,11 @@ Positions are cave-local metres, as in `CaveTerrainLayout`.
 4. **Waterfall lake.** A wide, shallow lake fills the bowl under the waterfall
    (x 95.5 to 104, water line at −26.38). Mika wades through it up to her belly; it
    is not a hazard and never triggers the water recovery of the surface river. The
-   old spillway wall closes its far end.
-5. **Spillway and river shell.** A short level breather along the spillway. The
-   Golden River curiosity, the river shell, rests on the spillway wall at the far
-   end of the lake, below the jump from the last waterfall shelf to the spillway
-   path: a deliberate drop finds it, and two hops lead back up
+   old spillway wall closes its far end. The Golden River curiosity, the river
+   shell, lies in the shallow water near that wall: a deliberate drop off the
+   waterfall shelves finds it, and the way back leads up the catch and the cleft
    ([placement decision](../../rewards.md)).
+5. **Spillway.** A short level breather along the spillway.
 6. **Seep shelves.** Six shelves climb toward daylight over two gullies that never
    lead forward. The first returns up the spillway slope; the second has a rock
    column back up to the widest shelf.
@@ -53,8 +52,8 @@ playtest on the current revision covers, following the
 - **Lake versus river.** The lake reads as water, and a first-time player can tell
   that it is safe to wade, unlike the hazardous surface river, despite its
   waterfall and bright water. This needs a live check.
-- **River shell.** It is noticed from the shelf above, and the detour feels worth
-  it.
+- **River shell.** It is noticed in the lake from the shelves above, it reads as
+  lying in the water, and the detour feels worth it.
 - **Cave exit.** No dark band above the sky while the view eases back, and Mika's
   run stays steady up the bending climb.
 - **Small window and grayscale.** The route stays readable at 1280 x 720 and
@@ -100,9 +99,12 @@ pixels per metre: boulders along floors (`cave-kit-ledge`), lobes under the roof
 (`cave-kit-ceiling`), sunlit turf at both mouths (`cave-kit-turf`), a cliff band on
 faces steeper than 58 degrees (`cave-kit-side`), the hand-over from bare rock to
 grass (`cave-kit-transition`) and pebbles on the lake bed (`cave-kit-lake-bed`).
-Each rock formation (entrance edge, hall boulder, cleft steps, spillway wall and
-steps, seep column, the daylight hollow's drop and riser) is one painting generated
-to its collision silhouette, so no pieces overlap.
+Each rock formation is one painting generated to its collision silhouette, so no
+pieces overlap: the entrance edge, both halves of the entrance ramp, the hall
+boulder, the cleft steps, the spillway wall and steps, the seep column, the face
+at the end of the second gully, the daylight hollow's drop and riser, and outside
+the cave the broken ends of the entrance crown, the daylight shore and the exit
+bluff, and a rock outcrop where the river ends at the upstream bank.
 
 To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the bands
 follow without new artwork. A changed formation needs a new painting: generate it

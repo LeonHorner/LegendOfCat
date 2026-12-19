@@ -10,6 +10,8 @@ public static class CaveTerrainLayout
         public readonly string Name;
         public readonly Vector2[] Outline;
         public readonly Vector3[] Treads;
+        // The drawn stone body, where it differs from the collision outline.
+        public Vector2[] VisualOutline;
         internal TerrainArtProfile Shelf;
         internal Rect ArtFrame;
         public Section(string name,Vector2[] outline,params Vector3[] treads){Name=name;Outline=outline;Treads=treads;}
@@ -81,7 +83,11 @@ public static class CaveTerrainLayout
         // behind it so no flat slab shows past the boulders.
         outline.AddRange(new[]{new Vector2(-2.2f,-.045f),new Vector2(-2.2f,Bottom),new Vector2(left+.75f,Bottom),
             new Vector2(left+.75f,-4.8f),new Vector2(left+.85f,-3.5f),new Vector2(left+.7f,-2.6f),new Vector2(left+.45f,-1.75f),new Vector2(left+.2f,-1.36f)});
-        return new Section("Connected approach shore",outline.ToArray(),new Vector3(left+.12f,floor,ApproachRiseStart-left-.12f));
+        // Collision keeps the bank's full length; the drawn stone's top corner tucks in under the
+        // painted bank's rounded end, so no corner of it pokes out past the turf.
+        var visual=new List<Vector2>(outline);
+        visual[0]=new Vector2(left+.62f,floor-.02f);visual[visual.Count-1]=new Vector2(left+.32f,-1.55f);
+        return new Section("Connected approach shore",outline.ToArray(),new Vector3(left+.12f,floor,ApproachRiseStart-left-.12f)){VisualOutline=visual.ToArray()};
     }
     public static float RiverbedSurface(float x)=>-4.45f+.16f*Mathf.Sin(x*2.7f)+.07f*Mathf.Sin(x*5.9f);
     // Quadratic fillets preserve the authored endpoints and round changes of direction.
@@ -155,7 +161,8 @@ public static class CaveTerrainLayout
     static Vector2[] BuildEntranceRoof()
     {
         var points=new List<Vector2>(EntranceCrown) {
-            new Vector2(18.25f,.55f),new Vector2(18.7f,-.6f),new Vector2(19.2f,-1.7f),new Vector2(20.3f,-3.1f) };
+            new Vector2(18.2f,.62f),new Vector2(18.42f,.05f),new Vector2(18.98f,-.4f),new Vector2(18.84f,-1.05f),
+            new Vector2(19.5f,-1.6f),new Vector2(19.42f,-2.25f),new Vector2(20.15f,-2.75f),new Vector2(20.3f,-3.1f) };
         for(float x=22;x<=34;x+=.5f)points.Add(new Vector2(x,RiverbedSurface(x)));
         for (int i=EntranceSoffit.Length-1;i>0;i--) points.Add(EntranceSoffit[i]);
         return points.ToArray();
@@ -193,9 +200,11 @@ public static class CaveTerrainLayout
         new Vector3(205.12f,-6.65f),new Vector3(206.2f,-6.65f),new Vector3(208,-6.05f),
         new Vector3(212.4f,-3.88f),new Vector3(214,-3.5f),new Vector3(217.1f,-3.5f),
         new Vector3(219.5f,-2.15f),new Vector3(222.1f,-2.15f),new Vector3(224.5f,-.85f),
-        // The last climb stays near 30 degrees, well inside the walkable slope limit, and passes
-        // low enough under surface bank 38 (whose underside is about 5.4) for Mika's head.
-        new Vector3(225.6f,-.7f),new Vector3(234.2f,4.1f),
+        // The last climb alternates rises of about 28 to 38 degrees, well inside the walkable slope
+        // limit, with two short shoulders. It stays at or below the old straight 30-degree line, so it
+        // passes low enough under surface bank 38 (whose underside is about 5.4) for Mika's head.
+        new Vector3(225.6f,-.7f),new Vector3(227.5f,.3f),new Vector3(228.9f,.62f),new Vector3(230.6f,1.78f),
+        new Vector3(231.6f,2.08f),new Vector3(233.8f,3.75f),
         new Vector3(235.69f,5.205f),new Vector3(245.69f,5.205f)},.9f);
     // The bed's collision crest, for heights along it.
     public static Vector2[] BedCrest=>bedCrest??(bedCrest=RoundedEdge(BedKnots,1.3f));
@@ -262,6 +271,13 @@ public static class CaveTerrainLayout
             new Vector2(edge[edge.Length-1].x,Bottom),new Vector2(edge[0].x,Bottom) };
         return new Section(name,outline.ToArray());
     }
+    // The daylight shore ends in a broken cliff that steps down to the river in ledges and leans
+    // back between them, instead of one straight cut.
+    public static Vector2[] DaylightShoreEnd(Vector2 end)=>new[]{
+        end+new Vector2(.26f,-.3f),end+new Vector2(.06f,-1.0f),end+new Vector2(.56f,-1.7f),end+new Vector2(.36f,-2.6f),
+        end+new Vector2(1.11f,-3.3f),end+new Vector2(.91f,-4.2f),end+new Vector2(1.76f,-5.0f),end+new Vector2(1.51f,-6.0f),
+        end+new Vector2(2.41f,-6.8f),end+new Vector2(2.31f,-7.8f),end+new Vector2(3.21f,-8.6f),end+new Vector2(3.81f,-10.4f),
+        end+new Vector2(4.7f,-12.2f)};
     public static List<Section> Build()
     {
         var result=new List<Section>{ApproachShore(),new Section("Entrance shore",LeftShore),
@@ -275,19 +291,22 @@ public static class CaveTerrainLayout
             outline.Add(new Vector2(x,CaveRoute.Ceiling(x)));
             result.Add(new Section("Cave roof "+x,outline.ToArray()));
         }
-        var exitCliff=new List<Vector2> {new Vector2(183,-3.45f),new Vector2(184.5f,-3.1f),new Vector2(185,-1.7f),
-            new Vector2(186.2f,.655f),new Vector2(186.99f,4.755f),new Vector2(191.99f,4.755f),new Vector2(191.99f,4.155f)};
+        // The upper path's bluff over the exit: a broken left face, and between its two treads a short
+        // slope of about 29 degrees instead of a sheer step.
+        var exitCliff=new List<Vector2> {new Vector2(183,-3.45f),new Vector2(184.6f,-3.05f),new Vector2(184.85f,-2.1f),
+            new Vector2(185.45f,-1.35f),new Vector2(185.3f,-.45f),new Vector2(185.95f,.3f),new Vector2(185.85f,1.2f),
+            new Vector2(186.5f,1.9f),new Vector2(186.4f,2.8f),new Vector2(186.85f,3.6f),new Vector2(186.75f,4.35f),
+            new Vector2(186.99f,4.755f),new Vector2(191.45f,4.755f),new Vector2(192.55f,4.155f)};
         for(int i=DaylightSoffit.Length-1;i>=0;i--)exitCliff.Add(DaylightSoffit[i]);
-        result.Add(new Section("Main exit cliff",exitCliff.ToArray(),new Vector3(186.99f,4.755f,5),
-            new Vector3(191.99f,4.155f,13.8f)));
+        result.Add(new Section("Main exit cliff",exitCliff.ToArray(),new Vector3(186.99f,4.755f,4.46f),
+            new Vector3(192.55f,4.155f,13.24f)));
         foreach (var tread in Floors)
             // The first spillway tread is the bank stone itself, so it carries no separate shelf.
             if (tread.x<111 || tread.x>=147 && tread.x<187) result.Add(RootShelf(tread));
         var exitOutline=new List<Vector2>(ExitBank);
         var end=ExitBank[ExitBank.Length-1];
-        exitOutline.AddRange(RoundedEdge(new[]{end+new Vector2(.03f,-.22f),end+new Vector2(-.18f,-1.15f),
-            end+new Vector2(.30f,-2.55f),end+new Vector2(4,-10.25f)},.5f));
-        exitOutline.Add(new Vector2(end.x+4,Bottom));
+        exitOutline.AddRange(RoundedEdge(DaylightShoreEnd(end),.35f));
+        exitOutline.Add(new Vector2(end.x+4.7f,Bottom));
         exitOutline.Add(new Vector2(ExitBank[0].x,Bottom));
         result.Add(new Section("Daylight shore",exitOutline.ToArray()));
         foreach(var side in new[]{new Vector2(-44,-5.8f),new Vector2(247,290)}){

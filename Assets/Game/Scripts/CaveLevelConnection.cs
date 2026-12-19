@@ -98,7 +98,7 @@ public sealed partial class CaveEntryStudy
             bool upstream=section.Name=="Connected approach shore" || section.Name=="Entrance shore";
             float depth=upstream ? -1.8f : -3;
             if (section.Shelf == null)
-                MeshObject(section.Name,section.Outline,new Rect(0,0,8,8),depth,stone);
+                MeshObject(section.Name,section.VisualOutline??section.Outline,new Rect(0,0,8,8),depth,stone);
             else {
                 if (!shelfMaterials.TryGetValue(section.Shelf, out var painted)) {
                     painted = RockMaterial();
@@ -237,7 +237,7 @@ public sealed partial class CaveEntryStudy
         System.Func<float,float> turfDepth=x=>Mathf.Lerp(-1.815f,-3.055f,Mathf.InverseLerp(-5.9f,-3.4f,x));
         // The bands give way to the formation paintings and, under the lake, to the pebble bed.
         var gaps=new List<Vector2>();
-        foreach(var formation in CaveTerrainKit.Formations)
+        foreach(var formation in CaveTerrainKit.Formations)if(formation.OnFloor)
             gaps.Add(new Vector2(ArcAt(floor,along,formation.Left),ArcAt(floor,along,formation.Right)));
         float shore=LakeShore();
         var wall=System.Array.Find(CaveTerrainKit.Formations,f=>f.Texture.EndsWith("spillway-wall"));
@@ -253,16 +253,21 @@ public sealed partial class CaveEntryStudy
         // The transition piece runs from turf to boulders at the entrance (mirrored) and from
         // boulders to turf at the exit.
         var moss=BandMaterial(transition);moss.renderQueue=2452;
-        DrawBand(floor,moss,transition,-3.06f,true,true,from:entry-half,to:entry+half,uStart:entry+half,flip:-1);
+        // At the entrance the ramp painting carries the turf's hand-over to cave rock itself.
+        if(!Painted(daylightEntry))
+            DrawBand(floor,moss,transition,-3.06f,true,true,from:entry-half,to:entry+half,uStart:entry+half,flip:-1);
         DrawBand(floor,moss,transition,-3.06f,true,true,from:exit-half,to:exit+half,uStart:-(exit-half));
         // The entrance crown and the upper path's exit cliff carry the surface turf. The cliff's
         // two treads share one band that rounds over the step between them.
-        DrawBand(CaveTerrainLayout.EntranceCrown,grass,turf,-3.055f,true,true,
-            insideOf:p=>p.y-CaveTerrainLayout.AlongFace(CaveTerrainLayout.EntranceSoffit,p.x));
+        // Both end at the paintings of their broken ends.
+        var crown=CaveTerrainLayout.EntranceCrown;var crownEnd=Formation("crown-end");
+        DrawBand(crown,grass,turf,-3.055f,true,true,
+            insideOf:p=>p.y-CaveTerrainLayout.AlongFace(CaveTerrainLayout.EntranceSoffit,p.x),to:ArcAt(crown,ArcLengths(crown),crownEnd.Left));
         foreach(var section in terrain)if(section.Name=="Main exit cliff"){
             var upper=section.Treads[0];var lower=section.Treads[1];
-            DrawBand(CaveTerrainLayout.RoundedEdge(new[]{new Vector2(upper.x,upper.y),new Vector2(upper.x+upper.z,upper.y),
-                new Vector2(lower.x,lower.y),new Vector2(lower.x+lower.z,lower.y)},.35f),grass,turf,-3.055f,true,true);
+            var top=CaveTerrainLayout.RoundedEdge(new[]{new Vector2(upper.x,upper.y),new Vector2(upper.x+upper.z,upper.y),
+                new Vector2(lower.x,lower.y),new Vector2(lower.x+lower.z,lower.y)},.35f);
+            DrawBand(top,grass,turf,-3.055f,true,true,from:ArcAt(top,ArcLengths(top),Formation("bluff").Right));
         }
         // This inset ledge seats the entire ruined drain behind the playable shelves.
         var plinth=new[]{new Vector2(120,-20),new Vector2(123.6f,-17.15f),new Vector2(126.2f,-15.81f),
@@ -288,7 +293,8 @@ public sealed partial class CaveEntryStudy
     {
         for(int i=1;i<line.Count;i++)if(line[i].x>=x&&line[i-1].x<=x)
             return Mathf.Lerp(along[i-1],along[i],Mathf.InverseLerp(line[i-1].x,line[i].x,x));
-        return 0;
+        // Past the far end of the line (a formation that reaches beyond it) the whole line counts.
+        return x>line[line.Count-1].x?along[line.Count-1]:0;
     }
     // Faces steeper than this (in degrees, sin .85) use the cliff band.
     const float SteepSine=.85f;
@@ -348,8 +354,12 @@ public sealed partial class CaveEntryStudy
     {
         var material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(formation.Texture);
         material.EnableKeyword("CAVE_SHELF");material.renderQueue=2455;
-        MeshObject("Cave formation "+formation.Texture,Rectangle(formation.Frame),formation.Frame,formation.Turf?-3.07f:-3.04f,material);
+        MeshObject("Cave formation "+formation.Texture,Rectangle(formation.Frame),formation.Frame,formation.Depth,material);
     }
+    static CaveTerrainKit.Formation Formation(string name)=>
+        System.Array.Find(CaveTerrainKit.Formations,f=>f.Texture.EndsWith(name));
+    // Whether a floor-line painting covers the floor at this x.
+    static bool Painted(float x)=>System.Array.Exists(CaveTerrainKit.Formations,f=>f.OnFloor&&f.Left<=x&&x<=f.Right);
     // Where the bed slopes into the water line on the lake's left side.
     static float LakeShore()
     {
