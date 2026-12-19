@@ -18,7 +18,7 @@ public sealed class CaveMaskBakingTests
             var importer=AssetImporter.GetAtPath(path) as TextureImporter;
             Assert.That(importer,Is.Not.Null,"Missing prepared mask: "+name);
             Assert.That(importer.sRGBTexture,Is.False,"Coverage is linear data.");
-            Assert.That(importer.userData,Does.StartWith("cave-mask-v1:"));
+            Assert.That(importer.mipmapEnabled,Is.False,"Coverage is sampled as exact data.");
             var actual=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
             Texture2D expected=null;
             try{
@@ -27,7 +27,7 @@ public sealed class CaveMaskBakingTests
                 Assert.That(actual.width,Is.EqualTo(expected.width));Assert.That(actual.height,Is.EqualTo(expected.height));
                 var saved=actual.GetPixels32();var generated=expected.GetPixels32();
                 for(int pixel=0;pixel<saved.Length;pixel++)if(!saved[pixel].Equals(generated[pixel]))
-                    Assert.Fail("Prepared mask differs from current world contours: "+name+" pixel "+pixel);
+                    Assert.Fail("Prepared mask differs from current world contours: "+name+" pixel "+pixel+". Bake it with LegendOfCat > Scenery > Bake cave coverage mask.");
             }
             finally{UnityEngine.Object.DestroyImmediate(actual);if(expected)UnityEngine.Object.DestroyImmediate(expected);}
         }

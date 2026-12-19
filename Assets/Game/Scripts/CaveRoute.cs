@@ -48,20 +48,25 @@ public static class CaveRoute
         // Near the exit the roof thins, but stays a third of a metre thick under the riverbed.
         return Mathf.Lerp(bed + erosion, -4.95f, Mathf.InverseLerp(178, 183, x));
     }
+    // River contact starts the water sequence. Below the riverbed only the cave and its shore
+    // openings are dry, so a sample deeper than the river outside them (a fast fall, or the first
+    // sample after a respawn) is in the river too.
     public static bool TouchesRiver(Vector2 previous,Vector2 current)
     {
         const float immersedCenter=-2.65f;
-        if(previous.y<immersedCenter&&previous.y> -4.4f&&!InOpening(ToLocal(previous-Vector2.up*.45f)))return true;
+        bool InRiver(Vector2 p)=>p.y<immersedCenter&&!InOpening(ToLocal(p-Vector2.up*.45f))&&(p.y> -4.4f||!IsDry(p));
+        if(InRiver(previous))return true;
         if(previous.y>=immersedCenter&&current.y<immersedCenter) {
             var crossing=Vector2.Lerp(previous,current,(immersedCenter-previous.y)/(current.y-previous.y));
             if(!InOpening(ToLocal(crossing-Vector2.up*.45f)))return true;
         }
-        if(current.y<immersedCenter&&current.y> -4.4f&&!InOpening(ToLocal(current-Vector2.up*.45f)))return true;
-        return false;
+        return InRiver(current);
     }
+    // Out of bounds only: below the cave's floor, or below the river where there is no cave. River
+    // contact is the water sequence's job, so an invulnerable cat standing on the river stays there.
     public static bool ShouldRecover(Vector2 previous,Vector2 current)
     {
-        return TouchesRiver(previous, current) || current.y < (IsDry(current) ? DeathFloor + VerticalOffset : -7);
+        return current.y < (IsDry(current) ? DeathFloor + VerticalOffset : -7);
     }
     public static bool WaterRemoved(Vector2 local)
     {

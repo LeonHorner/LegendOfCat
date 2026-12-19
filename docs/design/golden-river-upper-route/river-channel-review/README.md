@@ -69,24 +69,28 @@ playtest on the current revision covers, following the
   the boulder and the riser, both seep gullies, the entrance and exit slopes with
   only the run drawing, the entrance climb-back, water, pause, retry and restart.
 - `UpperRouteTests.CaveIsFasterThanTheSurfaceAtFullSpeed` runs both routes from
-  the bank 10 lip to bank 39. Both runs hold right and only jump at edges, and the
-  test fails unless the cave is faster (2026-12-18: cave 34.32 s, surface 36.06 s).
-  The surface run and the cave's takeoff points are in `UpperLevelPhysicsPilot` and
-  `CaveSpeedPilot`. Scripted times prove reachability and relative speed, not human
-  timing.
+  the bank 10 lip to bank 39 and fails unless the cave beats the faster of two
+  surface runs. The cave run holds right and only jumps at edges. One surface run
+  does the same and lets go in a running jump only where full speed would overshoot
+  the next bank; the other also eases off over the first half of each landing. The
+  lifts dominate the surface time, so the second is faster (2026-12-19: cave
+  34.26 s; surface 36.06 s easing landings, 39.30 s holding right). The runs and
+  the cave's takeoff points are in `UpperLevelPhysicsPilot` and `CaveSpeedPilot`.
+  Scripted times prove reachability and relative speed, not human timing.
 
 ## Frame pacing during real play
 
 Start any build with `--frame-log <folder>` and play through Golden River. On quit,
-`frame-times.csv` holds every frame's duration and Mika's position.
-`frame-summary.txt` compares the cave with the surface: median, 95th and 99th
-percentile, worst frame, and the number of frames over 25 ms and over 34 ms. See
+`frame-times-<date-time>.csv` holds every frame's duration and Mika's position, and
+`frame-summary-<date-time>.txt` compares the cave with the surface: median, 95th and
+99th percentile, worst frame, and the number of frames over 25 ms and over 34 ms.
+Paused frames are left out, and each run keeps its own files. See
 [the earlier camera draw measurements](performance.md) for GPU cost per view.
 
 ## Play on Linux
 
 Build the cave preview with `BuildGame.BuildLinuxCavePreview` (it also re-bakes the
-cave masks) and run the executable. It starts at the bank 10 lip. Use A/D or the
+cave coverage mask) and run the executable. It starts at the bank 10 lip. Use A/D or the
 arrow keys to move and Space to jump. R returns to the first main checkpoint. The
 regular game starts at the beginning. The `level-one-curiosity` preview view starts
 beside the river shell.
@@ -111,7 +115,9 @@ entrance crown and the exit bluff, and a rock outcrop where the river ends at th
 upstream bank. The daylight shore's broken end is drawn in the bank's own stone.
 
 To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the bands
-follow without new artwork. A changed formation needs a new painting: generate it
+follow without new artwork. After changing contours, bake the coverage mask with **LegendOfCat >
+Scenery > Bake cave coverage mask**; `CaveMaskBakingTests` fails while the saved mask
+differs from the contours. A changed formation needs a new painting: generate it
 with the prompts and silhouettes in `tools/cave-kit/` and fit it with
 `tools/cave-kit/process-kit.py`. Band sizes, registration rows and formation frames
 are in `CaveTerrainKit.cs`.

@@ -339,9 +339,8 @@ public sealed class MovementCourse : MonoBehaviour
                 var catchCollider = catchFloor.AddComponent<BoxCollider2D>();
                 catchCollider.size = new Vector2(1, 2.2f);
                 catchCollider.offset = new Vector2(0, -0.6f);
-                var catchVisual=sceneryRenderer.AddRecoveryTerrain(new Vector3(catchPoint.x, catchPoint.y - 0.5f, catchPoint.z));
+                sceneryRenderer.AddRecoveryTerrain(new Vector3(catchPoint.x, catchPoint.y - 0.5f, catchPoint.z));
                 SceneryRenderer.MatchFloatingCollider(catchFloor, sceneryRenderer.TerrainVisuals[sceneryRenderer.TerrainVisuals.Count - 1]);
-                CaveEntryStudy.CarveRecovery(catchFloor,catchVisual,transform);
             }
             // A missed first precision landing costs height, with a short jump back to the entry shelf.
             var lateCatch = new Vector3(AscentPlatforms[76].x + 2, 11.15f, 9);
@@ -382,7 +381,7 @@ public sealed class MovementCourse : MonoBehaviour
             caveRoot.transform.localPosition=new Vector3(CaveRoute.Origin,CaveRoute.VerticalOffset,0);
             var cave=caveRoot.AddComponent<CaveEntryStudy>();caveRoot.SetActive(true);
             cave.AttachToLevel(Cat,courseCamera,follow,sceneryRenderer,transform);
-            var frameLog=gameObject.AddComponent<FrameTimeLog>();frameLog.Cat=Cat.transform;
+            var frameLog=gameObject.AddComponent<FrameTimeLog>();frameLog.Cat=Cat.transform;frameLog.Paused=()=>Run.Paused;
             frameLog.InCave=coursePoint=>{var caveLocal=CaveRoute.ToLocal(coursePoint);return caveLocal.x>3&&caveLocal.x<236&&caveLocal.y< -1&&CaveRoute.IsDry(coursePoint);};
         }
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {

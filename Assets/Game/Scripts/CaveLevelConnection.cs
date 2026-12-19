@@ -144,7 +144,6 @@ public sealed partial class CaveEntryStudy
         var buttress=Painting("Entrance root buttress",new Rect(6,-6.8f,9.4f,7.72f),1.6f,"GoldenRiver/Descent/fern-arch");
         buttress.sharedMaterial.SetFloat("_RightFeather",.34f);
         Painting("Rooted fountain landmark",new Rect(43,-12.976f,10.2f,6.8f),1.4f,"GoldenRiver/Descent/ruin-v1");
-        var future=new GameObject("FutureCollectibleAnchor");future.transform.SetParent(transform,false);future.transform.localPosition=new Vector3(54.8f,-12.5f,0);
         AddDiscoveryDust();
     }
     void AddUnderstory()
@@ -492,26 +491,5 @@ public sealed partial class CaveEntryStudy
         item.transform.SetParent(transform,false);
         item.GetComponent<MeshFilter>().sharedMesh=mesh;
         item.GetComponent<MeshRenderer>().sharedMaterial=material;
-    }
-    public static void CarveRecovery(GameObject floor,Transform visual,Transform frame)
-    {
-        foreach(var shape in floor.GetComponents<PolygonCollider2D>()) {
-            var points=shape.points;
-            for(int i=0;i<points.Length;i++)points[i]=CaveRoute.ToLocal(frame.InverseTransformPoint(shape.transform.TransformPoint(points[i])));
-            var pieces=new List<Vector2[]>{points};
-            foreach(var opening in CaveRoute.Openings)pieces=CaveGeometry.Subtract(pieces,opening);
-            bool changed=pieces.Count!=1||pieces[0].Length!=points.Length;
-            if(!changed)for(int i=0;i<points.Length;i++)if(points[i]!=pieces[0][i]){changed=true;break;}
-            if(changed)floor.name="Shore opening recovery";
-            if(pieces.Count==0){shape.enabled=false;continue;}
-            shape.pathCount=pieces.Count;
-            for(int path=0;path<pieces.Count;path++) {
-                var piece=pieces[path];
-                for(int i=0;i<piece.Length;i++)piece[i]=shape.transform.InverseTransformPoint(frame.TransformPoint(CaveRoute.ToCourse(piece[i])));
-                shape.SetPath(path,piece);
-            }
-        }
-        var renderer=visual.GetComponent<MeshRenderer>();var block=new MaterialPropertyBlock();renderer.GetPropertyBlock(block);
-        block.SetFloat("_CutCaveAir",1);renderer.SetPropertyBlock(block);
     }
 }

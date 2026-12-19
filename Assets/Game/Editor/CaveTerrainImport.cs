@@ -5,8 +5,6 @@ using System.Linq;
 public static class CaveTerrainImport
 {
     public static readonly string[] MaskNames={"cave-coverage-v1"};
-    [InitializeOnLoadMethod]static void Install(){EditorApplication.playModeStateChanged-=BeforePlay;EditorApplication.playModeStateChanged+=BeforePlay;}
-    static void BeforePlay(PlayModeStateChange state){if(state==PlayModeStateChange.ExitingEditMode)BakeMasks();}
     public static void Prepare()
     {
         PrepareKit();
@@ -18,30 +16,28 @@ public static class CaveTerrainImport
         }
         BakeMasks();AssetDatabase.SaveAssets();
     }
+    // The coverage mask is baked explicitly (here, from Prepare and from the cave preview build), not
+    // on every Play: CaveMaskBakingTests fails while the saved mask differs from the current contours.
+    // The file and its import settings are only rewritten when its pixels actually change.
+    [MenuItem("LegendOfCat/Scenery/Bake cave coverage mask")]
     public static void BakeMasks()
     {
         const string folder="Assets/Game/Resources/GoldenRiver/Descent/";
-        string hash;
-        using(var input=new System.IO.MemoryStream())using(var digest=System.Security.Cryptography.SHA256.Create()){
-            foreach(var path in new[]{"Assets/Game/Scripts/CaveTerrainLayout.cs","Assets/Game/Scripts/CaveRoute.cs",
-                "Assets/Game/Scripts/CaveLevelConnection.cs","Assets/Game/Scripts/MovementCourse.cs","Assets/Game/Editor/CaveTerrainImport.cs"}){
-                var bytes=System.IO.File.ReadAllBytes(path);input.Write(bytes,0,bytes.Length);
-            }
-            hash="cave-mask-v1:"+System.Convert.ToBase64String(digest.ComputeHash(input.ToArray()));
-        }
-        if(MaskNames.All(name=>AssetImporter.GetAtPath(folder+name+".png") is TextureImporter importer&&importer.userData==hash))return;
-        for(int i=0;i<MaskNames.Length;i++){
+        foreach(var name in MaskNames){
             var texture=CaveRoute.CreateMask(true);
-            string path=folder+MaskNames[i]+".png";
-            try{var bytes=texture.EncodeToPNG();if(!System.IO.File.Exists(path)||!System.IO.File.ReadAllBytes(path).SequenceEqual(bytes))System.IO.File.WriteAllBytes(path,bytes);}
+            string path=folder+name+".png";
+            bool changed;
+            try{var bytes=texture.EncodeToPNG();changed=!System.IO.File.Exists(path)||!System.IO.File.ReadAllBytes(path).SequenceEqual(bytes);if(changed)System.IO.File.WriteAllBytes(path,bytes);}
             finally{Object.DestroyImmediate(texture);}
-            AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
-            var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureType=TextureImporterType.Default;
+            if(changed)AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+            var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+            if(!changed&&!importer.sRGBTexture&&!importer.mipmapEnabled&&string.IsNullOrEmpty(importer.userData))continue;
+            importer.textureType=TextureImporterType.Default;
             importer.sRGBTexture=false;importer.alphaIsTransparency=false;importer.mipmapEnabled=false;importer.isReadable=false;
             importer.npotScale=TextureImporterNPOTScale.None;importer.wrapMode=TextureWrapMode.Clamp;importer.filterMode=FilterMode.Bilinear;
             importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;
             var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=importer.maxTextureSize;
-            platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);importer.userData=hash;importer.SaveAndReimport();
+            platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);importer.userData="";importer.SaveAndReimport();
         }
     }
     // The kit wraps in every direction it is sampled. Mipmaps keep the minified tiles calm

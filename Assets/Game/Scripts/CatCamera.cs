@@ -12,7 +12,6 @@ public sealed class CatCamera : MonoBehaviour
     public float leftBoundary = -5;
     public float rightBoundary = 48;
     public Transform courseRoot;
-    public System.Func<Vector2,float> HeightGuide;
     public System.Func<Vector2,float?> PassageHeightGuide;
     // Optional zoom for a stretch of the level (1 is the normal view), eased in and out.
     public System.Func<Vector2,float> PassageZoom;
@@ -41,8 +40,7 @@ public sealed class CatCamera : MonoBehaviour
         float left = courseRoot ? courseRoot.TransformPoint(new Vector3(leftBoundary, 0)).x : leftBoundary;
         float right = courseRoot ? courseRoot.TransformPoint(new Vector3(rightBoundary, 0)).x : rightBoundary;
         float floor = courseRoot ? courseRoot.TransformPoint(new Vector3(0, SceneryRenderer.CameraFloor)).y : SceneryRenderer.CameraFloor;
-        if (HeightGuide!=null) floor=courseRoot.TransformPoint(new Vector3(0,HeightGuide(courseRoot.InverseTransformPoint(target.position)))).y;
-        else if (ascent) {
+        if (ascent) {
             float localY = courseRoot.InverseTransformPoint(target.position).y;
             float localX = courseRoot.InverseTransformPoint(target.position).x;
             // Follow near the upper edge, leaving ordinary jumps inside a broad resting zone.
@@ -60,7 +58,7 @@ public sealed class CatCamera : MonoBehaviour
         }
         float? passage=PassageHeightGuide?.Invoke(courseRoot.InverseTransformPoint(target.position));
         if(passage.HasValue)floor=courseRoot.TransformPoint(new Vector3(0,passage.Value)).y;
-        if (HeightGuide!=null || passage.HasValue || ascent && (courseRoot.InverseTransformPoint(target.position).x >= FinaleRoute.StartX)) {
+        if (passage.HasValue || ascent && (courseRoot.InverseTransformPoint(target.position).x >= FinaleRoute.StartX)) {
             if(!rider) rider=target.GetComponent<CatController>();
             float movement=rider?rider.PresentationVelocity.x:0;
             // Carrier drift must not reverse the look-ahead while Mika stands still.
@@ -76,7 +74,7 @@ public sealed class CatCamera : MonoBehaviour
                 desired.y > transform.position.y ? 0.2f : 0.16f, 30 * scale, deltaSeconds);
             float half = camera.orthographicSize;
             next.y = Mathf.Clamp(next.y, target.position.y - half * .62f, target.position.y + half * .78f);
-        } else if (ascent || HeightGuide!=null) {
+        } else if (ascent) {
             float smoothTime = desired.y > transform.position.y ? 0.22f : 0.12f;
             next.y = Mathf.SmoothDamp(transform.position.y, desired.y, ref verticalVelocity,
                 smoothTime, 24 * scale, deltaSeconds);

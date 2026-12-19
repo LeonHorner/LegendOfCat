@@ -7,7 +7,34 @@ public sealed class DescentHazardTests
 {
     static Type Route => AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("CaveRoute")).First(t=>t!=null);
     static float Origin => (float)Route.GetProperty("Origin").GetValue(null);
-    static bool Recover(Vector2 a,Vector2 b) => (bool)Route.GetMethod("ShouldRecover").Invoke(null,new object[]{a,b});
+    static bool OutOfBounds(Vector2 a,Vector2 b) => (bool)Route.GetMethod("ShouldRecover").Invoke(null,new object[]{a,b});
+    static bool River(Vector2 a,Vector2 b) => (bool)Route.GetMethod("TouchesRiver").Invoke(null,new object[]{a,b});
+    // Caught either by the water sequence or by the out-of-bounds retry.
+    static bool Recover(Vector2 a,Vector2 b) => River(a,b) || OutOfBounds(a,b);
+    [Test]
+    public void AnInvulnerableCatStandingOnTheRiverIsNotOutOfBounds()
+    {
+        // Standing on the surface (sole at -3.25), the centre is in the river: the water sequence
+        // would take a vulnerable cat, but the out-of-bounds retry must not take an invulnerable one.
+        foreach(float x in new[]{-30f,28,150}) {
+            var standing=new Vector2(Origin+x,-3.25f+.45f);
+            Assert.That(River(standing,standing),Is.True,"River at "+x);
+            Assert.That(OutOfBounds(standing,standing),Is.False,"Standing on the river at "+x+" is not out of bounds.");
+        }
+    }
+    [Test]
+    public void ADeepFirstSampleBelowTheRiverStartsTheWaterSequence()
+    {
+        // After a respawn the previous sample is the current one: a cat placed deep below the river
+        // must still meet the water, not skip straight to a retry.
+        foreach(float x in new[]{-30f,-100,320}) {
+            var deep=new Vector2(Origin+x,-8);
+            Assert.That(River(deep,deep),Is.True,"Deep below the river at "+x);
+        }
+        // Inside the cave the same depth is dry air.
+        var hall=new Vector2(Origin+44,-11);
+        Assert.That(River(hall,hall),Is.False);
+    }
     [Test]
     public void FeetEnteringTheRiverRecoverBeforeTheBodyCanRestOnTheRiverbed()
     {

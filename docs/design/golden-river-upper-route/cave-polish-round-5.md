@@ -104,4 +104,24 @@ Checks (local Unity Editor): route walk passes; full-speed race cave 34.26 s, su
 `SceneryRendererTests` 23 of 23; the coverage mask's pixels are unchanged. Not run: the
 whole-level tests, the full suite and CI.
 
+## Code review follow-up (2026-12-19)
+
+A code review of the branch reported four defects and several simplifications. Each
+defect was confirmed by a test that failed before the fix.
+
+| Finding | Outcome |
+| --- | --- |
+| An invulnerable cat standing on the river was retried at the last checkpoint: the out-of-bounds boundary (`CaveRoute.ShouldRecover`) also reported river contact | Fixed. The boundary is out-of-bounds only; river contact stays with the water sequence. `DescentHazardTests.AnInvulnerableCatStandingOnTheRiverIsNotOutOfBounds` and a route-walk check of an invulnerable cat on the river over the cave |
+| A first sample deep below the river after a respawn skipped the water sequence and retried at once (`MenuMovementIntegrationTests.MenuRoundTripPreservesUpdatesAndDisablesTheOldCourse` failed) | Fixed. Below the riverbed, a sample outside the cave's dry volume counts as river contact. `DescentHazardTests.ADeepFirstSampleBelowTheRiverStartsTheWaterSequence`; the menu test passes |
+| The shortcut race let the surface pilot ease off in the air while the cave pilot held right | Measured. A surface run that holds right and lets go only to avoid overshooting is slower (39.30 s) than the easing pilot (36.06 s), because the lifts dominate. The race now takes the faster of both; the cave (34.26 s) still wins |
+| A short jump on cave rock (rising at 4.4, below the 6 used to tell jumps from slope lift-offs) was drawn as running | Fixed. The drawing counts real jump starts (`CatMotion.JumpStarts`). Route-walk check of a short jump on the exit climb |
+| Recovery terraces were carved against the cave openings, but none overlaps one | Removed the carving, the polygon subtraction and its shader path; `MenuMovementIntegrationTests` now asserts that no recovery terrace reaches into an opening |
+| The coverage mask was rebaked whenever any of five source files changed, mostly without pixel changes | The mask is baked explicitly (**LegendOfCat > Scenery > Bake cave coverage mask**, the cave preview build and `CaveTerrainImport.Prepare`) and rewritten only when its pixels change; `CaveMaskBakingTests` catches a stale mask |
+| Unused cave properties in `StudyTerrain` | Removed `_WorldMapped`, `_CaveBoundary`, `_UseCaveBoundary`, `_CaveLayer`, `_Backdrop` |
+| The paw rays were cast twice per frame, everywhere in the level | Cast once per drawn frame and only near the cave's rock |
+| Unused `FutureCollectibleAnchor` and `CatCamera.HeightGuide`; the frame log recorded paused frames and overwrote earlier runs | Removed; the frame log skips paused frames and writes time-stamped files |
+| Consolidate the review tools, pilots and capture code | Deferred to the planned restructuring |
+
+Twelve stills across the cave render pixel-identical before and after these changes.
+
 Still open: the maintainer playtest of these changes.

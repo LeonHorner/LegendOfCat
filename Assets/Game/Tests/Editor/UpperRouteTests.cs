@@ -42,8 +42,11 @@ public sealed class UpperRouteTests
         yield return new ExitPlayMode();
     }
 
-    // The cave is a secret shortcut: a fast run through it must beat a fast run along the surface
-    // between the same two banks. Both runs hold right and only jump at edges.
+    // The cave is a secret shortcut: a fast run through it must beat the faster of two surface runs
+    // between the same two banks. The cave run holds right and only jumps at edges; one surface run
+    // does the same and lets go in a running jump only where full speed would overshoot the next
+    // bank, the other also lets go over the first half of a landing (the whole-level pilot). The
+    // surface timing is dominated by the lifts, so the second is usually the faster.
     [UnityTest]
     public IEnumerator CaveIsFasterThanTheSurfaceAtFullSpeed()
     {
@@ -52,7 +55,7 @@ public sealed class UpperRouteTests
         var route = Runtime("CaveRoute");
         var entrance = (Vector2)route.GetProperty("Entrance").GetValue(null);
         float rejoin = ((Vector2)route.GetProperty("Rejoin").GetValue(null)).x;
-        float Run(bool cave)
+        float Run(bool cave, bool holdRight = false)
         {
             root = new GameObject("Shortcut timing"); root.SetActive(false);
             var course = root.AddComponent(Runtime("MovementCourse"));
@@ -62,7 +65,7 @@ public sealed class UpperRouteTests
             var movers = root.GetComponentsInChildren(Runtime("MovingSupport"));
             foreach (var mover in movers) Call(mover, "Start");
             Call(cat, "RespawnAt", entrance);
-            var surface = new UpperLevelPhysicsPilot(course, false);
+            var surface = new UpperLevelPhysicsPilot(course, false, holdRight);
             var shortcut = new CaveSpeedPilot(course);
             var body = cat.GetComponent<Rigidbody2D>();
             var oldMode = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
@@ -79,8 +82,9 @@ public sealed class UpperRouteTests
                 return 0;
             } finally { Physics2D.simulationMode = oldMode; UnityEngine.Object.DestroyImmediate(root); }
         }
-        float surfaceSeconds = Run(false), caveSeconds = Run(true);
-        Debug.Log($"Entrance to rejoin at full speed: surface {surfaceSeconds:F2} s, cave {caveSeconds:F2} s.");
+        float holding = Run(false, true), landing = Run(false), caveSeconds = Run(true);
+        float surfaceSeconds = Mathf.Min(holding, landing);
+        Debug.Log($"Entrance to rejoin at full speed: surface {holding:F2} s holding right, {landing:F2} s easing landings; cave {caveSeconds:F2} s.");
         Assert.That(caveSeconds, Is.LessThan(surfaceSeconds), "The cave must be the faster route.");
         yield return new ExitPlayMode();
     }

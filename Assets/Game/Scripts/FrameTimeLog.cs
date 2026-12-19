@@ -5,13 +5,15 @@ using UnityEngine;
 
 // Records real frame times during play when the game starts with --frame-log <folder>.
 // Each frame keeps Mika's position, so cave and surface pacing can be compared afterwards.
+// Paused frames are left out, and each run writes its own time-stamped files.
 public sealed class FrameTimeLog : MonoBehaviour
 {
     public Transform Cat;
     public System.Func<Vector2, bool> InCave;
+    public System.Func<bool> Paused;
     readonly List<float> milliseconds = new List<float>();
     readonly List<Vector2> places = new List<Vector2>();
-    string folder;
+    string folder, stamp;
     bool saved;
 
     public static string RequestedFolder()
@@ -20,10 +22,14 @@ public sealed class FrameTimeLog : MonoBehaviour
         for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "--frame-log") return args[i + 1];
         return null;
     }
-    void Awake() { folder = RequestedFolder(); enabled = folder != null; }
+    void Awake()
+    {
+        folder = RequestedFolder(); enabled = folder != null;
+        stamp = System.DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+    }
     void Update()
     {
-        if (!Cat || Time.timeScale == 0) return;
+        if (!Cat || Time.timeScale == 0 || Paused != null && Paused()) return;
         milliseconds.Add(Time.unscaledDeltaTime * 1000);
         places.Add(Cat.localPosition);
     }
@@ -45,9 +51,9 @@ public sealed class FrameTimeLog : MonoBehaviour
                 .Append(',').Append(places[i].y.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))
                 .Append(',').Append(inside ? 1 : 0).Append('\n');
         }
-        File.WriteAllText(Path.Combine(folder, "frame-times.csv"), csv.ToString());
+        File.WriteAllText(Path.Combine(folder, "frame-times-" + stamp + ".csv"), csv.ToString());
         string summary = Summary("Cave", cave) + Summary("Surface", surface);
-        File.WriteAllText(Path.Combine(folder, "frame-summary.txt"), summary);
+        File.WriteAllText(Path.Combine(folder, "frame-summary-" + stamp + ".txt"), summary);
         Debug.Log("Frame time log written to " + folder + "\n" + summary);
     }
     // Hitches are frames over 25 ms (a visible stutter at 60 Hz) and over 34 ms (a missed 30 Hz frame).

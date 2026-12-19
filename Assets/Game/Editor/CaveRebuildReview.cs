@@ -119,6 +119,17 @@ public static class CaveRebuildReview
             cat.Motion.SetMove(0);
             if(direction*(CaveRoute.ToLocal(cat.transform.localPosition).x-to)<0)throw new System.InvalidOperationException("Running the slope from "+start+" stopped at "+CaveRoute.ToLocal(cat.transform.localPosition));
         }
+        // A short jump on a slope (pressed and released before it starts, so it rises at only 4.4) is
+        // drawn as a jump at once, not held on the rock like a lift-off at a bend.
+        {
+            var presentation=cat.GetComponentInChildren<MikaSpritePresentation>();
+            cat.RespawnAt(CaveRoute.ToCourse(new Vector2(228.5f,1.6f)));for(int i=0;i<20;i++){Tick();presentation.RenderPose(.02f);}
+            cat.Motion.PressJump();cat.Motion.ReleaseJump();
+            bool drawnAsJump=false;
+            for(int i=0;i<3;i++){Tick();presentation.RenderPose(.02f);drawnAsJump|=presentation.Animation.Current==MikaAnimation.Pose.Jump;}
+            if(!drawnAsJump)throw new System.InvalidOperationException("A short jump on the exit climb was drawn as running on the rock.");
+            for(int i=0;i<40;i++){Tick();presentation.RenderPose(.02f);}
+        }
         RequireSteadyStride(new Vector2(200,-7.6f),235);
         RequireSteadyStride(new Vector2(6.5f,-2.4f),19.5f);
         Debug.Log("Mika runs the daylight climb and the entrance ramp without jump or landing drawings.");
@@ -199,8 +210,16 @@ public static class CaveRebuildReview
             for (int i=0; i<340 && water.Active; i++) Tick();
             if(cat.transform.localPosition.x>=CaveRoute.Origin-20)throw new System.InvalidOperationException("Main water admitted a fall into the cave at "+x);
         }
+        // An invulnerable cat stands on the river above the cave: no water sequence and no retry.
+        cat.Invulnerable=true;int retries=course.Run.Retries;
+        foreach(float x in new[]{28,150}){
+            cat.RespawnAt(CaveRoute.ToCourse(new Vector2(x,-2.2f)));for(int i=0;i<60;i++)Tick();
+            if(water.Active||course.Run.Retries!=retries||!cat.Grounded)
+                throw new System.InvalidOperationException("An invulnerable cat did not stand on the river at "+x);
+        }
+        cat.Invulnerable=false;
         course.RestartRun();if(course.Run.Checkpoint!=0||cat.transform.localPosition.x>=0)throw new System.InvalidOperationException("Restart did not return to the level beginning.");
-        Debug.Log("Shared cave water, pause, retry and restart passed.");
+        Debug.Log("Shared cave water, pause, retry and restart passed; an invulnerable cat stands on the river.");
         Object.DestroyImmediate(root);
     }
     // Every running jump from the cleft and the catch, in either direction and from several run-ups,

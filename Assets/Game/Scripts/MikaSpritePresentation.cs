@@ -19,8 +19,27 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     // Running over a crest or a bend in a cave slope lifts Mika off the rock for a few physics
     // steps, or stops her for one. Slower than a jump, and within this gap below her paws or this
     // time, she is still drawn running on the rock.
-    const float SlopeLiftReach = 0.3f, BriefLift = 0.12f, BriefStall = 0.06f, JumpSpeed = 6f;
+    const float SlopeLiftReach = 0.3f, BriefLift = 0.12f, BriefStall = 0.06f, LaunchSpeed = 6f;
     bool jumpedOffRock, onRock, onCaveRock;
+    int seenJumps;
+    // The rock under the back and front paws, cast once per drawn frame and shared by the stance
+    // and the run drawing; nothing is cast away from the cave's rock.
+    float? rockBack, rockFront;
+    bool rockSampled;
+    bool SampleRock(float floor, out float? back, out float? front)
+    {
+        if (!rockSampled) {
+            rockSampled = true;
+            rockBack = rockFront = null;
+            var near = shape.bounds; near.Expand(2.6f);
+            if (RiverbankTerrain && RiverbankTerrain.bounds.Intersects(near)) {
+                float center = shape.bounds.center.x, span = shape.bounds.extents.x * .8f;
+                rockBack = GroundAt(center - span, floor); rockFront = GroundAt(center + span, floor);
+            }
+        }
+        back = rockBack; front = rockFront;
+        return back.HasValue || front.HasValue;
+    }
     float liftedFor, stalledFor, strideVelocity;
 
     void OnEnable()
@@ -41,6 +60,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         groundCorrection = 0;
         gradeAngle=gradeOffset=0;
         jumpedOffRock=onRock=onCaveRock=false;
+        seenJumps=controller.Motion.JumpStarts;
         liftedFor=stalledFor=strideVelocity=0;
         ApplyFrame();
         AlignPaws(0, true);
@@ -72,9 +92,9 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         // ramps. Where the slope changes, a frame without a clean reading holds the last stance
         // for a moment instead of snapping flat, and the stance eases rather than steps.
         bool measured=false;
-        if (RiverbankTerrain) {
-            float center=shape.bounds.center.x,span=shape.bounds.extents.x*.8f;
-            float? back=GroundAt(center-span,floor),front=GroundAt(center+span,floor);
+        if (snap) rockSampled=false;
+        if (RiverbankTerrain && SampleRock(floor,out var back,out var front)) {
+            float span=shape.bounds.extents.x*.8f;
             if (back.HasValue && front.HasValue) {
                 float grade=(front.Value-back.Value)/(2*span);
                 float mid=(front.Value+back.Value)*.5f;
@@ -109,15 +129,17 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     // it, and has not jumped. Running down a steep slope can briefly fall faster than the rock drops.
     bool DrawnOnRock(float deltaTime)
     {
-        if (controller.Grounded) { jumpedOffRock = false; liftedFor = 0; return false; }
+        // Any jump that started since the last frame counts, however low it is (a short jump rises
+        // at only 4.4); a fast launch off something else counts too.
+        bool jumped = controller.Motion.JumpStarts != seenJumps;
+        seenJumps = controller.Motion.JumpStarts;
+        if (controller.Grounded) { jumpedOffRock = jumped; liftedFor = 0; return false; }
         liftedFor += Mathf.Max(0, deltaTime);
         float rise = controller.Motion.Velocity.y;
-        if (rise > JumpSpeed) jumpedOffRock = true;
+        if (jumped || rise > LaunchSpeed) jumpedOffRock = true;
         if (jumpedOffRock || !RiverbankTerrain || !shape) return false;
         float floor = shape.transform.TransformPoint(shape.offset - Vector2.up * shape.size.y * 0.5f).y;
-        float center = shape.bounds.center.x, span = shape.bounds.extents.x * .8f;
-        float? back = GroundAt(center - span, floor), front = GroundAt(center + span, floor);
-        if (!back.HasValue && !front.HasValue) return false;
+        if (!SampleRock(floor, out var back, out var front)) return false;
         float ground = Mathf.Max(back ?? float.NegativeInfinity, front ?? float.NegativeInfinity);
         return floor - ground < SlopeLiftReach || liftedFor < BriefLift;
     }
@@ -141,6 +163,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         if (!controller || controller.Paused) return;
         Vector3 position = controller.transform.position;
         Animation.LandingSoon = false;
+        rockSampled = false;
         onRock = DrawnOnRock(deltaTime);
         bool grounded = controller.Grounded || onRock;
         if (shape && !grounded && controller.Motion.Velocity.y < 0) {
