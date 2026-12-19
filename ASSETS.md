@@ -915,3 +915,10 @@ cream undercoat. The back stripes meet along a feathered line sampled
 from the existing dark orange markings, following the overhead reference.
 Both changes are confined to the packed coat texture. The overhead,
 rear and side comparisons retain the same silhouettes.
+
+The next Blender pass opens both ear cups toward the sides. A local
+surface adjustment eases the folds where the rims meet the skull.
+Untextured views and the painted profile guided the depth of the cups.
+Low views and mirrored jaw sections informed the chin correction and
+slight forward lift of the muzzle. All ten whiskers follow the new
+surface. The GLB reimport matches both Blender meshes and the coat.
