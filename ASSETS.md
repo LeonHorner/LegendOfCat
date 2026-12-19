@@ -951,3 +951,7 @@ uses ray casts against the sculpt, with the original painted fur still
 visible. Clay and textured turnarounds guided the depth and tip shape.
 The final ear-region check found no intersections between nonadjacent
 triangles, and the GLB reimport retained both meshes and the coat.
+
+Review of the rotating head revealed a pale wedge behind one ear and a
+gray patch beside the cheek stripe. Both are blended with the surrounding
+fur, preserving the ear outline and the original stripe colors.
