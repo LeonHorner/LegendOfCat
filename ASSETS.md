@@ -929,3 +929,8 @@ of the lower 25 mm of all four paws were checked against the prior
 revision. A local color blend across neighboring points on the mesh
 softens two heel seams and the marks above the hind toes. Low-angle
 views guided the transition to the pads.
+
+The foreleg pass wraps the stripe ends around the elbow and softens
+the seam above the wrist. The inner thigh retains a softer warm shadow.
+Close views from behind the hind paws and low views under the chest
+guided the corrections. The paw pads and mesh positions are unchanged.
