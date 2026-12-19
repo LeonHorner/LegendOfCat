@@ -903,3 +903,9 @@ right flank to the cream belly. The correction samples the existing fur
 tones and follows the direction of the hair. Side and rear comparisons
 with the generated profile informed the hip curve, belly line and spacing
 of the hind paws. All four soles retain their original ground height.
+
+The next close-up pass connects the broken marks between the front toes
+and reduces a gray patch behind the shoulder. The whiskers follow the
+painted follicles and fan out in warm ivory. Low muzzle views and checks
+against the facial surface confirmed the ten strand roots sit inside the
+whisker pads.
