@@ -99,7 +99,10 @@ the back wall in world space. Bands follow the contours by arc length at 170 sou
 pixels per metre: boulders along floors (`cave-kit-ledge`), lobes under the roof
 (`cave-kit-ceiling`), sunlit turf at both mouths (`cave-kit-turf`), a cliff band on
 faces steeper than 58 degrees (`cave-kit-side`), the hand-over from bare rock to
-grass (`cave-kit-transition`) and pebbles on the lake bed (`cave-kit-lake-bed`).
+grass (`cave-kit-transition`), slabs and scree down the entrance ramp
+(`cave-kit-slope`) and pebbles on the lake bed (`cave-kit-lake-bed`). Along the ramp a soft
+band of moss, soil and shadow (`cave-kit-underside`) is blended over the stone below the
+stones.
 Each rock formation is one painting generated to its collision silhouette, so no
 pieces overlap: the entrance edge, the hall boulder, the cleft steps, the
 spillway wall and steps, the seep column, the face at the end of the second gully,

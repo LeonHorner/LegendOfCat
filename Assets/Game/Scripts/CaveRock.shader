@@ -34,7 +34,7 @@ Shader "LegendOfCat/CaveRock"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_local_fragment _ CAVE_SHELF CAVE_RIM CAVE_WALL CAVE_WATER CAVE_GLOW CAVE_SHAFT CAVE_COVER
+            #pragma multi_compile_local_fragment _ CAVE_SHELF CAVE_RIM CAVE_SOFT CAVE_WALL CAVE_WATER CAVE_GLOW CAVE_SHAFT CAVE_COVER
             #include "UnityCG.cginc"
             sampler2D _Stone,_MainTex,_Falls,_DryMask,_BackWall;
             float4 _Strip,_Origin,_DryRect,_Lake,_WallStrip;
@@ -200,6 +200,10 @@ Shader "LegendOfCat/CaveRock"
                 c.a=1;
                 // Light from above catches the boulder tops, so the walkable edge reads clearly.
                 c.rgb*=1+_TopLight*(1-smoothstep(-.1,.6,inward));
+            #elif defined(CAVE_SOFT)
+                // A soft band: its own alpha, faded in over a metre from its free ends, blended over the stone.
+                c=Band(i.uv.x,i.uv.y);
+                c.a*=saturate(i.ends.x);
             #elif defined(CAVE_WALL)
                 c=chamber(i.world);
             #elif defined(CAVE_COVER)

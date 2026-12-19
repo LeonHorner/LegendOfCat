@@ -77,4 +77,31 @@ surface 36.06 s; `CaveMaskBakingTests`, `DescentHazardTests`, `CaveGeometryTests
 `DescentCameraTests` and `SceneryRendererTests` 23 of 23. The coverage mask's
 pixels are unchanged. Not run: the whole-level tests, the full suite and CI.
 
-Still open: the maintainer playtest of these changes, and the location of point 4.
+Point 4 turned out to be the same fault as round 7's first two points below.
+
+## Round 7 follow-up (2026-12-19)
+
+Maintainer playtest of commit `91d3a7f`: three points. Before/after:
+[sheet](cave-polish-round-7-before-after.jpg).
+
+| # | Feedback | Cause | Change |
+| --- | --- | --- | --- |
+| 1 | A little overhang of the stone underneath (the daylight shore's end) | The broken end's face started 0.2 to 0.3 m right of where the grass ends, and the grass tapered back a further metre in a rounded cap, so the stone below stuck out past it | The face now starts just inside the end of the grass, and the grass band's free end breaks off like rock (as at the upstream bank) instead of tapering back |
+| 2 | Also here (the end of the upper path over the exit, x 205.8) | Same: the rounded cap of the grass band left the top of the stone face below exposed, and that face started 0.06 m further out | The same rocky break for this band's free end; the face's top two points move 0.2 m in |
+| 3 | Give the two textures colliding in the middle of the entrance ramp another go | The boulder band laid along the 30- to 37-degree ramp reads as a rope on the faceted stone, with a clean seam along its underside | Two generated bands. From the end of the turf's hand-over (moved up from x 8.6 to 7.2) to the hall floor, a slope band of leaning slabs, wedged boulders and scree that frays into separate stones replaces the boulder row (`cave-kit-slope`). Under the whole ramp, a soft band of moss, soil, pebbles and a contact shadow, blended over the stone and fading out downwards, seats the stones on the rock (`cave-kit-underside`). The bands overlap where they meet, so no gap opens |
+
+The ramp's top and bottom joins keep the existing pieces: the entrance edge painting and the turf's
+hand-over at the top, the boulder band of the hall floor at the bottom.
+
+To keep the frame time, all kit bands, like the formation paintings, are now drawn before the
+rock bodies, so the stone a band covers is never shaded. Render time per frame with the cave
+camera (1920 x 1080, median of 90 frames, three runs, same editor session): upper ramp 0.79 ms
+before the new bands, 0.81 ms with them; lower ramp 0.80 and 0.80 ms; first hall 0.78 ms, lake
+0.72 ms and daylight exit 0.73 ms with them (0.81, 0.75 and 0.76 ms in the round-6 measurements).
+
+Checks (local Unity Editor): route walk passes; full-speed race cave 34.26 s, surface 36.06 s;
+`CaveMaskBakingTests`, `DescentHazardTests`, `CaveGeometryTests`, `DescentCameraTests` and
+`SceneryRendererTests` 23 of 23; the coverage mask's pixels are unchanged. Not run: the
+whole-level tests, the full suite and CI.
+
+Still open: the maintainer playtest of these changes.

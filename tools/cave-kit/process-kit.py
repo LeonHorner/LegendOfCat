@@ -176,9 +176,22 @@ def stone(folder):
     save(data, "cave-kit-stone")
 
 
-def floor_band(folder, name, texture, target, grass=False, strength=0.9):
+def defringe(rgb, alpha):
+    """Edge pixels blended with the magenta take the colour of the nearest clean pixel and lose
+    their pink alpha, so no pink fringe survives."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    pink = (r - g > 30) & (b - g > 25)
+    alpha = np.where(pink, alpha * 0.35, alpha)
+    clean = (alpha > 0.9) & ~pink
+    _, nearest = ndimage.distance_transform_edt(~clean, return_indices=True)
+    return np.where(clean[..., None], rgb, rgb[nearest[0], nearest[1]]), alpha
+
+
+def floor_band(folder, name, texture, target, grass=False, strength=0.9, clean=False):
     rgb = raw(folder, name)
     rgb, alpha = key(rgb)
+    if clean:
+        rgb, alpha = defringe(rgb, alpha)
     rgba = crop_band(np.dstack([rgb, alpha * 255]), 380)
     rgba = resize(wrap(rgba), 1344, 380)
     rgb, alpha = rgba[..., :3], rgba[..., 3] / 255
@@ -405,6 +418,30 @@ def cells(alpha, width, height, size=0.5):
 SUNLIT = ("entrance-edge", "crown-end", "bluff", "shore-spur")
 
 
+def underside(folder, height=260):
+    """Moss, soil and pebbles that hang under a boulder band where it meets the bedrock. Its top row
+    sits behind the boulders; it is darkened there (their shadow) and its alpha fades out towards
+    the frayed bottom, so it softens the line between band and stone instead of drawing a new one."""
+    rgb, alpha = defringe(*key(raw(folder, "underside")))
+    rows = np.nonzero((alpha > 0.5).mean(1) > 0.02)[0]
+    rgba = np.dstack([rgb, alpha * 255])[rows.min():rows.min() + int(height / 0.875) + 1]
+    rgba = resize(wrap(rgba), 1344, height)
+    rgb, alpha = rgba[..., :3], rgba[..., 3] / 255
+    rgb = match(rgb, alpha > 0.5, ledge_reference(), strength=0.3, contrast=0.85)
+    depth = np.linspace(0, 1, height)[:, None]
+    rgb = rgb * (0.55 + 0.45 * np.clip(depth / 0.2, 0, 1))[..., None]
+    alpha = alpha * (1 - np.clip((depth - 0.5) / 0.5, 0, 1) ** 2)
+    # Under the moss, a soft contact shadow seats the boulders on the rock; its lower edge follows
+    # the moss (blurred), so it never forms a straight line.
+    reach = 0.75 + 0.25 * ndimage.gaussian_filter1d(alpha.mean(0), 40)[None, :] / max(alpha.mean(), 1e-3) * 0.5
+    shade = 0.7 * np.clip(1 - depth / reach, 0, 1) ** 1.3
+    rgb = (rgb * alpha[..., None] + np.array([24.0, 21, 27]) * (shade * (1 - alpha))[..., None]) / np.maximum(alpha + shade * (1 - alpha), 1e-3)[..., None]
+    alpha = alpha + shade * (1 - alpha)
+    rgba = np.dstack([rgb, alpha * 255])
+    report("cave-kit-underside", rgba)
+    save(rgba, "cave-kit-underside")
+
+
 def lake_bed(folder):
     rgb, alpha = key(raw(folder, "lake-bed"))
     rgba = crop_band(np.dstack([rgb, alpha * 255]), 300)
@@ -449,6 +486,9 @@ def main():
         "lake-bed": lambda: lake_bed(args.raw),
         "lake-foam": lambda: lake_foam(args.raw),
         "foliage": lambda: sprite_sheet(args.raw, "foliage", "cave-kit-foliage"),
+        "underside": lambda: underside(args.raw),
+        # The entrance ramp: leaning slabs, wedged boulders and scree that fray into the rock below.
+        "slope": lambda: floor_band(args.raw, "slope", "cave-kit-slope", BOULDERS, strength=0.35, clean=True),
         **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n in SUNLIT, depth=5.0 if n == "shore-spur" else 1.5))
            for n in ("entrance-edge", "hall-boulder", "cleft-steps", "spillway-wall", "spillway-steps",
                      "seep-column", "hollow-drop", "riser", "gully-end",

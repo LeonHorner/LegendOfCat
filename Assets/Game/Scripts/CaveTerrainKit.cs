@@ -39,6 +39,11 @@ public static class CaveTerrainKit
         public static readonly Band Transition=new Band("cave-kit-transition",1205,380,111,65,322,false);
         // Pebbles on the lake bed, under the water.
         public static readonly Band LakeBed=new Band("cave-kit-lake-bed",1344,300,68,60,240,false);
+        // Moss, soil and pebbles hanging below a boulder band where it meets the bedrock, fading out
+        // downwards; laid a little inside the rock, so its dark top row stays behind the boulders.
+        public static readonly Band Underside=new Band("cave-kit-underside",1344,260,0,0,260,false);
+        // The entrance ramp's surface: leaning slabs, wedged boulders and scree that fray into the rock.
+        public static readonly Band Slope=new Band("cave-kit-slope",1344,380,18,11,370,false);
     }
     // Formations that read as one object (a boulder, a rock column, a wall, a bank edge, a step)
     // are single paintings, generated to the collision silhouette and clipped to it, instead of
@@ -116,7 +121,7 @@ public static class CaveTerrainKit
     // Splash, mist, floating foam.
     public static readonly RectInt[] FoamSprites={new RectInt(37,253,647,241),new RectInt(786,148,689,388),new RectInt(196,779,1144,63)};
     public static readonly string[] Textures={StoneTexture,Band.Ledge.Texture,Band.Ceiling.Texture,Band.Turf.Texture,Band.Side.Texture,
-        Band.Transition.Texture,Band.LakeBed.Texture,BackWall};
+        Band.Transition.Texture,Band.LakeBed.Texture,Band.Underside.Texture,Band.Slope.Texture,BackWall};
     public static readonly string[] Sprites=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(
         new[]{FloorProps,HangingProps,HallDressing,LakeFoam,Foliage},System.Linq.Enumerable.Select(Formations,f=>f.Texture)));
     public static Texture2D Load(string name)=>Resources.Load<Texture2D>(Folder+name);

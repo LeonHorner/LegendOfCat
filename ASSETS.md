@@ -227,7 +227,8 @@ sources and their derivatives; no endorsement is implied.
 - **Files:** `Assets/Game/Resources/GoldenRiver/Descent/`: the modular cave kit,
   that is the seamless stone tile `cave-kit-stone.png`, the contour bands
   `cave-kit-ledge.png`, `cave-kit-turf.png`, `cave-kit-ceiling.png`,
-  `cave-kit-side.png`, `cave-kit-transition.png` and `cave-kit-lake-bed.png`,
+  `cave-kit-side.png`, `cave-kit-transition.png`, `cave-kit-slope.png`,
+  `cave-kit-underside.png` and `cave-kit-lake-bed.png`,
   the hall back wall `cave-kit-back-wall.png`, the sprite sheets
   `cave-kit-hall-dressing.png`, `cave-kit-floor-props.png`,
   `cave-kit-hanging-props.png`, `cave-kit-foliage.png` and
@@ -243,7 +244,8 @@ sources and their derivatives; no endorsement is implied.
   gpt-6.1-terra, low reasoning effort) calling its built-in `image_gen` tool,
   one image per texture: the stone, bands, back wall and the first sprite sheets
   on 2026-12-12, the first eight formations, lake bed and lake foam on
-  2026-12-18, the other four formations and the foliage sheet on 2026-12-19.
+  2026-12-18, the other four formations, the foliage sheet and the slope and
+  underside bands on 2026-12-19.
   The image
   model revision is not exposed by the tool. References were downscaled copies
   of the main route's `bank-wide-v3`, `bank-tall-ascent-v1`,
@@ -264,7 +266,8 @@ sources and their derivatives; no endorsement is implied.
   formation to its silhouette (columns of the painted top move at most 40
   pixels, small open spots are filled from the nearest painted pixel) and grades
   every piece to the mean colour and value spread of the main-route paintings.
-  No piece is cut out of another texture.
+  The underside band's alpha fades out downwards over a soft added contact
+  shadow. No piece is cut out of another texture.
 - **Generated data:** `cave-coverage-v1.png` is a procedural mask that Unity
   bakes from the cave contours (`CaveRoute`, `CaveTerrainLayout`); no image
   model is involved.

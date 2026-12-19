@@ -156,8 +156,9 @@ public static class CaveTerrainLayout
         new Vector2(183,-4.95f),new Vector2(187.8f,-4.75f),new Vector2(192,-4.88f),
         new Vector2(198,-4.54f),new Vector2(202.4f,-4.66f),new Vector2(204.35f,-4.43f),
         new Vector2(205.08f,-3.96f),new Vector2(205.28f,-3.22f),new Vector2(205.04f,-2.3f),
-        new Vector2(205.58f,-.86f),new Vector2(205.72f,.45f),new Vector2(205.47f,1.95f),
-        new Vector2(205.85f,3.15f),new Vector2(205.79f,4.155f)},.85f);
+        new Vector2(205.58f,-.86f),new Vector2(205.66f,.45f),new Vector2(205.47f,1.95f),
+        // The face under the upper path's grass starts just inside its end, so no stone pokes out.
+        new Vector2(205.66f,3.15f),new Vector2(205.79f,4.155f)},.85f);
     public static readonly Vector2[] EntranceCrown=RoundedEdge(new[] {
         new Vector2(5.99f,.64f),new Vector2(6.15f,.735f),new Vector2(6.48f,.755f),
         new Vector2(9.65f,.755f),new Vector2(11.9f,.955f),new Vector2(17.79f,.955f)},.8f);
@@ -276,10 +277,11 @@ public static class CaveTerrainLayout
         return new Section(name,outline.ToArray());
     }
     // The daylight shore ends in a broken cliff that steps down to the river in short ledges,
-    // instead of one straight cut. Every step lies below and beyond the one above, so no rock
-    // overhangs, and at the water line the rock reaches past the river's cut.
+    // instead of one straight cut. Its face starts just inside the end of the grass, every step
+    // lies below and beyond the one above, so no rock overhangs, and at the water line the rock
+    // reaches past the river's cut.
     public static Vector2[] DaylightShoreEnd(Vector2 end)=>new[]{
-        end+new Vector2(.22f,-.32f),end+new Vector2(.3f,-1.0f),end+new Vector2(.75f,-1.55f),end+new Vector2(.85f,-2.5f),
+        end+new Vector2(-.08f,-.3f),end+new Vector2(.02f,-1.05f),end+new Vector2(.6f,-1.55f),end+new Vector2(.75f,-2.5f),
         end+new Vector2(1.35f,-3.0f),end+new Vector2(1.45f,-4.0f),end+new Vector2(2.0f,-4.6f),end+new Vector2(2.15f,-5.7f),
         end+new Vector2(2.8f,-6.4f),end+new Vector2(3.0f,-7.6f),end+new Vector2(3.6f,-8.4f),end+new Vector2(4.0f,-10.4f),
         end+new Vector2(4.7f,-12.2f)};

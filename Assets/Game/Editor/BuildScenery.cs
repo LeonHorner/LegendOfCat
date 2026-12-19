@@ -49,7 +49,7 @@ public static class BuildScenery
 
     public static readonly string[] GoldenRiverArt = {
         "Descent/cave-kit-stone", "Descent/cave-kit-ledge", "Descent/cave-kit-ceiling", "Descent/cave-kit-turf",
-        "Descent/cave-kit-side", "Descent/cave-kit-transition", "Descent/cave-kit-lake-bed", "Descent/cave-kit-lake-foam",
+        "Descent/cave-kit-side", "Descent/cave-kit-transition", "Descent/cave-kit-underside", "Descent/cave-kit-slope", "Descent/cave-kit-lake-bed", "Descent/cave-kit-lake-foam",
         "Descent/cave-kit-back-wall", "Descent/cave-kit-hall-dressing",
         "Descent/cave-kit-formation-entrance-edge", "Descent/cave-kit-formation-hall-boulder", "Descent/cave-kit-formation-spillway-wall",
         "Descent/cave-kit-formation-seep-column", "Descent/cave-kit-formation-hollow-drop", "Descent/cave-kit-formation-riser",

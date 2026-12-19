@@ -1,0 +1,11 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/underside-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Landscape 1536x1024, highest quality.
+- A single horizontal BAND for a side-scrolling game showing what lies directly underneath a row of mossy boulders on a rocky cave slope, where the boulders meet the bedrock below them. It must tile seamlessly left-to-right: the left and right edges continue into each other, nothing cut off or ending at either side. Strictly side-on orthographic view, no perspective.
+- Layout, from top to bottom: the band's TOP edge is straight and level across the whole width, at about one third of the image height. Right under it is a strip of dark, damp soil and deep shadow, as if under overhanging boulders. Below that, olive moss creeps downward in uneven tongues of different lengths, with small loose slate stones and pebbles caught in it, a few thin pale roots and two or three tiny ferns. Lower down the moss thins out and breaks up into small separate patches, single pebbles and fine specks, so the band's BOTTOM edge is very ragged and frayed, about one third of the image height below the top edge.
+- Everything above the top edge and around the frayed bottom is plain flat solid pure magenta (#FF00FF), with no shadow, no ground, no rock face, nothing else. Do not paint any bedrock or boulders: only the soil, moss, pebbles, roots and ferns.
+- Colour: muted olive and sage moss, dark brown-grey soil, dark slate-grey pebbles, pale roots; NOT purple, NOT blue.
+- Lighting: soft light from above; the top strip is darkest. No cast shadows on the magenta, no text, no border.
+
+Style and colour: match the attached reference paintings exactly: this cave's boulder band, stone tile and plant sheets, and the main route's bank painting. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue.

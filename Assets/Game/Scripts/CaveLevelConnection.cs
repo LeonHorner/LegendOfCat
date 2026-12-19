@@ -80,8 +80,9 @@ public sealed partial class CaveEntryStudy
         material.SetVector("_Strip",band.Size);
         material.SetFloat("_Ceiling",band.Hanging?1:0);
         material.EnableKeyword("CAVE_RIM");
-        // Bands are cut-outs laid over the solid bodies drawn before them.
-        material.renderQueue=2450;
+        // Bands are cut-outs in front of the solid bodies. Drawn before them, like the formation
+        // paintings, so the stone a band covers is never shaded.
+        material.renderQueue=1991;
         return material;
     }
     void AddEmbeddedLand()
@@ -209,13 +210,13 @@ public sealed partial class CaveEntryStudy
     // are single paintings instead, and the bands give way to them; under the lake the bed is a band
     // of pebbles. Where daylight turf meets the cave boulders, a transition piece in which the
     // boulders gain moss and then grass covers both band ends. Roofs carry a lobe band.
-    const float daylightEntry=8.6f,daylightExit=204;
+    const float daylightEntry=7.2f,daylightExit=204;
     void AddCaveMargins()
     {
         var ledge=CaveTerrainKit.Band.Ledge;var turf=CaveTerrainKit.Band.Turf;var hanging=CaveTerrainKit.Band.Ceiling;
         var boulders=BandMaterial(ledge,1.08f);boulders.SetFloat("_TopLight",.45f);
-        var grass=BandMaterial(turf);grass.renderQueue=2451;
-        var cliff=BandMaterial(CaveTerrainKit.Band.Side);cliff.renderQueue=2449;
+        var grass=BandMaterial(turf);grass.renderQueue=1992;
+        var cliff=BandMaterial(CaveTerrainKit.Band.Side);cliff.renderQueue=1990;
         // One floor line from the main route's bank, down the entrance, along the cave bed and
         // out over the daylight bank.
         var left=MovementCourse.AscentPlatforms[9];
@@ -239,6 +240,10 @@ public sealed partial class CaveEntryStudy
         var gaps=new List<Vector2>();
         foreach(var formation in CaveTerrainKit.Formations)if(formation.OnFloor)
             gaps.Add(new Vector2(ArcAt(floor,along,formation.Left),ArcAt(floor,along,formation.Right)));
+        // Below the turf's hand-over, the entrance ramp carries leaning slabs and scree instead of the
+        // boulder row; the two bands overlap where they meet, so no gap opens between them.
+        float rampFrom=ArcAt(floor,along,10.2f),rampTo=ArcAt(floor,along,21.2f);
+        gaps.Add(new Vector2(rampFrom+.6f,rampTo-.9f));
         float shore=LakeShore();
         var wall=System.Array.Find(CaveTerrainKit.Formations,f=>f.Texture.EndsWith("spillway-wall"));
         var lake=new Vector2(ArcAt(floor,along,shore-.6f),ArcAt(floor,along,wall.Right));
@@ -249,13 +254,22 @@ public sealed partial class CaveEntryStudy
         DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps);
         rockyStart=false;
         DrawFloor(floor,along,entry-.5f,exit+.5f,boulders,ledge,_=>-3.025f,cliff,gaps);
+        rockyEnd=true;
         DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff,gaps);
+        rockyEnd=false;
+        var slope=CaveTerrainKit.Band.Slope;var slabs=BandMaterial(slope,1.08f);slabs.SetFloat("_TopLight",.45f);
+        DrawBand(floor,slabs,slope,-3.024f,true,true,from:rampFrom,to:rampTo);
+        // Under the entrance ramp's stones, moss, soil and pebbles hang down over the rock and fade
+        // out, so the bands and the rock meet softly, from the outside bank to the hall floor.
+        var underside=CaveTerrainKit.Band.Underside;var soft=BandMaterial(underside);
+        soft.DisableKeyword("CAVE_RIM");soft.EnableKeyword("CAVE_SOFT");soft.SetFloat("_ZWrite",0);soft.renderQueue=2449;
+        DrawBand(floor,soft,underside,-3.02f,true,true,from:ArcAt(floor,along,5.6f),to:ArcAt(floor,along,21.6f),shift:.3f);
         var pebbles=BandMaterial(CaveTerrainKit.Band.LakeBed,.9f);
         DrawBand(floor,pebbles,CaveTerrainKit.Band.LakeBed,-3.025f,true,true,from:lake.x,to:ArcAt(floor,along,104.2f));
         foreach(var formation in CaveTerrainKit.Formations)DrawFormation(formation);
         // The transition piece runs from turf to boulders at the entrance (mirrored) and from
         // boulders to turf at the exit.
-        var moss=BandMaterial(transition);moss.renderQueue=2452;
+        var moss=BandMaterial(transition);moss.renderQueue=1993;
         // At the entrance the ramp painting carries the turf's hand-over to cave rock itself.
         if(!Painted(daylightEntry))
             DrawBand(floor,moss,transition,-3.06f,true,true,from:entry-half,to:entry+half,uStart:entry+half,flip:-1);
@@ -270,7 +284,9 @@ public sealed partial class CaveEntryStudy
             var upper=section.Treads[0];var lower=section.Treads[1];
             var top=CaveTerrainLayout.RoundedEdge(new[]{new Vector2(upper.x,upper.y),new Vector2(upper.x+upper.z,upper.y),
                 new Vector2(lower.x,lower.y),new Vector2(lower.x+lower.z,lower.y)},.35f);
+            rockyEnd=true;
             DrawBand(top,grass,turf,-3.055f,true,true,from:ArcAt(top,ArcLengths(top),Formation("bluff").Right));
+            rockyEnd=false;
         }
         // This inset ledge seats the entire ruined drain behind the playable shelves.
         var plinth=new[]{new Vector2(120,-20),new Vector2(123.6f,-17.15f),new Vector2(126.2f,-15.81f),
@@ -413,14 +429,14 @@ public sealed partial class CaveEntryStudy
         return Vector2.Lerp(line[i-1],line[i],Mathf.InverseLerp(along[i-1],along[i],distance));
     }
     enum Facing{Upright,Normal,Hanging}
-    bool rockyStart;
+    bool rockyStart,rockyEnd;
     // Lays one kit band along a contour, or the stretch from..to of it, at constant scale: u is arc
     // length (times flip, from uStart), so the band never stretches. Upright bands stand straight
     // on gentle faces and turn with steeper ones; Normal bands (cliff faces) follow the face;
     // roof bands hang straight except where they wrap the daylight bluff.
     void DrawBand(IList<Vector2> line,Material material,CaveTerrainKit.Band band,float depth,
         bool taperStart=false,bool taperEnd=false,System.Func<float,float> depthOf=null,System.Func<Vector2,float> insideOf=null,
-        float from=0,float to=float.MaxValue,Facing facing=Facing.Upright,float flip=1,float uStart=0)
+        float from=0,float to=float.MaxValue,Facing facing=Facing.Upright,float flip=1,float uStart=0,float shift=0)
     {
         var full=ArcLengths(line);
         from=Mathf.Max(0,from);to=Mathf.Min(full[line.Count-1],to);
@@ -455,12 +471,14 @@ public sealed partial class CaveEntryStudy
             if(insideOf!=null)body=Mathf.Clamp(insideOf(p),.05f,body);
             float z=depthOf!=null?depthOf(p.x):depth;
             int j=2*i;
-            vertices[j]=(Vector3)(p-inside*outside)+Vector3.forward*z;
-            vertices[j+1]=(Vector3)(p+inside*body)+Vector3.forward*z;
+            vertices[j]=(Vector3)(p+inside*(shift-outside))+Vector3.forward*z;
+            vertices[j+1]=(Vector3)(p+inside*(shift+body))+Vector3.forward*z;
             float u=uStart+flip*s;
             uv[j]=new Vector2(u,-outside);uv[j+1]=new Vector2(u,body);
             float toEnd=Mathf.Min(taperStart?s-from:99,taperEnd?to-s:99);
-            float rocky=rockyStart&&taperStart&&from<.01f&&s-from<2?1:0;
+            // Free bank ends break off like rock (see the shader); other free ends taper round.
+            bool end=full[line.Count-1]-to<.01f;
+            float rocky=rockyStart&&taperStart&&from<.01f&&s-from<2||rockyEnd&&taperEnd&&end&&to-s<2?1:0;
             ends.Add(new Vector4(toEnd,outside,body,rocky));ends.Add(new Vector4(toEnd,outside,body,rocky));
             if(i+1==count)continue;
             int t=6*i;
