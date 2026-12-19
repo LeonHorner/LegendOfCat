@@ -888,3 +888,12 @@ consistent with the prior silhouette.
 Low front and three-quarter views guided a small paint correction to the
 front toe grooves. The correction softens dark marks without moving the
 toes or changing the pink paw pads.
+
+## Mika sculpt refinements — 2026-12-19
+
+Codex used Blender 5.3.1 to refine the ear rims, temples and cheek contours
+of the existing Mika sculpt. Matched profile views revealed a sharp corner
+under one eye. Both sides now follow a consistent orbital curve, with the
+whiskers seated against the revised muzzle. The user's direction was to
+compare random angles with the existing turnaround studies and keep the
+warm coat palette. The original packed textures and asset license apply.
