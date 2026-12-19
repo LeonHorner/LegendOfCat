@@ -934,3 +934,9 @@ The foreleg pass wraps the stripe ends around the elbow and softens
 the seam above the wrist. The inner thigh retains a softer warm shadow.
 Close views from behind the hind paws and low views under the chest
 guided the corrections. The paw pads and mesh positions are unchanged.
+
+Cross sections taken along the curl showed that the tail was narrower
+from above than in profile. The revised curl has a fuller section and
+a softly rounded tip. The original orange rings, cream bands and tail
+attachment are unchanged. Matched end-on and side renders informed
+the taper.
