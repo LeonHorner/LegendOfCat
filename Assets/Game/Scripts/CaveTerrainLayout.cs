@@ -85,8 +85,12 @@ public static class CaveTerrainLayout
             new Vector2(left+.75f,-4.8f),new Vector2(left+.85f,-3.5f),new Vector2(left+.7f,-2.6f),new Vector2(left+.45f,-1.75f),new Vector2(left+.2f,-1.36f)});
         // Collision keeps the bank's full length; the drawn stone's top corner tucks in under the
         // painted bank's rounded end, so no corner of it pokes out past the turf.
+        // Below that, an angular rock face carries the bank's rounded end down to the water.
         var visual=new List<Vector2>(outline);
-        visual[0]=new Vector2(left+.62f,floor-.02f);visual[visual.Count-1]=new Vector2(left+.32f,-1.55f);
+        visual.RemoveRange(visual.Count-5,5);
+        visual[0]=new Vector2(left+.62f,floor-.02f);
+        visual.AddRange(new[]{new Vector2(left+.6f,-4.8f),new Vector2(left+.15f,-4.2f),new Vector2(left+.25f,-3.6f),new Vector2(left+.05f,-3f),
+            new Vector2(left+.2f,-2.5f),new Vector2(left+.12f,-2f),new Vector2(left+.32f,-1.6f)});
         return new Section("Connected approach shore",outline.ToArray(),new Vector3(left+.12f,floor,ApproachRiseStart-left-.12f)){VisualOutline=visual.ToArray()};
     }
     public static float RiverbedSurface(float x)=>-4.45f+.16f*Mathf.Sin(x*2.7f)+.07f*Mathf.Sin(x*5.9f);
@@ -271,12 +275,13 @@ public static class CaveTerrainLayout
             new Vector2(edge[edge.Length-1].x,Bottom),new Vector2(edge[0].x,Bottom) };
         return new Section(name,outline.ToArray());
     }
-    // The daylight shore ends in a broken cliff that steps down to the river in ledges and leans
-    // back between them, instead of one straight cut.
+    // The daylight shore ends in a broken cliff that steps down to the river in short ledges,
+    // instead of one straight cut. Every step lies below and beyond the one above, so no rock
+    // overhangs, and at the water line the rock reaches past the river's cut.
     public static Vector2[] DaylightShoreEnd(Vector2 end)=>new[]{
-        end+new Vector2(.26f,-.3f),end+new Vector2(.06f,-1.0f),end+new Vector2(.56f,-1.7f),end+new Vector2(.36f,-2.6f),
-        end+new Vector2(1.11f,-3.3f),end+new Vector2(.91f,-4.2f),end+new Vector2(1.76f,-5.0f),end+new Vector2(1.51f,-6.0f),
-        end+new Vector2(2.41f,-6.8f),end+new Vector2(2.31f,-7.8f),end+new Vector2(3.21f,-8.6f),end+new Vector2(3.81f,-10.4f),
+        end+new Vector2(.22f,-.32f),end+new Vector2(.3f,-1.0f),end+new Vector2(.75f,-1.55f),end+new Vector2(.85f,-2.5f),
+        end+new Vector2(1.35f,-3.0f),end+new Vector2(1.45f,-4.0f),end+new Vector2(2.0f,-4.6f),end+new Vector2(2.15f,-5.7f),
+        end+new Vector2(2.8f,-6.4f),end+new Vector2(3.0f,-7.6f),end+new Vector2(3.6f,-8.4f),end+new Vector2(4.0f,-10.4f),
         end+new Vector2(4.7f,-12.2f)};
     public static List<Section> Build()
     {

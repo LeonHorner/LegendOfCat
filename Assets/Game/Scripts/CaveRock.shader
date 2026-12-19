@@ -43,8 +43,8 @@ Shader "LegendOfCat/CaveRock"
             // distance to the nearest tapered end, y and z the band's reach outside and inside.
             // Effects use the ends as (phase, strength, unused).
             struct Input{float4 vertex:POSITION;float2 uv:TEXCOORD0;float4 ends:TEXCOORD1;};
-            struct Output{float4 vertex:SV_POSITION;float2 uv:TEXCOORD0;float2 world:TEXCOORD1;float3 ends:TEXCOORD2;};
-            Output vert(Input v){Output o;o.vertex=UnityObjectToClipPos(v.vertex);o.uv=v.uv;o.ends=v.ends.xyz;o.world=(mul(unity_ObjectToWorld,v.vertex).xy-_Origin.xy)/_Origin.z;return o;}
+            struct Output{float4 vertex:SV_POSITION;float2 uv:TEXCOORD0;float2 world:TEXCOORD1;float4 ends:TEXCOORD2;};
+            Output vert(Input v){Output o;o.vertex=UnityObjectToClipPos(v.vertex);o.uv=v.uv;o.ends=v.ends;o.world=(mul(unity_ObjectToWorld,v.vertex).xy-_Origin.xy)/_Origin.z;return o;}
 
             // A broad, slow tint keeps neighbouring tiles from reading as copies.
             float3 Stone(float2 world,float size) {
@@ -136,7 +136,9 @@ Shader "LegendOfCat/CaveRock"
             #if defined(CAVE_GLOW)
                 // Light drawn on top (spray, mist, ripples, dust): premultiplied, so alpha 0 adds it.
                 fixed4 glow=tex2D(_MainTex,i.uv);
-                float flicker=.8+.2*sin(_StreamClock*(3.1+i.ends.x*.37)+i.ends.x*6.28);
+                // A slow, gentle swell per sprite. (The phase carries the sprite's position, so it
+                // must not scale the rate: that made the foam pulse about ten times a second.)
+                float flicker=.88+.12*sin(_StreamClock*(.8+frac(i.ends.x*.37)*.5)+i.ends.x*6.28);
                 return fixed4(glow.rgb*_Shade*i.ends.y*flicker,0);
             #elif defined(CAVE_SHAFT)
                 // A soft beam through a crack in the roof: u across the beam, v down it. Dust sparkles drift through it.
@@ -178,11 +180,22 @@ Shader "LegendOfCat/CaveRock"
                 c.a=1;
             #elif defined(CAVE_RIM)
                 float inward=i.uv.y;
-                // Free ends taper to a rounded point over their last metre instead of a straight cut.
-                float cap=saturate(1-i.ends.x/.9);
-                float pinch=(i.ends.y+i.ends.z)*.5*(1-sqrt(1-cap*cap));
-                clip(min(inward+i.ends.y-pinch,i.ends.z-pinch-inward));
                 c=Band(i.uv.x,inward);
+                if(i.ends.w>.5){
+                    // A rocky free end: the grass rounds over in its last third of a metre, and the
+                    // stones below break off along an almost upright edge that follows the dark gaps.
+                    float top=saturate(1-i.ends.x/.35);
+                    clip(inward+i.ends.y-i.ends.y*(1-sqrt(1-top*top)));
+                    // Judged on a blurred sample (a coarse mip), so the edge follows whole stones, not grains.
+                    float v=_Ceiling>.5 ? _Strip.z+inward/_Strip.y : _Strip.z-inward/_Strip.y;
+                    float gaps=dot(tex2Dbias(_MainTex,float4(i.uv.x/_Strip.x,v,0,3.5)).rgb,float3(.299,.587,.114));
+                    clip(i.ends.x-(.1+saturate(inward)*.18+(gaps-.3)*.45));
+                }else{
+                    // Free ends taper to a rounded point over their last metre instead of a straight cut.
+                    float cap=saturate(1-i.ends.x/.9);
+                    float pinch=(i.ends.y+i.ends.z)*.5*(1-sqrt(1-cap*cap));
+                    clip(min(inward+i.ends.y-pinch,i.ends.z-pinch-inward));
+                }
                 clip(c.a-.5);
                 c.a=1;
                 // Light from above catches the boulder tops, so the walkable edge reads clearly.

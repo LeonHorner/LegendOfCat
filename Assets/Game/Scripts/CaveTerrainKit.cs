@@ -66,9 +66,6 @@ public static class CaveTerrainKit
         // front of the water.
         new Formation("cave-kit-formation-shore-spur",-9.2f,-5.8f,4.6f,4.6f,true,false,-3.1f){Cells="10:0,1e0,3f8,3fc,3fc,3fe,3fe,3fe,3fe,3fe"},
         new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true){Cells="15:0,ff,1ff,3ff,3ff,fff,3ffe,7ff0,7fe0,7fc0"},
-        // The ramp down into the cave: stones grown into the rock, with no line between band and stone.
-        new Formation("cave-kit-formation-ramp-upper",6,-10,7.8f,7.8f){Cells="16:0,f,1f,7f,ff,1ff,7ff,ffc,1ff8,7ff0,ffe0,ff80,fe00,fc00,f000,6000"},
-        new Formation("cave-kit-formation-ramp-lower",13.1f,-13.9f,8.2f,8.2f,depth:-3.045f){Cells="17:0,0,0,2,7,1f,3f,ff,1ff,3ff,ffe,3ff8,1fff0,1ffc0,1ff80,1ff00,1fc00"},
         // The entrance crown's broken end above the river, with boulders at the water line.
         new Formation("cave-kit-formation-crown-end",16.6f,-4.6f,7.2f,7.2f,true,false){Cells="15:0,0,e,1f,1f,3f,3f,7f,ff,cff,1ffe,3ffe,7ffe,7ffc,7ff0"},
         new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f){Cells="17:0,0,fe0,1ff0,1fffe,1ffff,1ffff,1ffff,1ffff,fe7f,0,0"},
@@ -81,9 +78,7 @@ public static class CaveTerrainKit
         // The upper path's bluff over the exit: its broken left face and the slope between its treads.
         new Formation("cave-kit-formation-bluff",184.2f,-3.6f,9,9,true,false){Cells="18:ffe0,1fff0,3fff0,3fff0,3fff8,3dff8,183f8,3fc,1fc,fc,fe,fe,fe,7e,7f,7f,3f,1f"},
         new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f){Cells="15:0,ff,1ff,3ff,3ff,7fff,7fff,7ff8,7fe0,7f80"},
-        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f){Cells="15:0,7f80,7fe0,7ff0,7ff0,7ffe,7fff,3bff,1ff,ff"},
-        // The daylight shore's end: a broken cliff stepping down to the river.
-        new Formation("cave-kit-formation-shore-end",243.6f,-5,7,10.5f,true){Cells="14:3f,3f,3f,7f,7f,7f,ff,ff,fe,1fc,1fc,1fc,1fc,3f8,3f8,3f0,7e0,fe0,1fe0,1fc0,1f80"}};
+        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f){Cells="15:0,7f80,7fe0,7ff0,7ff0,7ffe,7fff,3bff,1ff,ff"}};
     // Decoration sheets (1536 x 1024), drawn at their own density.
     public const string FloorProps="cave-kit-floor-props",HangingProps="cave-kit-hanging-props",HallDressing="cave-kit-hall-dressing";
     public const float PropPixelsPerMetre=220;

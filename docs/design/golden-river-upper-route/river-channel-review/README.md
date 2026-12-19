@@ -101,11 +101,11 @@ pixels per metre: boulders along floors (`cave-kit-ledge`), lobes under the roof
 faces steeper than 58 degrees (`cave-kit-side`), the hand-over from bare rock to
 grass (`cave-kit-transition`) and pebbles on the lake bed (`cave-kit-lake-bed`).
 Each rock formation is one painting generated to its collision silhouette, so no
-pieces overlap: the entrance edge, both halves of the entrance ramp, the hall
-boulder, the cleft steps, the spillway wall and steps, the seep column, the face
-at the end of the second gully, the daylight hollow's drop and riser, and outside
-the cave the broken ends of the entrance crown, the daylight shore and the exit
-bluff, and a rock outcrop where the river ends at the upstream bank.
+pieces overlap: the entrance edge, the hall boulder, the cleft steps, the
+spillway wall and steps, the seep column, the face at the end of the second gully,
+the daylight hollow's drop and riser, and outside the cave the broken ends of the
+entrance crown and the exit bluff, and a rock outcrop where the river ends at the
+upstream bank. The daylight shore's broken end is drawn in the bank's own stone.
 
 To move or add terrain, edit the contours in `CaveTerrainLayout.cs`; the bands
 follow without new artwork. A changed formation needs a new painting: generate it

@@ -59,4 +59,22 @@ they cover is not shaded.
 - Not run: the whole-level tests and the full suite (the machine's memory), and no
   CI. The level-one-curiosity preview was not launched.
 
-Still open: the maintainer playtest of these changes.
+## Round 6 follow-up (2026-12-19)
+
+Maintainer playtest of commit `0660a82`: six more points. Before/after:
+[sheet](cave-polish-round-6-before-after.jpg).
+
+| # | Feedback | Cause | Change |
+| --- | --- | --- | --- |
+| 1, 2 | The ramp's transition looks bad, with a gap; its painting looks laid on top of the rock; maintainers preferred the earlier ramp | The two round-5 ramp paintings met the entrance edge with a step and ended in a visible line over the stone | Reverted: the ramp is drawn by the boulder band again, as in round 4. Both paintings, their prompts and silhouettes are deleted |
+| 3 | The end cliff's texture doesn't match the platform, and its grass doesn't line up | The generated painting of the daylight shore's end used lighter, flatter stone and larger grass than the platform | The painting is deleted. The broken end is drawn in the platform's own stone tile, and its steps now only ever lead down and out, so nothing overhangs |
+| 4 | A bit of overhanging rock | Location not identified with certainty; the round-5 shore end leaned back under its ledges | The shore end no longer overhangs (see 3); the exact spot is being confirmed with maintainers |
+| 5 | This edge looks too round | The upstream bank's top band ended in the standard taper, a near semicircle over its last metre | That one free end now breaks off like rock: the grass rounds over in its last third of a metre and the stones below end along an almost upright edge that follows the dark gaps between them, judged on a blurred sample so it follows whole stones. An angular face of the bank's stone carries it down to the water |
+| 6 | The waterfall still flickers badly | Captured in Play mode, the flicker was not in the fall: the foam and mist where it lands pulsed about ten times a second. Their brightness swell used the sprite's position, about 96 to 104, as part of its rate. This dates from round 4 | The swell is slow (well under once a second) and gentle, independent of position. In 40 consecutive play frames, the frame-to-frame change in the foam fell from 2.7 to 0.3 grey levels and the component that flips every frame from 0.34 to 0.05 |
+
+Checks (local Unity Editor): route walk passes; full-speed race cave 34.26 s,
+surface 36.06 s; `CaveMaskBakingTests`, `DescentHazardTests`, `CaveGeometryTests`,
+`DescentCameraTests` and `SceneryRendererTests` 23 of 23. The coverage mask's
+pixels are unchanged. Not run: the whole-level tests, the full suite and CI.
+
+Still open: the maintainer playtest of these changes, and the location of point 4.

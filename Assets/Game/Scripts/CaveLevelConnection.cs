@@ -244,7 +244,10 @@ public sealed partial class CaveEntryStudy
         var lake=new Vector2(ArcAt(floor,along,shore-.6f),ArcAt(floor,along,wall.Right));
         gaps.Add(lake);
         // Each band ends half a metre past the middle of the transition piece, tapering beneath it.
+        // The upstream bank's free end breaks off like rock instead of tapering to a round point.
+        rockyStart=true;
         DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps);
+        rockyStart=false;
         DrawFloor(floor,along,entry-.5f,exit+.5f,boulders,ledge,_=>-3.025f,cliff,gaps);
         DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff,gaps);
         var pebbles=BandMaterial(CaveTerrainKit.Band.LakeBed,.9f);
@@ -410,6 +413,7 @@ public sealed partial class CaveEntryStudy
         return Vector2.Lerp(line[i-1],line[i],Mathf.InverseLerp(along[i-1],along[i],distance));
     }
     enum Facing{Upright,Normal,Hanging}
+    bool rockyStart;
     // Lays one kit band along a contour, or the stretch from..to of it, at constant scale: u is arc
     // length (times flip, from uStart), so the band never stretches. Upright bands stand straight
     // on gentle faces and turn with steeper ones; Normal bands (cliff faces) follow the face;
@@ -456,7 +460,8 @@ public sealed partial class CaveEntryStudy
             float u=uStart+flip*s;
             uv[j]=new Vector2(u,-outside);uv[j+1]=new Vector2(u,body);
             float toEnd=Mathf.Min(taperStart?s-from:99,taperEnd?to-s:99);
-            ends.Add(new Vector4(toEnd,outside,body,0));ends.Add(new Vector4(toEnd,outside,body,0));
+            float rocky=rockyStart&&taperStart&&from<.01f&&s-from<2?1:0;
+            ends.Add(new Vector4(toEnd,outside,body,rocky));ends.Add(new Vector4(toEnd,outside,body,rocky));
             if(i+1==count)continue;
             int t=6*i;
             triangles[t]=j;triangles[t+1]=j+1;triangles[t+2]=j+2;

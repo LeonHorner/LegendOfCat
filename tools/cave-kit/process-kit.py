@@ -402,7 +402,7 @@ def cells(alpha, width, height, size=0.5):
 
 # Formations in daylight are graded like the main route's banks (grass and boulders); the rest
 # like the cave's ledge band. The river spur keeps its whole shape (it stands free in the water).
-SUNLIT = ("entrance-edge", "crown-end", "shore-end", "bluff", "shore-spur")
+SUNLIT = ("entrance-edge", "crown-end", "bluff", "shore-spur")
 
 
 def lake_bed(folder):
@@ -451,8 +451,8 @@ def main():
         "foliage": lambda: sprite_sheet(args.raw, "foliage", "cave-kit-foliage"),
         **{"formation-" + n: (lambda n=n: formation(args.raw, n, turf=n in SUNLIT, depth=5.0 if n == "shore-spur" else 1.5))
            for n in ("entrance-edge", "hall-boulder", "cleft-steps", "spillway-wall", "spillway-steps",
-                     "seep-column", "hollow-drop", "riser", "gully-end", "ramp-upper", "ramp-lower",
-                     "crown-end", "shore-end", "bluff", "shore-spur")},
+                     "seep-column", "hollow-drop", "riser", "gully-end",
+                     "crown-end", "bluff", "shore-spur")},
     }
     for name, step in steps.items():
         if not args.only or name in args.only:

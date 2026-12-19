@@ -232,10 +232,10 @@ sources and their derivatives; no endorsement is implied.
   `cave-kit-hall-dressing.png`, `cave-kit-floor-props.png`,
   `cave-kit-hanging-props.png`, `cave-kit-foliage.png` and
   `cave-kit-lake-foam.png`, and one painting per rock formation
-  (`cave-kit-formation-entrance-edge.png`, `-ramp-upper`, `-ramp-lower`,
-  `-hall-boulder`, `-cleft-steps`, `-spillway-wall`, `-spillway-steps`,
-  `-seep-column`, `-gully-end`, `-hollow-drop`, `-riser`, and outside the cave
-  `-shore-spur`, `-crown-end`, `-bluff` and `-shore-end`); the fern grotto, spillway,
+  (`cave-kit-formation-entrance-edge.png`, `-hall-boulder`, `-cleft-steps`,
+  `-spillway-wall`, `-spillway-steps`, `-seep-column`, `-gully-end`,
+  `-hollow-drop`, `-riser`, and outside the cave `-shore-spur`, `-crown-end` and
+  `-bluff`); the fern grotto, spillway,
   daylight arch, plant sheet and fountain ruin (`fern-falls.png`,
   `old-spillway.png`, `fern-arch.png`, `cave-plants.png`, `ruin-v1.png`); and
   the materials `cave-rock-material.mat` and `entry-study-material.mat`.
@@ -243,7 +243,7 @@ sources and their derivatives; no endorsement is implied.
   gpt-6.1-terra, low reasoning effort) calling its built-in `image_gen` tool,
   one image per texture: the stone, bands, back wall and the first sprite sheets
   on 2026-12-12, the first eight formations, lake bed and lake foam on
-  2026-12-18, the other seven formations and the foliage sheet on 2026-12-19.
+  2026-12-18, the other four formations and the foliage sheet on 2026-12-19.
   The image
   model revision is not exposed by the tool. References were downscaled copies
   of the main route's `bank-wide-v3`, `bank-tall-ascent-v1`,
@@ -276,9 +276,8 @@ sources and their derivatives; no endorsement is implied.
   shape, with one painting per rock formation instead of overlapping bands; a
   wide, shallow lake that Mika wades through, drawn with the main river's water
   graded in the cave shader; and rock that covers the river only while Mika is
-  inside the cave, so the upper path keeps its view of the water; broken,
-  painted cliff ends instead of straight cuts, and a painted ramp whose stones
-  grow out of the rock. Review notes:
+  inside the cave, so the upper path keeps its view of the water; and broken
+  cliff ends instead of straight cuts. Review notes:
   [cave polish round 3](docs/design/golden-river-upper-route/cave-polish-round-3.md),
   [round 4](docs/design/golden-river-upper-route/cave-polish-round-4.md) and
   [round 5](docs/design/golden-river-upper-route/cave-polish-round-5.md).
