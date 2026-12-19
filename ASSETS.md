@@ -940,3 +940,14 @@ from above than in profile. The revised curl has a fuller section and
 a softly rounded tip. The original orange rings, cream bands and tail
 attachment are unchanged. Matched end-on and side renders informed
 the taper.
+
+The front turnaround guided the paired eye highlights, amber iris
+gradient and the warm pink inner ears. Following the user's request for
+a hollow shape, Codex deepened the actual ear surfaces and raised both
+rims in Blender 5.3.1. Figure 1.1 in the [Atlas of Ear Diseases of the
+Dog and Cat](https://catalogimages.wiley.com/images/db/pdf/9781405193269.excerpt.pdf)
+informed the shape. No atlas imagery is included. The inner shading
+uses ray casts against the sculpt, with the original painted fur still
+visible. Clay and textured turnarounds guided the depth and tip shape.
+The final ear-region check found no intersections between nonadjacent
+triangles, and the GLB reimport retained both meshes and the coat.
