@@ -380,8 +380,24 @@ def formation(folder, name, turf=False, depth=1.5, ppm=170):
     rgba = np.dstack([rgb, alpha * 255])
     out = (round(frame["w"] * ppm), round(frame["h"] * ppm))
     rgba = np.asarray(Image.fromarray(np.clip(rgba + 0.5, 0, 255).astype(np.uint8), "RGBA").resize(out, Image.LANCZOS)).astype(float)
-    report("cave-kit-formation-" + name, rgba, extra=f" frame {frame['x0']} {frame['y0']} {frame['w']} {frame['h']}")
+    report("cave-kit-formation-" + name, rgba, extra=f" frame {frame['x0']} {frame['y0']} {frame['w']} {frame['h']}"
+           f"\n  cells \"{cells(rgba[..., 3], frame['w'], frame['h'])}\"")
     save(rgba, "cave-kit-formation-" + name)
+
+
+def cells(alpha, width, height, size=0.5):
+    """Which half-metre cells of a formation frame hold paint (with one cell of margin), so the game
+    draws only those instead of the whole frame: "columns:row,row,..." with rows from the top and
+    each row a hexadecimal bit mask, bit i for column i from the left."""
+    cols, rows = int(np.ceil(width / size - 1e-6)), int(np.ceil(height / size - 1e-6))
+    h, w = alpha.shape
+    grid = np.zeros((rows, cols), bool)
+    for r in range(rows):
+        for c in range(cols):
+            block = alpha[int(r * h / rows):int((r + 1) * h / rows), int(c * w / cols):int((c + 1) * w / cols)]
+            grid[r, c] = (block > 8).any()
+    grid = ndimage.binary_dilation(grid, iterations=1)
+    return f"{cols}:" + ",".join(format(sum(1 << c for c in range(cols) if grid[r, c]), "x") for r in range(rows))
 
 
 # Formations in daylight are graded like the main route's banks (grass and boulders); the rest

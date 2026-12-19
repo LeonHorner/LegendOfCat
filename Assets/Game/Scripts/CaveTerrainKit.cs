@@ -53,6 +53,9 @@ public static class CaveTerrainKit
         public readonly bool OnFloor;
         // Depth in front of the cave's solid bodies (sunlit turf pieces sit a little further forward).
         public readonly float Depth;
+        // The half-metre cells of the frame that hold paint (process-kit.py prints them), so only
+        // those are drawn: "columns:row,row,..." from the top, each row a hexadecimal bit mask.
+        public string Cells;
         public Formation(string texture,float x,float y,float width,float height,bool turf=false,bool onFloor=true,float depth=0)
         {Texture=texture;Frame=new Rect(x,y,width,height);Turf=turf;OnFloor=onFloor;Depth=depth!=0?depth:turf?-3.07f:-3.04f;}
         public float Left=>Frame.xMin+.7f;
@@ -61,26 +64,26 @@ public static class CaveTerrainKit
     public static readonly Formation[] Formations={
         // A rock outcrop in the river hides where the water ends at the upstream bank: it stands in
         // front of the water.
-        new Formation("cave-kit-formation-shore-spur",-9.2f,-5.8f,4.6f,4.6f,true,false,-3.1f),
-        new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true),
+        new Formation("cave-kit-formation-shore-spur",-9.2f,-5.8f,4.6f,4.6f,true,false,-3.1f){Cells="10:0,1e0,3f8,3fc,3fc,3fe,3fe,3fe,3fe,3fe"},
+        new Formation("cave-kit-formation-entrance-edge",-.5f,-3.6f,7.2f,4.8f,true){Cells="15:0,ff,1ff,3ff,3ff,fff,3ffe,7ff0,7fe0,7fc0"},
         // The ramp down into the cave: stones grown into the rock, with no line between band and stone.
-        new Formation("cave-kit-formation-ramp-upper",6,-10,7.8f,7.8f),
-        new Formation("cave-kit-formation-ramp-lower",13.1f,-13.9f,8.2f,8.2f,depth:-3.045f),
+        new Formation("cave-kit-formation-ramp-upper",6,-10,7.8f,7.8f){Cells="16:0,f,1f,7f,ff,1ff,7ff,ffc,1ff8,7ff0,ffe0,ff80,fe00,fc00,f000,6000"},
+        new Formation("cave-kit-formation-ramp-lower",13.1f,-13.9f,8.2f,8.2f,depth:-3.045f){Cells="17:0,0,0,2,7,1f,3f,ff,1ff,3ff,ffe,3ff8,1fff0,1ffc0,1ff80,1ff00,1fc00"},
         // The entrance crown's broken end above the river, with boulders at the water line.
-        new Formation("cave-kit-formation-crown-end",16.6f,-4.6f,7.2f,7.2f,true,false),
-        new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f),
-        new Formation("cave-kit-formation-cleft-steps",60.8f,-20.3f,9,6),
-        new Formation("cave-kit-formation-spillway-wall",102.6f,-27.6f,7,7),
-        new Formation("cave-kit-formation-spillway-steps",108.4f,-22.8f,7.2f,4.8f),
-        new Formation("cave-kit-formation-seep-column",161.2f,-19.9f,9.9f,6.6f),
+        new Formation("cave-kit-formation-crown-end",16.6f,-4.6f,7.2f,7.2f,true,false){Cells="15:0,0,e,1f,1f,3f,3f,7f,ff,cff,1ffe,3ffe,7ffe,7ffc,7ff0"},
+        new Formation("cave-kit-formation-hall-boulder",22.6f,-15,8.4f,5.6f){Cells="17:0,0,fe0,1ff0,1fffe,1ffff,1ffff,1ffff,1ffff,fe7f,0,0"},
+        new Formation("cave-kit-formation-cleft-steps",60.8f,-20.3f,9,6){Cells="18:ff,ff,7ff,fff,ffc,ffc,7ffc,fff8,fff0,ff80,3ff00,3fc00"},
+        new Formation("cave-kit-formation-spillway-wall",102.6f,-27.6f,7,7){Cells="14:0,3ff0,3ff8,3ffc,3ffc,3ffc,3ffc,fc,7e,7e,7f,7f,7f,3f"},
+        new Formation("cave-kit-formation-spillway-steps",108.4f,-22.8f,7.2f,4.8f){Cells="15:7fc0,7fe0,7ff0,7ff0,7ff8,3ffc,3fe,1ff,ff,3f"},
+        new Formation("cave-kit-formation-seep-column",161.2f,-19.9f,9.9f,6.6f){Cells="20:0,f00,1f80,3fc0,3fc0,fffc0,fffe0,fffe0,fffff,fffff,7ffff,17ff,3ff,ff"},
         // The broken face at the end of the second seep gully, below the daylight hollow.
-        new Formation("cave-kit-formation-gully-end",180.2f,-16.2f,8.4f,8.4f),
+        new Formation("cave-kit-formation-gully-end",180.2f,-16.2f,8.4f,8.4f){Cells="17:1f000,1fc00,1ff00,1ff80,1ff80,ff00,7f00,7f00,7f00,3f00,7f00,7e00,3f80,3fff,3fff,3fff,1fff"},
         // The upper path's bluff over the exit: its broken left face and the slope between its treads.
-        new Formation("cave-kit-formation-bluff",184.2f,-3.6f,9,9,true,false),
-        new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f),
-        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f),
+        new Formation("cave-kit-formation-bluff",184.2f,-3.6f,9,9,true,false){Cells="18:ffe0,1fff0,3fff0,3fff0,3fff8,3dff8,183f8,3fc,1fc,fc,fe,fe,fe,7e,7f,7f,3f,1f"},
+        new Formation("cave-kit-formation-hollow-drop",188.6f,-11.6f,7.2f,4.8f){Cells="15:0,ff,1ff,3ff,3ff,7fff,7fff,7ff8,7fe0,7f80"},
+        new Formation("cave-kit-formation-riser",194.8f,-11.5f,7.2f,4.8f){Cells="15:0,7f80,7fe0,7ff0,7ff0,7ffe,7fff,3bff,1ff,ff"},
         // The daylight shore's end: a broken cliff stepping down to the river.
-        new Formation("cave-kit-formation-shore-end",243.6f,-5,7,10.5f,true)};
+        new Formation("cave-kit-formation-shore-end",243.6f,-5,7,10.5f,true){Cells="14:3f,3f,3f,7f,7f,7f,ff,ff,fe,1fc,1fc,1fc,1fc,3f8,3f8,3f0,7e0,fe0,1fe0,1fc0,1f80"}};
     // Decoration sheets (1536 x 1024), drawn at their own density.
     public const string FloorProps="cave-kit-floor-props",HangingProps="cave-kit-hanging-props",HallDressing="cave-kit-hall-dressing";
     public const float PropPixelsPerMetre=220;

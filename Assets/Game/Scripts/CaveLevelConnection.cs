@@ -353,8 +353,34 @@ public sealed partial class CaveEntryStudy
     void DrawFormation(CaveTerrainKit.Formation formation)
     {
         var material=RockMaterial();material.mainTexture=CaveTerrainKit.Load(formation.Texture);
-        material.EnableKeyword("CAVE_SHELF");material.renderQueue=2455;
-        MeshObject("Cave formation "+formation.Texture,Rectangle(formation.Frame),formation.Frame,formation.Depth,material);
+        // Drawn before the solid bodies: the stone a painting covers is then never shaded at all.
+        material.EnableKeyword("CAVE_SHELF");material.renderQueue=1990;
+        var frame=formation.Frame;
+        if(string.IsNullOrEmpty(formation.Cells)){MeshObject("Cave formation "+formation.Texture,Rectangle(frame),frame,formation.Depth,material);return;}
+        // Only the painted cells: each row's runs of cells become one quad.
+        var parts=formation.Cells.Split(':');int columns=int.Parse(parts[0]);var rows=parts[1].Split(',');
+        float cellWidth=frame.width/columns,cellHeight=frame.height/rows.Length;
+        var vertices=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
+        for(int r=0;r<rows.Length;r++){
+            long bits=System.Convert.ToInt64(rows[r],16);
+            float top=frame.yMax-r*cellHeight,bottom=top-cellHeight;
+            for(int c=0;c<columns;){
+                if((bits>>c&1)==0){c++;continue;}
+                int end=c;while(end<columns&&(bits>>end&1)==1)end++;
+                float left=frame.x+c*cellWidth,right=frame.x+end*cellWidth;
+                int start=vertices.Count;
+                foreach(var corner in new[]{new Vector2(left,bottom),new Vector2(right,bottom),new Vector2(left,top),new Vector2(right,top)}){
+                    vertices.Add(new Vector3(corner.x,corner.y,formation.Depth));
+                    uv.Add(new Vector2((corner.x-frame.x)/frame.width,(corner.y-frame.y)/frame.height));
+                }
+                triangles.AddRange(new[]{start,start+2,start+1,start+1,start+2,start+3});
+                c=end;
+            }
+        }
+        var mesh=new Mesh{name="Cave formation "+formation.Texture};owned.Add(mesh);
+        mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();
+        var item=new GameObject(mesh.name,typeof(MeshFilter),typeof(MeshRenderer));item.transform.SetParent(transform,false);
+        item.GetComponent<MeshFilter>().sharedMesh=mesh;item.GetComponent<MeshRenderer>().sharedMaterial=material;
     }
     static CaveTerrainKit.Formation Formation(string name)=>
         System.Array.Find(CaveTerrainKit.Formations,f=>f.Texture.EndsWith(name));
