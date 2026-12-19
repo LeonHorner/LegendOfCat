@@ -1,6 +1,8 @@
 # Forward cave implementation progress — 2026-11-12
 
-Historical intermediate review notes. The subsequent [playable test candidate](cave-test-run-evidence/README.md) records the completed local test/build pass, current evidence and reproduction instructions. The checklist below predates the final test candidate and is retained as development history, not its current task list.
+Review media and raw evidence of earlier iterations are no longer in the repository; they remain in Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).
+
+Historical intermediate review notes. The subsequent playable test candidate records the completed local test/build pass, current evidence and reproduction instructions. The checklist below predates the final test candidate and is retained as development history, not its current task list.
 
 The route now rejoins ascent bank 49, approximately 322 world units beyond entry bank 10. Checkpoint 2 and the finale remain downstream. Forward traversal, reversible entry, local catch return and whole-level completion pass the six targeted route/water/camera tests in `artifacts/cave-natural-edges.xml`.
 

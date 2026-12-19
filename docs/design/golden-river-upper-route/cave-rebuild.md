@@ -1,6 +1,8 @@
 # Cave terrain rebuild
 
-The owner rejected the terrain-correction candidate on 2026-11-14. Its screenshots and prior 236-test result are historical evidence, not acceptance of this rebuild.
+Review media and raw evidence of earlier iterations are no longer in the repository; they remain in Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).
+
+Maintainers rejected the terrain-correction candidate on 2026-11-14. Its screenshots and prior 236-test result are historical evidence, not acceptance of this rebuild.
 
 ## Scope and sequencing
 
@@ -10,7 +12,7 @@ The first visual review gate is the actual level entrance, both shore connection
 
 ## Current implementation
 
-The owner subsequently removed the hard memory cap and prioritized Golden River startup performance. Memory measurements remain informational and must not limit artwork quality.
+Maintainers subsequently removed the hard memory cap and prioritized Golden River startup performance. Memory measurements remain informational and must not limit artwork quality.
 
 - `CaveTerrainLayout` supplies both rock meshes and source polygons for a static manual `CompositeCollider2D`. Moving main supports remain independent.
 - Opaque rock bodies extend to Y -42. Vegetation is a separate layer and cannot punch holes through solid rock. Exposed contact spans exclude buried portions and merge adjoining coplanar crowns.
@@ -34,7 +36,7 @@ The rebuilt Windows preview measured 486.8 ms for the first `OpenLevelOne` const
 
 ### Approved concept implementation
 
-The owner approved [this new entrance concept](approved-entrance-concept.png) and requested its in-game implementation. It supersedes the earlier thin curved-overhang treatment as the entrance target. Concept approval is not acceptance of the game captures or the rest of the route.
+Maintainers approved [this new entrance concept](approved-entrance-concept.jpg) and requested its in-game implementation. It supersedes the earlier thin curved-overhang treatment as the entrance target. Concept approval is not acceptance of the game captures or the rest of the route.
 
 The entrance now uses separate native left cliff and massive right cliff paintings, a quieter recessed alcove and a slate-only foundation material. The two right-hand main landings (ascent 11 and 12) belong to the same solid cliff, with their original contact heights and widths preserved. The old ascent-12 painting and collider are replaced together. A shallow top cleft separates their contacts; the normal route can continue by jumping as before. Below them, the wide overhang is visibly anchored in the larger cliff rather than forming a thin arm.
 
@@ -44,13 +46,13 @@ See [source images, exact production prompts and decisions](concept-entry-assets
 
 ### Connected approach correction
 
-The owner requested a continuous connection instead of the hard cut between the preceding bank and entrance, then rejected the small three-terrace candidate. Ascent platform 9 now joins the shared terrain registration through a continuous gently curved rock rise. The grass follows the same sampled curve as collision. Static-incline grounding follows the surface tangent so walking, standing without drift and jumping work; moving-support behavior remains independently tested. The legacy platform painting/collider is replaced, not overlaid.
+Maintainers requested a continuous connection instead of the hard cut between the preceding bank and entrance, then rejected the small three-terrace candidate. Ascent platform 9 now joins the shared terrain registration through a continuous gently curved rock rise. The grass follows the same sampled curve as collision. Static-incline grounding follows the surface tangent so walking, standing without drift and jumping work; moving-support behavior remains independently tested. The legacy platform painting/collider is replaced, not overlaid.
 
 The wet-shore outline is rounded and extends in front of the hidden water-mask edge. The upstream river foundation has an irregular top instead of a straight lower water cut. The preceding bank stays behind the river; the dry throat stays in front. Actual controller traversal verifies the connection in both directions.
 
-See `rebuild-evidence/natural-approach-960.png`, the 640-pixel/grayscale variants, and `natural-bank-physics.txt`. The older connected-approach images and three-terrace validation are retained as owner-rejected history.
+See `rebuild-evidence/natural-approach-960.png`, the 640-pixel/grayscale variants, and `natural-bank-physics.txt`. The older connected-approach images and three-terrace validation are retained as maintainer-rejected history.
 
-The actual approach, descent into the first closed passage and reverse entrance are recorded in [rebuild evidence](rebuild-evidence/README.md), alongside color and grayscale camera poses. Evaluate the wet shoreline contacts, permanent throat, contact correspondence and material consistency in motion before extending this art treatment. The first slice is a review candidate, not owner-accepted final art.
+The actual approach, descent into the first closed passage and reverse entrance are recorded in rebuild evidence, alongside color and grayscale camera poses. Evaluate the wet shoreline contacts, permanent throat, contact correspondence and material consistency in motion before extending this art treatment. The first slice is a review candidate, not maintainer-accepted final art.
 
 The remaining full-route artwork is intentionally not presented as finished. The stronger climbing return currently uses the same shared solid model as a tested geometry prototype. Earlier evidence does not substitute for this revision's checks.
 

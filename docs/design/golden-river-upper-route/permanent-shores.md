@@ -1,8 +1,10 @@
 # Permanent cave shores
 
-Current follow-up: [terrain consistency corrections](terrain-corrections.md). The owner found defects in the first shore candidate; its original screenshots are historical, not accepted artwork. The correction bounds the backdrop, repairs joins/supports and restores terrain detail density.
+Review media and raw evidence of earlier iterations are no longer in the repository; they remain in Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).
 
-This replaces the rejected campaign integration recorded in `connected-cave-review.md`. The accepted isolated entrance remains the art reference; the former camera-depth/layer transition and rectangular overlaid banks are removed. PR #79 remains a draft for owner review.
+Current follow-up: [terrain consistency corrections](terrain-corrections.md). Maintainers found defects in the first shore candidate; its original screenshots are historical, not accepted artwork. The correction bounds the backdrop, repairs joins/supports and restores terrain detail density.
+
+This replaces the rejected campaign integration recorded in `connected-cave-review.md`. The accepted isolated entrance remains the art reference; the former camera-depth/layer transition and rectangular overlaid banks are removed. PR #79 remains a draft for maintainer review.
 
 ## Landscape and collision
 
@@ -30,10 +32,10 @@ Build with `CaveEntryStudyReview.BuildPreview`, then launch with `--preview-view
 
 `IntegratedCaveReview.Record` records actual 0.02-second physics simulation, continuous camera tracking and unchanged renderer states. It tests upstream approach, complete forward connection, descending the exit again, the central miss and recovery return, every entrance ledge in reverse, water falls above the cave, pause, retry and restart. Normal-speed recordings are sampled at 10 fps; exact frame-count files exclude stale frames from older captures. Scripted timing is not human timing.
 
-Final executed results and captures are in [permanent-shore evidence](permanent-shore-evidence/README.md). Earlier connected-route evidence is historical and does not validate this revision. Asset prompts, refinement decisions and original output names are in [asset provenance](permanent-shore-assets.json) and `ASSETS.md`.
+Final executed results and captures are in permanent-shore evidence. Earlier connected-route evidence is historical and does not validate this revision. Asset prompts, refinement decisions and original output names are in [asset provenance](permanent-shore-assets.json) and `ASSETS.md`.
 
 ## Ownership and remaining acceptance
 
 The same branch and draft PR #79 own this sequential feature. No concurrent agent changes or shared mutable Unity project are involved. Water PR #61 remains separate; this feature preserves existing animation and uses the optional spatial controller hazard hook. No packages, abilities, items or persistent-data formats are added.
 
-Owner visual acceptance, human timing and same-hardware frame-rate measurements remain pending. The direct scripted traversal is below the earlier roughly 60-second target; it must not be presented as satisfying a human-duration target. The PR stays draft during this review. Exact-head Windows/Linux player and launcher builds, package checks and merge-ready are later final PR gates. Merging and releasing are excluded.
+Maintainer visual acceptance, human timing and same-hardware frame-rate measurements remain pending. The direct scripted traversal is below the earlier roughly 60-second target; it must not be presented as satisfying a human-duration target. The PR stays draft during this review. Exact-head Windows/Linux player and launcher builds, package checks and merge-ready are later final PR gates. Merging and releasing are excluded.

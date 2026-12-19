@@ -2,11 +2,11 @@
 
 ## Superseded composition
 
-The user rejected the open cave composition in the playable preview on 2026-11-10: exposed water/wall cuts, detached rock pieces, an entry unlike the reference, insufficient enclosure and a floating fountain. The [enclosed cave redesign plan](cave-polish-plan.md) governs the next revision. The implementation and measurements below describe the previous prototype and do not establish visual acceptance.
+Maintainers rejected the open cave composition in the playable preview on 2026-11-10: exposed water/wall cuts, detached rock pieces, an entry unlike the reference, insufficient enclosure and a floating fountain. The [enclosed cave redesign plan](cave-polish-plan.md) governs the next revision. The implementation and measurements below describe the previous prototype and do not establish visual acceptance.
 
 ## Current direction — 2026-11-10
 
-The user rejected the elevated garden and its position-dependent renderer reveal. The replacement is a permanent dry cleft below the riverbank, with two small shore openings, a concealed local catch, a dry rooted fountain niche and a separate ascent. The entry and niche reference paintings in this directory define the visual target; they are not runtime background panels.
+Maintainers rejected the elevated garden and its position-dependent renderer reveal. The replacement is a permanent dry cleft below the riverbank, with two small shore openings, a concealed local catch, a dry rooted fountain niche and a separate ascent. The entry and niche reference paintings in this directory define the visual target; they are not runtime background panels.
 
 The main route, checkpoints and finale retain their existing collision definitions. Water remains animated and hazardous between the two shore openings, including above the underground room. No collectible, optional checkpoint, ability or save-format change is introduced. `FutureCollectibleAnchor` reserves an empty location beside the fountain.
 

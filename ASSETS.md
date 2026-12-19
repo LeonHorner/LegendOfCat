@@ -244,8 +244,9 @@ sources and their derivatives; no endorsement is implied.
   model revision is not exposed by the tool. References were downscaled copies
   of the main route's `bank-wide-v3`, `bank-tall-ascent-v1`,
   `river-rock-groups-v3`, `shelf-root`, `river-water-v2` and `ruin-v1`, the
-  main-route capture `docs/design/golden-river-main-route/start.png` and the
-  approved entrance concept; each formation prompt also attached its collision
+  a capture of the main route's start (no longer in the repository) and the
+  approved entrance concept
+  (`docs/design/golden-river-upper-route/approved-entrance-concept.jpg`); each formation prompt also attached its collision
   silhouette from `tools/cave-kit/formation-masks/` as a layout template.
   Prompts: `tools/cave-kit/prompt-*.txt`. The grotto, spillway, arch, plants
   and ruin come from OpenAI image generation, 2026-11-10 to 2026-11-21; prompts
@@ -440,6 +441,20 @@ The following are original procedural geometry, shaders or UI drawn in code unde
 - **Human decisions:** a naturally proportioned cat, a cartoon owl influence and
   painted 2D worlds with clear platform and background separation; 2.5D rejected.
   See [reference prompts](docs/design/reference-prompts.md).
+
+### River cave concept references
+
+- **Files:** `docs/design/golden-river-upper-route/approved-entrance-concept.jpg`,
+  `descent-entry-reference.jpg`, `descent-niche-reference.jpg`.
+- **Source:** OpenAI image generation, November 2026 (the entry and niche
+  references by 2026-11-10, the entrance concept by 2026-11-14). Their own
+  prompts are not in the repository. Converted from PNG to JPEG (quality 88, full
+  1672 x 941 resolution) on 2026-12-19.
+- **License:** project license.
+- **Human decisions:** maintainers approved the entrance concept as the visual
+  target of the cave entrance; the entry and niche references set the style of the
+  first cave paintings. Paintings generated from them are recorded in
+  `descent-assets.json` and `concept-entry-assets.json` in the same folder.
 
 ### Legacy boss references
 

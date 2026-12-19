@@ -2,13 +2,13 @@
 
 ## Status and authority
 
-Planning revision, 2026-11-10. The user's latest in-game review rejects the open platform hall, the entry's distance from the approved reference, exposed texture boundaries, rectangular water cutoffs, loose painted specks and the floating fountain. This plan supersedes the current dry-descent composition. Existing traversal tests establish prototype reachability, not visual acceptance. No implementation or art acceptance is implied by this document.
+Planning revision, 2026-11-10. The latest maintainer in-game review rejects the open platform hall, the entry's distance from the approved reference, exposed texture boundaries, rectangular water cutoffs, loose painted specks and the floating fountain. This plan supersedes the current dry-descent composition. Existing traversal tests establish prototype reachability, not visual acceptance. No implementation or art acceptance is implied by this document.
 
 Retain the approved entry and niche reference images in this directory. Preserve the obvious main route, visible hazardous river outside two small dry shore connections, unchanged movement and camera scale, main checkpoint ownership, a concealed local catch, a separate return and an empty future collectible anchor. No new ability, enemy, collectible, save format, package or rendering pipeline is needed. PR #79 remains draft.
 
 ### Forward destination correction
 
-The user explicitly rejects a circular detour returning close to its entrance. The cave must be a forward alternative through the level, emerging substantially later along the main route. The existing rejoin at ascent platform 14 is superseded. Survey a later broad landing and the intervening main-route checkpoints before fixing the new endpoint; preserve mandatory checkpoint progression and do not bypass checkpoint 2 or the finale. Choose the exit for meaningful visible forward progress, then fit the cave's length and pacing to that connection. No exact platform or distance is approved yet.
+Maintainers explicitly reject a circular detour returning close to its entrance. The cave must be a forward alternative through the level, emerging substantially later along the main route. The existing rejoin at ascent platform 14 is superseded. Survey a later broad landing and the intervening main-route checkpoints before fixing the new endpoint; preserve mandatory checkpoint progression and do not bypass checkpoint 2 or the finale. Choose the exit for meaningful visible forward progress, then fit the cave's length and pacing to that connection. No exact platform or distance is approved yet.
 
 The main travel direction underground is forward, with descent, short local bends, fountain discovery and an ascending exit near the far end. Do not spend most traversal time going away from the destination and doubling back. The reversible entry and short local catch recovery are intentional exceptions; they do not define the main route. The second small dry shore opening must move with the later exit, retaining dangerous visible water throughout the intervening main route.
 

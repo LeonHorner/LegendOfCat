@@ -1,6 +1,6 @@
 # Concealed garden storyboard - 2026-11-09
 
-Owner-confirmed requirements: an inconspicuous entrance with a small hint, then
+Maintainer-confirmed requirements: an inconspicuous entrance with a small hint, then
 complete disappearance of the normal route from the camera view. The garden is
 revealed only after the separate passage. This supersedes v1's exposed layout.
 

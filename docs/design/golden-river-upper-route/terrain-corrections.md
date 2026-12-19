@@ -1,6 +1,8 @@
 # Terrain consistency corrections — 2026-11-13
 
-Owner screenshots rejected the previous shoreline review candidate: the fissure backdrop covered the main route, source images met at vertical cuts, recovery supports faded into nothing, an old catch shelf remained at the exit, and broad exit paintings were visibly enlarged. Passing physics checks did not establish visual acceptance.
+Review media and raw evidence of earlier iterations are no longer in the repository; they remain in Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).
+
+Maintainer screenshots rejected the previous shoreline review candidate: the fissure backdrop covered the main route, source images met at vertical cuts, recovery supports faded into nothing, an old catch shelf remained at the exit, and broad exit paintings were visibly enlarged. Passing physics checks did not establish visual acceptance.
 
 ## Changes
 
@@ -20,4 +22,4 @@ Owner screenshots rejected the previous shoreline review candidate: the fissure 
 
 The actual-physics capture now includes four additional targeted poses: main route above the chamber, entrance floor overlap, return-bank join, and main route above the exit. These are checked alongside the previous entrance, fountain, hidden catch, recovery, outer mouth and rejoin poses in color at 960x540/640x360 and grayscale. Continuous forward/reverse recordings remain separate from deliberately placed review poses.
 
-See [current correction evidence](terrain-correction-evidence/README.md) for executed checks. Earlier `permanent-shore-evidence` is retained as the owner-rejected candidate, not current approval. Entry/shore composition and final art acceptance remain under owner review; this correction does not establish the complete level as polished or satisfy the human-duration/performance gates. PR #79 remains draft. No merge or release is authorized.
+See current correction evidence for executed checks. Earlier `permanent-shore-evidence` is retained as the maintainer-rejected candidate, not current approval. Entry/shore composition and final art acceptance remain under maintainer review; this correction does not establish the complete level as polished or satisfy the human-duration/performance gates. PR #79 remains draft. No merge or release is authorized.

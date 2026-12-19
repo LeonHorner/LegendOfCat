@@ -2,7 +2,7 @@
 
 Current integration: see [Permanent cave shores](permanent-shores.md). The isolated-scope statements below describe the earlier study stage; the subsequent first campaign integration was rejected.
 
-On 2026-11-13 the owner accepted the entrance and short passage after the painted-contact correction, then authorized extending that design. The accepted entrance paintings, Mika collider, motor, camera scale and corrected ledge contacts are retained.
+On 2026-11-13 maintainers accepted the entrance and short passage after the painted-contact correction, then authorized extending that design. The accepted entrance paintings, Mika collider, motor, camera scale and corrected ledge contacts are retained.
 
 This iteration extends the same playable study through the former end wall, under a continuous overhang, down two attached rock steps into a fountain alcove and up the opposite side. The new right-hand steps remain an explicit review endpoint. This is the next bounded visual review, not completion of the full 60-second route or its much-later campaign rejoin.
 

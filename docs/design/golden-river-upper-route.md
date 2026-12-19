@@ -1,8 +1,20 @@
 # Golden River upper route
 
+The river cave beneath Golden River is an optional, harder and faster shortcut
+between ascent banks 10 and 39 (issue #72). Its current route, controls for a
+local playtest and the maintainer playtest checklist are in the
+[river cave playtest guide](golden-river-upper-route/river-channel-review/README.md).
+The latest art and layout changes are recorded in
+[cave polish round 3](golden-river-upper-route/cave-polish-round-3.md) and
+[round 4](golden-river-upper-route/cave-polish-round-4.md).
+
+The dated sections below record earlier iterations, newest first. Review media and
+raw evidence of those iterations are no longer in the repository; they remain in
+Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).
+
 ## Visual pass, 2026-11-27
 
-Paul's play session reported nine visual problems. Each now has a review still (`fix1` to `fix9` in `GoldenRiverReview -upperReview`):
+A maintainer play session reported nine visual problems. Each now has a review still (`fix1` to `fix9` in `GoldenRiverReview -upperReview`):
 
 1. The approach shore's plain stone body is tucked behind its painted bank, so no flat slab shows past the boulders.
 2. The entrance crown no longer has the concept-roof and entry-module paintings over it. It uses the same painted bank and cliff stone as the exit.
@@ -16,7 +28,7 @@ Paul's play session reported nine visual problems. Each now has a review still (
 
 ## Playability revision: secret shortcut, 2026-11-27
 
-A playability review found the cave could be walked end to end, nothing could fail, the waterfall pool was fake water, players entered by accident and the route was slower than the surface. Paul accepted every proposed change and chose a secret shortcut: the cave is harder and faster than the surface. The [current route, timing check and frame-time logging](golden-river-upper-route/river-channel-review/README.md) supersede the sections below. The standalone entrance study, the rejected bank-49 route code and the review media of earlier prototypes were removed. Their paintings were archived in `Assets/Game/Art/GoldenRiverArchive`, which was removed from the repository on 2026-12-12; they remain in Git history.
+A playability review found the cave could be walked end to end, nothing could fail, the waterfall pool was fake water, players entered by accident and the route was slower than the surface. Maintainers accepted every proposed change and chose a secret shortcut: the cave is harder and faster than the surface. The [current route, timing check and frame-time logging](golden-river-upper-route/river-channel-review/README.md) supersede the sections below. The standalone entrance study, the rejected bank-49 route code and the review media of earlier prototypes were removed. Their paintings were archived in `Assets/Game/Art/GoldenRiverArchive`, which was removed from the repository on 2026-12-12; they remain in Git history.
 
 ## River-carved slate playtest — 2026-11-20
 
@@ -32,7 +44,7 @@ The elevated garden and its renderer reveal were rejected. The authorized replac
 
 ## Concealed garden prototype - 2026-11-10
 
-The owner authorized implementation and a playable preview after confirming the
+Maintainers authorized implementation and a playable preview after confirming the
 subtle entrance and complete separation from the main-route camera. This is the
 historical rejected prototype; the exposed shelf chain and open garden illustrations below
 are superseded. Actual player review of this revision is pending; keep PR #79 draft.
@@ -77,7 +89,7 @@ no main-platform contact inside the climbing/court camera crops, and visibility
 of the rejoin before descent. The focused scripted garden run completed in 28.98
 seconds of simulated game time; this is not a human timing/difficulty measurement.
 
-Current [normal-speed garden loop](golden-river-upper-route/garden-evidence/garden-loop.mp4)
+Current normal-speed garden loop
 and color/grayscale 960/640-pixel stills are in garden-evidence. Reviewed the
 ordinary-wall entrance, enclosed ascent, complete court/tree framing and visible
 rejoin. The local Windows development preview built successfully and its packed
@@ -86,7 +98,7 @@ Linux build, full final CI or player acceptance is claimed for this draft revisi
 
 ## Player review - 2026-11-09
 
-The owner played the preview and rejected this first implementation as very
+Maintainers played the preview and rejected this first implementation as very
 boring and unspectacular. The geometry/physics checks below remain technical
 evidence only; they do not establish an accepted exploration experience.
 PR #79 is back in draft and #72 remains incomplete.
@@ -101,14 +113,14 @@ and a distinct return path. Preserve known movement, visible landings, safe fall
 and the accepted main route. Do not solve the feedback by lengthening the same
 shelf chain or adding an unapproved collectible or ability.
 
-The owner selected the hidden ruin garden on 2026-11-09: enter through a breached
+Maintainers selected the hidden ruin garden on 2026-11-09: enter through a breached
 wall into an overgrown, surprising place. The collapsed lookout alternative is
 not being pursued. This approves the concept direction; the spatial proposal
 and revised gameplay still require review.
 
 ### Confirmed concealment requirement
 
-The owner clarified and confirmed that the entrance must be inconspicuous, with
+Maintainers clarified and confirmed that the entrance must be inconspicuous, with
 only a small visual hint. After entry, the normal route must disappear completely
 from the camera view. The garden itself must not be visible or advertised from
 the main route. Return to the main route happens later, after exploring the
@@ -125,7 +137,7 @@ Rejoin visibility is restored before the player commits to the final descent.
 Verify concealment with actual camera crops, not just decoration covering the
 main route in a concept picture. Preserve the optional choice and main recovery.
 
-The [three-view v2 storyboard](golden-river-upper-route/garden-concept-v2-storyboard.png)
+The three-view v2 storyboard
 shows this progression without a main-route lane under the passage or garden.
 See [provenance and limitations](golden-river-upper-route/garden-concept-v2.md).
 
@@ -139,7 +151,7 @@ independent below. The discovery is environmental, with no collectible, checkpoi
 override or new ability. A single painted overview is for concept review only;
 it is not collision, camera, gameplay or final-art evidence.
 
-See [garden spatial concept v1](golden-river-upper-route/garden-concept-v1.png).
+See garden spatial concept v1.
 The image proposes enclosure, the reveal, material palette and return location.
 Its nearly continuous terrace is not the final traversal: the playable prototype
 must add deliberate short gaps, broken interior treads and a distinct descending
@@ -187,30 +199,27 @@ includes each optional landing, falls from every shelf, unchanged checkpoint 1,
 manual retry, pause and full restart. These are actual physics/input simulations,
 not teleported reachability assertions or human playtests.
 
-The [normal-speed loop](golden-river-upper-route/optional-loop.mp4) is a complete
+The normal-speed loop is a complete
 7.84-second scripted input traversal from entry to rejoin, sampled every four
 50 Hz physics ticks and encoded at 12.5 fps. No velocity writes or teleports occur
 during traversal. This timing excludes choosing/learning the detour and is not a
 first-player completion time or performance measurement.
 
-The [complete beginning-to-exit run](golden-river-upper-route/whole-level.mp4)
+The complete beginning-to-exit run
 includes the upper loop, both main checkpoints and the accepted finale, without
 a retry. It covers 334.12 seconds of simulated game time at normal playback speed.
 This is a deterministic input recording, not a human 4-6 minute pacing result.
 Inspected entry/leftward choice, upper crossing, descent/rejoin and exit frames
 from this continuous recording as well as the focused loop. The
-[grayscale loop](golden-river-upper-route/optional-loop-gray.mp4) provides the same
+grayscale loop provides the same
 small-window motion without hue cues. No new timing or FPS target is inferred.
 
 Reviewed 960x540/640x360 color stills and 640x360 grayscale: crisp shelf tops,
 solid darker fronts, a visible first shelf beside broad ground, an arch grounded
 on the lookout, and the broad rejoin below the final shelf. The next descending
 landing remains in view. Backgrounds remain the existing unfinished #73 baseline;
-the reused arch is placeholder discovery art.
-
-- [Entrance](golden-river-upper-route/upper-entrance-640.png)
-- [Lookout in grayscale](golden-river-upper-route/upper-lookout-640-gray.png)
-- [Descent and broad rejoin](golden-river-upper-route/upper-descent-640.png)
+the reused arch is placeholder discovery art. The stills covered the entrance,
+the lookout in grayscale, and the descent and broad rejoin.
 
 ## Reproduction
 

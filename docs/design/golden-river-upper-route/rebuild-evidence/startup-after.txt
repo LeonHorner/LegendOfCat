@@ -1,3 +1,0 @@
-Cave terrain startup: 62,8 ms
-Cave coverage startup: 3,8 ms
-Golden River review construction: 802,1 ms

@@ -1,6 +1,6 @@
 # Hidden ruin garden concept - 2026-11-09
 
-Superseded spatial composition: the owner subsequently required a subtle hint
+Superseded spatial composition: maintainers subsequently required a subtle hint
 at the entrance and complete disappearance of the main route after entry. This
 open garden directly above a visible main route does not meet that requirement.
 Retain it only as a garden mood/material reference, not the proposed layout.
@@ -11,7 +11,7 @@ exec-036b1e6c-f7fe-4abb-a495-665b268e5a48.png. The only input was the project's
 original upper-entrance-960.png screenshot, used as palette/material reference.
 Existing ASSET-LICENSE.md generated-art terms apply; no external asset was used.
 
-Human decision: the owner rejected the shelf-chain route and chose a hidden,
+Human decision: maintainers rejected the shelf-chain route and chose a hidden,
 overgrown ruin garden entered through a broken wall. Codex proposed the sheltered
 tree/fountain courtyard and ruined-arcade return to give it a distinct spatial
 identity. This concept is not approved production art or actual gameplay evidence.

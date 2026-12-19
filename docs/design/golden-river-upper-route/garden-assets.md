@@ -1,6 +1,6 @@
 # Hidden garden gameplay assets - 2026-11-09
 
-The owner authorized implementing the concealed-garden direction and opening a
+Maintainers authorized implementing the concealed-garden direction and opening a
 playable preview. This revision remains in draft for actual gameplay review.
 
 Original built-in OpenAI image-generation assets, exact model identifier not
