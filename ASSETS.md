@@ -955,3 +955,8 @@ triangles, and the GLB reimport retained both meshes and the coat.
 Review of the rotating head revealed a pale wedge behind one ear and a
 gray patch beside the cheek stripe. Both are blended with the surrounding
 fur, preserving the ear outline and the original stripe colors.
+
+An orbit just behind the ears revealed a slight hook near each tip.
+The uppermost part of the inner rim now tapers into the rounded apex.
+The revised sculpt was compared with the previous shape from matched
+angles and checked for intersections across the body surface.
