@@ -909,3 +909,9 @@ and reduces a gray patch behind the shoulder. The whiskers follow the
 painted follicles and fan out in warm ivory. Low muzzle views and checks
 against the facial surface confirmed the ten strand roots sit inside the
 whisker pads.
+
+The rear coat study blends an angular patch below the tail into the
+cream undercoat. The back stripes meet along a feathered line sampled
+from the existing dark orange markings, following the overhead reference.
+Both changes are confined to the packed coat texture. The overhead,
+rear and side comparisons retain the same silhouettes.
