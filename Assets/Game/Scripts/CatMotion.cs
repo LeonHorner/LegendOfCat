@@ -8,6 +8,8 @@ public sealed class CatMotion
     public const float CoyoteTime = 0.10f, BufferTime = 0.12f, ReleaseSpeed = 5;
     public Vector2 Velocity { get; private set; }
     public bool Jumped { get; private set; }
+    // Counts every jump that starts, so a drawing running at its own rate never misses one.
+    public int JumpStarts { get; private set; }
     float move, pulse, grace, buffer;
     bool held, externalRise;
 
@@ -30,6 +32,7 @@ public sealed class CatMotion
         Velocity = actualVelocity;
         buffer = grace = 0;
         Jumped = true;
+        JumpStarts++;
         return true;
     }
 

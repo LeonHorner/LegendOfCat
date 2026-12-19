@@ -1,0 +1,11 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/transition-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Landscape 1536x1024, highest quality.
+- A single horizontal BAND for a side-scrolling game that shows the transition from a bare cave ledge into a sunlit grassy bank, seen strictly from the side (orthographic, no perspective). It runs across the full width.
+- Left third: exactly the attached cave ledge band: rounded water-worn dark slate boulders with only sparse moss. Middle third: the same boulders gaining more and more moss, small fern sprigs and the first grass tufts. Right third: exactly the attached turf band: a thick level mat of muted golden-olive grass with tiny white flowers on top and teal ivy strands hanging down over the dark slate boulders.
+- The walkable top line stays level across the whole width: the boulder tops on the left and the top of the grass mat on the right are at the same height. The band sits in the vertical middle of the image and is about 32% of the image height. Its bottom silhouette is irregular, made by the lower curves of the boulders.
+- Everything above and below the band is plain flat solid pure magenta (#FF00FF), with no shadow, nothing else.
+- Lighting: soft, slightly warmer on the right (daylight) than on the left (cave shade); no cast shadows. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

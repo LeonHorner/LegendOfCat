@@ -98,11 +98,17 @@ session-only pickups.
   New finds carry a "New" marker on the page and on the menu button ("Curiosities
   1/1 - New") until the page has been opened once.
 
-Placement until the river cave exists: the only curiosity (`river-shell`) sits
-one deliberate jump above the broad bank where the Golden River climb begins.
-Its final place is the river cave beneath Golden River; moving it there belongs
-to the cave work. Its hint already describes the cave, so until the move the
-hint and the temporary spot do not match.
+Placement decision (2026-12-19): the only curiosity (`river-shell`) lies in the
+river cave beneath Golden River, in the shallow water of the waterfall lake, near
+the old spillway wall at the lake's far end (cave x 102.4). Its lower part sits
+under the water line: the lake water is drawn in front of it, as in front of Mika,
+who collects it while wading. Finding it takes a deliberate drop off the waterfall
+shelves into the lake; the way back to the route leads up the catch, through the
+cleft and up to the lip, so the find costs a real detour. `CuriosityCatalog` places
+it in cave coordinates on the lake bed, so it follows the cave layout. Maintainers
+reviewed the first cave spot (2026-12-18, on the spillway wall above the lake) in
+play and moved it into the lake. The temporary spot above the broad bank where the
+climb begins is retired.
 
 ## Curiosity artwork
 
@@ -152,9 +158,8 @@ it are offered again.
 
 ## Completion evidence still required
 
-- Move the curiosity into the river cave after this feature and the cave are
-  merged, and check it there in play.
 - Complete exact-revision tests and Windows/Linux player and launcher builds
   through the repository's final merge validation workflow.
 
-Issue #15 remains incomplete until the curiosity sits in the river cave and validation is done.
+The curiosity sits in the river cave (see the placement decision above); issue #15
+is complete once the cave work passes that validation and merges.

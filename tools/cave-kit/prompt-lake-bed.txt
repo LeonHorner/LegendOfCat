@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/lake-bed-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Landscape 1536x1024, highest quality.
+- A single horizontal BAND of the bed of a shallow, clear cave pool seen strictly from the side, for a side-scrolling game: small rounded wet pebbles and a few flat stones lying in a low heap, dark slate grey with olive-green algae and a few pale pebbles. It must tile seamlessly left-to-right: the left and right edges continue into each other.
+- Layout: the band sits in the vertical middle of the image and is about 22% of the image height. Its TOP silhouette is nearly level (the pebble tops). Its BOTTOM silhouette is irregular, made by the lower curves of the stones.
+- Everything above and below the band is plain flat solid pure magenta (#FF00FF).
+- Lighting: soft, slightly cool light from above, no cast shadows, no gradient. No text, no border.
+
+Style and colour: match the attached reference images exactly: this cave's boulder band, grass band and stone tile, and the main route's bank paintings. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette: dark slate-grey boulders with olive moss, mauve-grey faceted rock with ochre lichen, golden-olive grass. Do NOT use saturated purple, lavender, violet or blue stone.

@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/floor-props-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite sheet, stylized-illustration):
+- Landscape 1536x1024, highest quality, on a plain flat solid pure magenta (#FF00FF) background.
+- A sprite sheet of 8 separate cave-floor decorations for a side-scrolling game, laid out in a loose 4 x 2 grid with wide magenta space between them; no item touches another item or the image edge. Each sits on an invisible flat ground line (its base is flat and level, with a little soil or moss at the bottom), seen strictly from the side:
+  1. a lush maidenhair fern clump; 2. a low mossy dark slate stone with tiny pale mushrooms; 3. a cluster of softly glowing blue-teal cave mushrooms; 4. a tall curled fiddlehead fern; 5. a small pile of rounded dark slate pebbles with moss; 6. a broad leafy cave plant with drooping leaves; 7. a broken mossy stump of an old root with a tiny sprout; 8. a tuft of fine pale cave grass with a few tiny white flowers.
+- Sizes vary: the largest items about 300 pixels wide, the smallest about 140.
+- Plants in the muted olive, sage and golden greens of the references; stones dark slate grey, never purple. Soft light from above, no cast shadows on the background, no text, no labels, no frames.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

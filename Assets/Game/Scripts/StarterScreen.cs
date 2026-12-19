@@ -127,7 +127,10 @@ public sealed partial class StarterScreen : MonoBehaviour
     public void OpenLevel(string id)
     {
         if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
+        var started = Time.realtimeSinceStartupAsDouble;
         course = LevelRegistry.Create(id);
+        if (Debug.isDebugBuild && course.LevelOne)
+            Debug.Log($"Golden River startup: {(Time.realtimeSinceStartupAsDouble - started) * 1000:F1} ms");
         course.Progress.Visible = ShowLevelProgress;
         course.BackToMenu = CloseCourse;
         course.Completed += RecordCompletion;
@@ -442,6 +445,9 @@ public sealed partial class StarterScreen : MonoBehaviour
             yield break;
         }
         string view = Argument("--preview-view");
+#if LEGEND_OF_CAT_CAVE_START
+        if (string.IsNullOrEmpty(view)) view = "level-one-descent";
+#endif
         yield return null;
         if (view == "ranged" || view == "ranged-paused" || view == "ranged-controls") {
             OpenRangedArena();
@@ -458,10 +464,13 @@ public sealed partial class StarterScreen : MonoBehaviour
                 yield break;
             }
         }
-        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings" || view == "level-one-curiosity") {
+        else if (view == "level-one" || view == "level-one-ascent" || view == "level-one-lift" || view == "level-one-finale" || view == "level-one-gate" || view == "level-one-complete" || view == "level-one-audio" || view == "level-one-water" || view == "level-one-settings" || view == "level-one-curiosity" || view == "level-one-descent") {
             OpenLevelOne();
-            if (view == "level-one-curiosity")
-                course.Cat.RespawnAt(MovementCourse.UpperRouteEntrance);
+            if (view == "level-one-curiosity") {
+                // Beside the river shell on the spillway wall in the river cave.
+                course.StartDescentPreview();
+                course.Cat.RespawnAt(CuriosityCatalog.ForLevel("golden-river")[0].Position + Vector2.left * 1.5f);
+            }
             if (view == "level-one-audio")
                 course.Cat.RespawnAt(MovementCourse.LevelOneCheckpointSpawns[0] - Vector2.right * 5);
             if (view == "level-one-water")
@@ -482,6 +491,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             }
             if (view == "level-one-finale") course.StartFinalePreview();
             if (view == "level-one-ascent") course.StartAscentPreview();
+            if (view == "level-one-descent") course.StartDescentPreview();
             if (view == "level-one-lift") course.StartVerticalLiftPreview();
         }
         else if (view == "curiosities") OpenCuriosities();
