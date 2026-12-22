@@ -88,8 +88,13 @@ public sealed class DescentCameraTests
         if(physics){Call(cat,"FixedUpdate");Physics2D.Simulate(.02f);}
         Call(cave,"AdvanceVisuals",.02f);Call(follow,"Follow",.02f);if(scenery)Call(scenery,"LateUpdate");
     }
-    static float CoverOpacity(Component cave)=>(float)cave.GetType().GetField("coverOpacity",
-        System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(cave);
+    // How strongly the roof cover over the river is drawn: zero while its renderer is off.
+    static float CoverShown(GameObject root)
+    {
+        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            if(renderer.name=="Roof cover seen from inside")return renderer.enabled?renderer.sharedMaterial.GetFloat("_Opacity"):0;
+        Assert.Fail("No roof cover");return 0;
+    }
     // A jump straight into the cave hides the river above it from the first frame on: the roof cover
     // knows Mika is underground before the camera has moved.
     [UnityTest]
@@ -103,10 +108,10 @@ public sealed class DescentCameraTests
         var follow=root.GetComponentInChildren(Runtime("CatCamera"));var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
         float origin=(float)Runtime("CaveRoute").GetProperty("Origin").GetValue(null);
         Frame(cat,cave,follow,null,false);
-        Assert.That(CoverOpacity(cave),Is.Zero,"On the surface the river shows.");
+        Assert.That(CoverShown(root),Is.Zero,"On the surface the river shows.");
         Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Call(follow,"Snap");
         Frame(cat,cave,follow,null,false);
-        Assert.That(CoverOpacity(cave),Is.EqualTo(1),"The first frame in the fountain hall covers the river.");
+        Assert.That(CoverShown(root),Is.EqualTo(1),"The first frame in the fountain hall covers the river.");
         yield return new ExitPlayMode();
     }
     // Developer flight out of the cave and back onto the main route returns the view to the surface.
@@ -138,7 +143,7 @@ public sealed class DescentCameraTests
             Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True,"Mika stands on bank 15.");
             Assert.That(camera.transform.position.y,Is.GreaterThan(0),"The view returned to the surface.");
             Assert.That(camera.orthographicSize,Is.EqualTo(5.5f).Within(.02f),"The surface zoom.");
-            Assert.That(CoverOpacity(cave),Is.Zero,"The river shows again.");
+            Assert.That(CoverShown(root),Is.Zero,"The river shows again.");
         } finally {Physics2D.simulationMode=mode;}
         yield return new ExitPlayMode();
     }
@@ -150,12 +155,15 @@ public sealed class DescentCameraTests
         yield return new EnterPlayMode();
         root=new GameObject("Cave lake wall");root.SetActive(false);
         var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
-        var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
-        var wall=(Material)cave.GetType().GetField("grottoWall",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(cave);
-        Material water=null;
+        Material water=null;int walls=0;
         foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())if(renderer.name=="Waterfall lake water")water=renderer.sharedMaterial;
         Assert.That(water,Is.Not.Null);
-        Assert.That(wall.GetVector("_Lake"),Is.EqualTo(water.GetVector("_Lake")),"The back wall uses the lake's own water line and shores.");
+        // Every renderer drawing the back wall (the CAVE_WALL shader path) lights the same lake.
+        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())
+            if(renderer.sharedMaterial&&renderer.sharedMaterial.IsKeywordEnabled("CAVE_WALL")){
+                walls++;Assert.That(renderer.sharedMaterial.GetVector("_Lake"),Is.EqualTo(water.GetVector("_Lake")),renderer.name+" uses the lake's own water line and shores.");
+            }
+        Assert.That(walls,Is.GreaterThan(0),"The back wall is drawn.");
         yield return new ExitPlayMode();
     }
     [UnityTearDown] public IEnumerator Cleanup(){if(Application.isPlaying){if(root)UnityEngine.Object.Destroy(root);yield return null;yield return new ExitPlayMode();}}

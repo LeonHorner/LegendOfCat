@@ -193,6 +193,30 @@ public static class CaveRebuildReview
         Reach(new Vector3(4.4f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.LeftShore,4.4f),0));
         Reach(new Vector3(2.4f,-.045f,1));
         Debug.Log("Shared cave entrance climbs back with one hop at the bank edge.");
+        // Back out by the entrance edge and straight on along the main route: the view returns to
+        // the surface without Mika ever passing the bank 10 lip.
+        // Where Mika's box rests: the highest ground under its width.
+        float Ground(float x){float top=float.NegativeInfinity;
+            foreach(float dx in new[]{-.42f,0,.42f}){var hit=scene.GetPhysicsScene2D().Raycast(root.transform.TransformPoint(CaveRoute.ToCourse(new Vector2(x+dx,4))),Vector2.down,20);
+                if(hit.collider)top=Mathf.Max(top,CaveRoute.ToLocal(root.transform.InverseTransformPoint(hit.point)).y);}
+            return top;}
+        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(21.6f,-11.49f)));for(int i=0;i<15;i++)Tick();
+        Reach(new Vector3(4.4f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.LeftShore,4.4f),0));
+        // A hop up onto the edge that stops short of the bank 10 lip.
+        float leftmost=99;cat.Motion.SetMove(-1);cat.PressJump();
+        for(int i=0;i<60;i++){var at=CaveRoute.ToLocal(cat.transform.localPosition);leftmost=Mathf.Min(leftmost,at.x);if(at.x<3.75f)cat.Motion.SetMove(0);Tick();}
+        var edge=CaveRoute.ToLocal(cat.transform.localPosition);
+        if(!cat.Grounded||edge.x<3.25f||edge.x>3.9f||leftmost<3.25f)throw new System.InvalidOperationException("The hop onto the entrance edge ended at "+edge+" (leftmost "+leftmost+").");
+        Reach(new Vector3(8.5f,Ground(8.5f),1));Reach(new Vector3(16.9f,Ground(16.9f),1));
+        for(int i=0;i<90;i++)Tick();
+        // In the cave the view would sit as low as it can while keeping Mika in frame (about -2), and
+        // the roof cover would hide the river.
+        var view=follow.GetComponent<Camera>();Renderer cover=null;
+        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))if(renderer.name=="Roof cover seen from inside")cover=renderer;
+        if(view.transform.position.y<0||cover.enabled)
+            throw new System.InvalidOperationException("After leaving the entrance by its edge, the view stayed in the cave at "+view.transform.position+" (roof cover "+(cover.enabled?"on":"off")+").");
+        Debug.Log("Leaving the entrance by its edge (from "+edge+") returns the view to the main route.");
+        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(2.4f,-.045f+.46f)));for(int i=0;i<15;i++)Tick();
         Reach(new Vector3(-10,-1.245f,0));Reach(new Vector3(2.6f,-.045f,0));
         Debug.Log("Connected approach shore passed in both directions.");
         if(capture){recording=false;System.IO.File.WriteAllText("artifacts/cave-rebuild-review/"+motion+"/frames.txt",((motionTick+4)/5).ToString());}
