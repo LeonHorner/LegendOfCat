@@ -147,6 +147,43 @@ public sealed class DescentCameraTests
         } finally {Physics2D.simulationMode=mode;}
         yield return new ExitPlayMode();
     }
+    // An invulnerable cat may fly out of the cave and stop on the river, beside the cave or right
+    // above it: the view and the river come back as on the surface.
+    [UnityTest]
+    public IEnumerator FlyingOutOfTheCaveOntoTheRiverReturnsTheViewToTheSurface()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        root=new GameObject("Cave flight to the river");root.SetActive(false);
+        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
+        var cat=root.GetComponentInChildren(Runtime("CatController"));((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled=false;
+        var follow=root.GetComponentInChildren(Runtime("CatCamera"));var camera=follow.GetComponent<Camera>();
+        var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
+        float origin=(float)Runtime("CaveRoute").GetProperty("Origin").GetValue(null);
+        float surface=(float)Runtime("WaterRecovery").GetField("SurfaceY").GetValue(null);
+        cat.GetType().GetProperty("Invulnerable").SetValue(cat,true);
+        var body=cat.GetComponent<Rigidbody2D>();
+        var mode=Physics2D.simulationMode;Physics2D.simulationMode=SimulationMode2D.Script;
+        try {
+            foreach(float x in new[]{-30f,28}) {
+                Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Physics2D.SyncTransforms();
+                for(int i=0;i<60;i++)Frame(cat,cave,follow,null);
+                Assert.That(CoverShown(root),Is.EqualTo(1),"In the cave the roof hides the river.");
+                var target=(Vector2)course.transform.TransformPoint(new Vector3(origin+x,surface+.6f));
+                cat.GetType().GetProperty("FlyCollision").SetValue(cat,false);cat.GetType().GetProperty("Flying").SetValue(cat,true);
+                for(int i=0;i<600&&Vector2.Distance(body.position,target)>.3f;i++){
+                    cat.GetType().GetProperty("FlyDirection").SetValue(cat,(target-body.position).normalized);Frame(cat,cave,follow,null);
+                }
+                cat.GetType().GetProperty("FlyDirection").SetValue(cat,Vector2.zero);cat.GetType().GetProperty("Flying").SetValue(cat,false);
+                for(int i=0;i<120;i++)Frame(cat,cave,follow,null);
+                Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True,"Mika stands on the river at "+x);
+                Assert.That(CoverShown(root),Is.Zero,"The river shows again at "+x);
+                Assert.That(camera.orthographicSize,Is.EqualTo(5.5f).Within(.02f),"The surface zoom at "+x);
+                Assert.That(camera.transform.position.y,Is.GreaterThan(-1),"The view returned to the surface at "+x);
+            }
+        } finally {Physics2D.simulationMode=mode;}
+        yield return new ExitPlayMode();
+    }
     // The wet rock and rippling light on the back wall follow the waterfall lake's real shore.
     [UnityTest]
     public IEnumerator TheBackWallLightsTheWaterfallLakeWhereItIs()

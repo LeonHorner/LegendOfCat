@@ -29,15 +29,16 @@ public sealed partial class CaveEntryStudy
     }
     void ResetLevelView(){travelling=false;cameraHeight=1+FollowAbove;}
     // Whether Mika is travelling through the cave: from when she is below the riverbed in the cave's
-    // dry air until she is above it outside that air again, however she left (either mouth, the
-    // entrance edge, a jump onto a surface bank or developer flight). In between, at the mouths, the
-    // state holds. The roof cover and the camera both ask, whichever comes first in a frame.
+    // dry air until she is outside that air and above the river's surface again, however she left
+    // (either mouth, the entrance edge, a jump onto a surface bank, or developer flight that ends on
+    // the river). Between the two, at the mouths, the state holds. The roof cover and the camera
+    // both ask, whichever comes first in a frame.
     bool InPassage(Vector2 coursePosition)
     {
         var p=CaveRoute.ToLocal(coursePosition);
         bool dry=CaveRoute.IsDry(coursePosition);
         if(!travelling&&p.y<-.5f&&dry){travelling=true;cameraHeight=p.y+FollowAbove;}
-        else if(travelling&&p.y>-.5f&&!dry)travelling=false;
+        else if(travelling&&!dry&&coursePosition.y>WaterRecovery.SurfaceY)travelling=false;
         return travelling;
     }
     float? LevelHeight(Vector2 coursePosition)

@@ -141,7 +141,7 @@ An asset sweep found every cave texture, mask, material, shader, prompt, formati
 mask and processing script in use. Five design records of artwork that no longer
 exists, which nothing linked, were removed.
 
-## Third and fourth code review follow-up (2026-12-22)
+## Third to fifth code review follow-up (2026-12-22)
 
 | Finding | Outcome |
 | --- | --- |
@@ -151,5 +151,7 @@ exists, which nothing linked, were removed.
 | The shortcut race built the whole level nine times | It builds the level once and restarts the run between the nine runs; the times are unchanged and the test takes 6.5 s instead of 8.5 s |
 | Leaving the entrance by its edge (a hop onto the edge at x 3.6, then on along the main route) kept the cave view and the roof cover, because only x < 3.2 ended the passage | Fixed: Mika is in the cave from when she is below the riverbed in its dry air until she is above it outside that air, with no position thresholds. The route walk takes this path. At the exit the view now turns to the surface about 3 m earlier on the last climb, as Mika rises out of the exit's air (the camera differs by at most 0.45 units there) |
 | The new camera tests read private fields | They check what is drawn: the roof cover's renderer and opacity, and the lake setting of every renderer that draws the back wall |
+| Developer flight out of the cave that stopped on the river (invulnerable) kept the cave view and roof cover | Fixed: the passage ends once Mika is outside the cave's dry air and above the river's surface (`WaterRecovery.SurfaceY`), beside the cave or above it (`FlyingOutOfTheCaveOntoTheRiverReturnsTheViewToTheSurface`). The camera over the entrance and the exit in a full cave run is unchanged |
+| The edge-exit walk scenario ran inside the reverse-route recording | It runs after the recording ends |
 
 Still open: the maintainer playtest of these changes.

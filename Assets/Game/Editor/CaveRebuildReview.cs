@@ -193,6 +193,9 @@ public static class CaveRebuildReview
         Reach(new Vector3(4.4f,CaveTerrainLayout.AlongFace(CaveTerrainLayout.LeftShore,4.4f),0));
         Reach(new Vector3(2.4f,-.045f,1));
         Debug.Log("Shared cave entrance climbs back with one hop at the bank edge.");
+        Reach(new Vector3(-10,-1.245f,0));Reach(new Vector3(2.6f,-.045f,0));
+        Debug.Log("Connected approach shore passed in both directions.");
+        if(capture){recording=false;System.IO.File.WriteAllText("artifacts/cave-rebuild-review/"+motion+"/frames.txt",((motionTick+4)/5).ToString());}
         // Back out by the entrance edge and straight on along the main route: the view returns to
         // the surface without Mika ever passing the bank 10 lip.
         // Where Mika's box rests: the highest ground under its width.
@@ -216,10 +219,6 @@ public static class CaveRebuildReview
         if(view.transform.position.y<0||cover.enabled)
             throw new System.InvalidOperationException("After leaving the entrance by its edge, the view stayed in the cave at "+view.transform.position+" (roof cover "+(cover.enabled?"on":"off")+").");
         Debug.Log("Leaving the entrance by its edge (from "+edge+") returns the view to the main route.");
-        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(2.4f,-.045f+.46f)));for(int i=0;i<15;i++)Tick();
-        Reach(new Vector3(-10,-1.245f,0));Reach(new Vector3(2.6f,-.045f,0));
-        Debug.Log("Connected approach shore passed in both directions.");
-        if(capture){recording=false;System.IO.File.WriteAllText("artifacts/cave-rebuild-review/"+motion+"/frames.txt",((motionTick+4)/5).ToString());}
         cat.RespawnAt(CaveRoute.ToCourse(new Vector2(-4.3f,.5f)));for(int i=0;i<80;i++)Tick();
         var standing=cat.transform.localPosition;for(int i=0;i<100;i++)Tick();
         if(!cat.Grounded||Vector2.Distance(standing,cat.transform.localPosition)>.06f)throw new System.InvalidOperationException("Natural bank incline drifts while idle.");
