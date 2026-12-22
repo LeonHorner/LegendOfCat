@@ -9,6 +9,15 @@ The latest art and layout changes are recorded in
 [round 4](golden-river-upper-route/cave-polish-round-4.md) and
 [round 5](golden-river-upper-route/cave-polish-round-5.md).
 
+Decision (2026-12-19): the surface waits at the bank 31 lift. Both routes span the
+same distance, so with perfect play they tied (surface 34.06 s, cave 34.26 s). The
+lift at bank 31 is now a slow vertical lift (8-second cycle, 1.2 units up and down)
+that sits low, below bank 30: bank 32 is within a jump only near the top of its
+cycle, so a surface run usually stands on it for a while. Over one lift cycle a
+perfect surface run takes 36.2 s on average (34.1 to 39.5 s), against 34.3 s
+through the cave; a run that reaches the lift just as it tops out still ties the
+cave. Maintainers chose this over a faster cave or other surface changes.
+
 The dated sections below record earlier iterations, newest first. Review media and
 raw evidence of those iterations are no longer in the repository; they remain in
 Git history (media at commit `02b664e`, evidence folders at commit `9b09f8a`).

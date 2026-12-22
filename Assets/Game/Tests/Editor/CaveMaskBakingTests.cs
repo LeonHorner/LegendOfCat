@@ -18,7 +18,8 @@ public sealed class CaveMaskBakingTests
             var importer=AssetImporter.GetAtPath(path) as TextureImporter;
             Assert.That(importer,Is.Not.Null,"Missing prepared mask: "+name);
             Assert.That(importer.sRGBTexture,Is.False,"Coverage is linear data.");
-            Assert.That(importer.mipmapEnabled,Is.False,"Coverage is sampled as exact data.");
+            var settings=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("CaveTerrainImport")).First(t=>t!=null).GetMethod("HasMaskSettings");
+            Assert.That((bool)settings.Invoke(null,new object[]{importer}),Is.True,"Coverage is imported as exact, uncompressed, full-size data.");
             var actual=new Texture2D(2,2,TextureFormat.RGBA32,false,true);
             Texture2D expected=null;
             try{

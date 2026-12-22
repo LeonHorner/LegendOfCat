@@ -91,14 +91,17 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         // follow curved ramps and bumps without waiting for the grounded flag, which flickers on
         // ramps. Where the slope changes, a frame without a clean reading holds the last stance
         // for a moment instead of snapping flat, and the stance eases rather than steps.
+        // In a jump, even a short one that stays within reach of the rock, she is drawn level and
+        // exactly where she is: no stance follows the rock below her.
+        bool jumping=jumpedOffRock && !controller.Grounded;
         bool measured=false;
         if (snap) rockSampled=false;
-        if (RiverbankTerrain && SampleRock(floor,out var back,out var front)) {
+        if (!jumping && RiverbankTerrain && SampleRock(floor,out var back,out var front)) {
             float span=shape.bounds.extents.x*.8f;
             if (back.HasValue && front.HasValue) {
                 float grade=(front.Value-back.Value)/(2*span);
                 float mid=(front.Value+back.Value)*.5f;
-                // A ledge lip or step under one paw keeps the neutral stance; so does a jump.
+                // A ledge lip or step under one paw keeps the neutral stance; so does a fall.
                 if (Mathf.Abs(grade)<.84f && mid>floor-shape.bounds.extents.x*Mathf.Abs(grade)-.4f) {
                     measured=true;
                     angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
@@ -108,7 +111,7 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         }
         onCaveRock=measured;
         if (measured) heldFor=0;
-        else if (RiverbankTerrain && (onRock || (heldFor+=Mathf.Max(0,deltaTime))<.2f)) {
+        else if (!jumping && RiverbankTerrain && (onRock || (heldFor+=Mathf.Max(0,deltaTime))<.2f)) {
             angle=gradeAngle;centerOffset=gradeOffset;
         }
         groundCorrection = snap ? correction : Mathf.MoveTowards(groundCorrection, correction,

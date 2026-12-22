@@ -11,7 +11,7 @@ public sealed class UpperLevelPhysicsPilot
     readonly Component[] movers;
     readonly float entrance;
     int next;
-    bool entered, holdRight;
+    bool entered;
     UpperRoutePhysicsPilot upper;
     FinalePhysicsPilot finale;
     public bool Complete => (bool)course.GetType().GetProperty("HasReachedExit").GetValue(course);
@@ -28,9 +28,6 @@ public sealed class UpperLevelPhysicsPilot
     }
     void Move(float value) => motion.GetType().GetMethod("SetMove").Invoke(motion, new object[] { value });
     public UpperLevelPhysicsPilot(Component course, bool includeDescent) : this(course) { entered = !includeDescent; }
-    // For the shortcut race: hold right the whole way and only jump at edges, like the cave pilot,
-    // instead of letting go of the stick in the air to land on narrow banks.
-    public UpperLevelPhysicsPilot(Component course, bool includeDescent, bool holdRight) : this(course, includeDescent) { this.holdRight = holdRight; }
     public void Command()
     {
         if ((int)run.GetType().GetProperty("Retries").GetValue(run) != 0)
@@ -49,19 +46,8 @@ public sealed class UpperLevelPhysicsPilot
         if ((int)run.GetType().GetProperty("Checkpoint").GetValue(run) == 2 && finale == null) finale = new FinalePhysicsPilot(course);
         if (finale != null) { finale.Command(); return; }
         while (next < platforms.Length - 1 && body.position.x > platforms[next].x + platforms[next].z / 2) next++;
-        float axis = !holdRight && !grounded && next >= 43 && body.position.x >= platforms[next].x && body.position.x < platforms[next].x + platforms[next].z / 2 - 1 ? 0 : 1;
-        // In a running jump, a skilled player lets go only while full speed would carry Mika past the
-        // far end of the bank she is about to land on. (Riding a lift is handled as before.)
-        if (holdRight && !grounded && Mathf.Abs(body.linearVelocity.x) > 2) {
-            var target = platforms[next];
-            float drop = body.position.y - (target.y + .51f), rise = body.linearVelocity.y;
-            if (drop > -2.4f) {
-                float fall = (rise + Mathf.Sqrt(Mathf.Max(0, rise * rise + 2 * 30 * drop))) / 30;
-                float landing = body.position.x + 7 * fall;
-                axis = landing > target.x + target.z / 2 - .6f && body.position.x > target.x - target.z / 2 - 1.5f ? 0 : 1;
-            }
-        }
-        bool wait = next == 94 && grounded && platforms[next + 1].y - platforms[next].y > 1.8f;
+        float axis = !grounded && next >= 43 && body.position.x >= platforms[next].x && body.position.x < platforms[next].x + platforms[next].z / 2 - 1 ? 0 : 1;
+        bool wait = (next == 74 || next == 94) && grounded && platforms[next + 1].y - platforms[next].y > 1.8f;
         if (wait && body.position.x > platforms[next].x + platforms[next].z / 2 - 1.5f) axis = 0;
         Move(axis);
         if (grounded && !wait && next < platforms.Length - 1 && body.position.x >= platforms[next].x + platforms[next].z / 2 - .7f)

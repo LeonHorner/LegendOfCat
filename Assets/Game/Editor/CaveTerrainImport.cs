@@ -31,14 +31,25 @@ public static class CaveTerrainImport
             finally{Object.DestroyImmediate(texture);}
             if(changed)AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
             var importer=(TextureImporter)AssetImporter.GetAtPath(path);
-            if(!changed&&!importer.sRGBTexture&&!importer.mipmapEnabled&&string.IsNullOrEmpty(importer.userData))continue;
+            if(!changed&&HasMaskSettings(importer))continue;
             importer.textureType=TextureImporterType.Default;
             importer.sRGBTexture=false;importer.alphaIsTransparency=false;importer.mipmapEnabled=false;importer.isReadable=false;
             importer.npotScale=TextureImporterNPOTScale.None;importer.wrapMode=TextureWrapMode.Clamp;importer.filterMode=FilterMode.Bilinear;
-            importer.maxTextureSize=4096;importer.textureCompression=TextureImporterCompression.Uncompressed;
-            var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=importer.maxTextureSize;
+            importer.maxTextureSize=MaskSize;importer.textureCompression=TextureImporterCompression.Uncompressed;
+            var platform=importer.GetPlatformTextureSettings("Standalone");platform.overridden=true;platform.maxTextureSize=MaskSize;
             platform.format=TextureImporterFormat.RGBA32;importer.SetPlatformTextureSettings(platform);importer.userData="";importer.SaveAndReimport();
         }
+    }
+    const int MaskSize=4096;
+    // Every import setting the mask needs: exact, linear, uncompressed data at full size.
+    public static bool HasMaskSettings(TextureImporter importer)
+    {
+        var platform=importer.GetPlatformTextureSettings("Standalone");
+        return importer.textureType==TextureImporterType.Default&&!importer.sRGBTexture&&!importer.alphaIsTransparency&&
+            !importer.mipmapEnabled&&!importer.isReadable&&importer.npotScale==TextureImporterNPOTScale.None&&
+            importer.wrapMode==TextureWrapMode.Clamp&&importer.filterMode==FilterMode.Bilinear&&importer.maxTextureSize==MaskSize&&
+            importer.textureCompression==TextureImporterCompression.Uncompressed&&platform.overridden&&
+            platform.maxTextureSize==MaskSize&&platform.format==TextureImporterFormat.RGBA32&&string.IsNullOrEmpty(importer.userData);
     }
     // The kit wraps in every direction it is sampled. Mipmaps keep the minified tiles calm
     // and cheap to sample; block compression keeps the whole kit at a few megabytes.

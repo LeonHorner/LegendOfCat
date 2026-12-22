@@ -3,15 +3,14 @@ using UnityEngine;
 
 public sealed partial class CaveEntryStudy
 {
-    Transform levelFrame;
     Material grottoWall;
     bool travelling;
     List<CaveTerrainLayout.Section> terrain;
     public CompositeCollider2D TerrainCollider { get; private set; }
-    public void AttachToLevel(CatController cat,Camera view,CatCamera follow,SceneryRenderer scenery,Transform frame)
+    public void AttachToLevel(CatController cat,Camera view,CatCamera follow,SceneryRenderer scenery)
     {
         var started=Time.realtimeSinceStartupAsDouble;
-        Cat=cat;View=view;Follow=follow;levelFrame=frame;AddEmbeddedLand();
+        Cat=cat;View=view;Follow=follow;AddEmbeddedLand();
         var presentation=cat.GetComponentInChildren<MikaSpritePresentation>();
         if (presentation) presentation.RiverbankTerrain=TerrainCollider;
         if(Debug.isDebugBuild)Debug.Log("Cave terrain startup: "+((Time.realtimeSinceStartupAsDouble-started)*1000).ToString("F1")+" ms");started=Time.realtimeSinceStartupAsDouble;
@@ -249,13 +248,9 @@ public sealed partial class CaveEntryStudy
         gaps.Add(lake);
         // Each band ends half a metre past the middle of the transition piece, tapering beneath it.
         // The upstream bank's free end breaks off like rock instead of tapering to a round point.
-        rockyStart=true;
-        DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps);
-        rockyStart=false;
+        DrawFloor(floor,along,0,entry+.5f,grass,turf,turfDepth,cliff,gaps,rockyStart:true);
         DrawFloor(floor,along,entry-.5f,exit+.5f,boulders,ledge,_=>-3.025f,cliff,gaps);
-        rockyEnd=true;
-        DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff,gaps);
-        rockyEnd=false;
+        DrawFloor(floor,along,exit-.5f,along[floor.Count-1],grass,turf,_=>-3.055f,cliff,gaps,rockyEnd:true);
         var slope=CaveTerrainKit.Band.Slope;var slabs=BandMaterial(slope,1.08f);slabs.SetFloat("_TopLight",.45f);
         DrawBand(floor,slabs,slope,-3.024f,true,true,from:rampFrom,to:rampTo);
         // Under the entrance ramp's stones, moss, soil and pebbles hang down over the rock and fade
@@ -283,9 +278,7 @@ public sealed partial class CaveEntryStudy
             var upper=section.Treads[0];var lower=section.Treads[1];
             var top=CaveTerrainLayout.RoundedEdge(new[]{new Vector2(upper.x,upper.y),new Vector2(upper.x+upper.z,upper.y),
                 new Vector2(lower.x,lower.y),new Vector2(lower.x+lower.z,lower.y)},.35f);
-            rockyEnd=true;
-            DrawBand(top,grass,turf,-3.055f,true,true,from:ArcAt(top,ArcLengths(top),Formation("bluff").Right));
-            rockyEnd=false;
+            DrawBand(top,grass,turf,-3.055f,true,true,from:ArcAt(top,ArcLengths(top),Formation("bluff").Right),rockyEnd:true);
         }
         // This inset ledge seats the entire ruined drain behind the playable shelves.
         var plinth=new[]{new Vector2(120,-20),new Vector2(123.6f,-17.15f),new Vector2(126.2f,-15.81f),
@@ -320,7 +313,7 @@ public sealed partial class CaveEntryStudy
     // runs. Top bands end under the painted corner piece of a convex corner, or round over it
     // with a taper where no corner piece fits; at the foot of a face they simply meet it.
     void DrawFloor(List<Vector2> line,float[] along,float from,float to,Material top,CaveTerrainKit.Band band,
-        System.Func<float,float> depthOf,Material cliff,List<Vector2> gaps)
+        System.Func<float,float> depthOf,Material cliff,List<Vector2> gaps,bool rockyStart=false,bool rockyEnd=false)
     {
         var pieces=new List<Vector2>{new Vector2(from,to)};
         foreach(var gap in gaps){
@@ -332,10 +325,10 @@ public sealed partial class CaveEntryStudy
             }
             pieces=next;
         }
-        foreach(var piece in pieces)if(piece.y-piece.x>.3f)DrawStretch(line,along,piece.x,piece.y,top,band,depthOf,cliff);
+        foreach(var piece in pieces)if(piece.y-piece.x>.3f)DrawStretch(line,along,piece.x,piece.y,top,band,depthOf,cliff,rockyStart,rockyEnd);
     }
     void DrawStretch(List<Vector2> line,float[] along,float from,float to,Material top,CaveTerrainKit.Band band,
-        System.Func<float,float> depthOf,Material cliff)
+        System.Func<float,float> depthOf,Material cliff,bool rockyStart,bool rockyEnd)
     {
         // Steep runs, measured on a short tangent so each face is found where it really is. Faces
         // shorter than a metre (a boulder's flank) keep the top band, which wraps them whole.
@@ -358,14 +351,14 @@ public sealed partial class CaveEntryStudy
             bool convexStart=Convex(run.x),convexEnd=Convex(run.y);
             // The top band rounds over a convex corner and simply meets the foot of a face.
             float topEnd=convexStart?run.x+.6f:run.x+.12f;
-            DrawBand(line,top,band,0,taper,convexStart,depthOf,from:cursor,to:topEnd);
+            DrawBand(line,top,band,0,taper,convexStart,depthOf,from:cursor,to:topEnd,rockyStart:rockyStart,rockyEnd:rockyEnd);
             bool rising=PointAlong(line,along,run.y).y>PointAlong(line,along,run.x).y;
             DrawBand(line,cliff,CaveTerrainKit.Band.Side,-3.015f,true,true,
-                from:run.x-.3f,to:run.y+.3f,facing:Facing.Normal,flip:rising?-1:1);
+                from:run.x-.3f,to:run.y+.3f,facing:Facing.Normal,flip:rising?-1:1,rockyStart:rockyStart,rockyEnd:rockyEnd);
             cursor=convexEnd?run.y-.6f:run.y-.12f;
             taper=convexEnd;
         }
-        DrawBand(line,top,band,0,taper,true,depthOf,from:cursor,to:to);
+        DrawBand(line,top,band,0,taper,true,depthOf,from:cursor,to:to,rockyStart:rockyStart,rockyEnd:rockyEnd);
     }
     // A formation painting: one quad over its frame, clipped to the collision silhouette it was painted for.
     void DrawFormation(CaveTerrainKit.Formation formation)
@@ -428,14 +421,15 @@ public sealed partial class CaveEntryStudy
         return Vector2.Lerp(line[i-1],line[i],Mathf.InverseLerp(along[i-1],along[i],distance));
     }
     enum Facing{Upright,Normal,Hanging}
-    bool rockyStart,rockyEnd;
     // Lays one kit band along a contour, or the stretch from..to of it, at constant scale: u is arc
     // length (times flip, from uStart), so the band never stretches. Upright bands stand straight
     // on gentle faces and turn with steeper ones; Normal bands (cliff faces) follow the face;
-    // roof bands hang straight except where they wrap the daylight bluff.
+    // roof bands hang straight except where they wrap the daylight bluff. rockyStart and rockyEnd
+    // break a band off like rock where it starts or ends with its contour (a free bank end).
     void DrawBand(IList<Vector2> line,Material material,CaveTerrainKit.Band band,float depth,
         bool taperStart=false,bool taperEnd=false,System.Func<float,float> depthOf=null,System.Func<Vector2,float> insideOf=null,
-        float from=0,float to=float.MaxValue,Facing facing=Facing.Upright,float flip=1,float uStart=0,float shift=0)
+        float from=0,float to=float.MaxValue,Facing facing=Facing.Upright,float flip=1,float uStart=0,float shift=0,
+        bool rockyStart=false,bool rockyEnd=false)
     {
         var full=ArcLengths(line);
         from=Mathf.Max(0,from);to=Mathf.Min(full[line.Count-1],to);

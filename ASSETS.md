@@ -463,8 +463,8 @@ The following are original procedural geometry, shaders or UI drawn in code unde
 - **License:** project license.
 - **Human decisions:** maintainers approved the entrance concept as the visual
   target of the cave entrance; the entry and niche references set the style of the
-  first cave paintings. Paintings generated from them are recorded in
-  `descent-assets.json` and `concept-entry-assets.json` in the same folder.
+  first cave paintings. Of the paintings generated from them, `ruin-v1` is still in
+  use; its prompt is in `descent-assets.json` in the same folder.
 
 ### Legacy boss references
 

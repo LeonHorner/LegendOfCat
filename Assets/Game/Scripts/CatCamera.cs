@@ -33,6 +33,9 @@ public sealed class CatCamera : MonoBehaviour
         if(!view) view=GetComponent<Camera>();
         var camera=view;
         float scale = courseRoot ? courseRoot.lossyScale.x : 1;
+        // The passage is found first: its zoom depends on it, also on the first frame after a jump
+        // straight into the cave.
+        float? passage = PassageHeightGuide != null && courseRoot ? PassageHeightGuide(courseRoot.InverseTransformPoint(target.position)) : null;
         float zoomTarget = PassageZoom != null && courseRoot ? PassageZoom(courseRoot.InverseTransformPoint(target.position)) : 1;
         zoom = snap ? zoomTarget : Mathf.Lerp(zoom, zoomTarget, 1 - Mathf.Exp(-2.5f * deltaSeconds));
         if (courseRoot) camera.orthographicSize = 5.5f * zoom * scale;
@@ -56,7 +59,6 @@ public sealed class CatCamera : MonoBehaviour
             }
             floor = courseRoot.TransformPoint(new Vector3(0, trackedHeight)).y;
         }
-        float? passage=PassageHeightGuide?.Invoke(courseRoot.InverseTransformPoint(target.position));
         if(passage.HasValue)floor=courseRoot.TransformPoint(new Vector3(0,passage.Value)).y;
         if (passage.HasValue || ascent && (courseRoot.InverseTransformPoint(target.position).x >= FinaleRoute.StartX)) {
             if(!rider) rider=target.GetComponent<CatController>();

@@ -13,7 +13,6 @@ public static class CaveRoute
     public static Vector2 ToLocal(Vector2 p)=>p-new Vector2(Origin,VerticalOffset);
     public static Vector2 ToCourse(Vector2 p)=>p+new Vector2(Origin,VerticalOffset);
     public static float RejoinLocal=>Rejoin.x-Origin;
-    public const float ExitStart=166.7f;
     public static Rect MaskBounds=>new Rect(Origin-44,-44,334,60);
     public static bool ReplacesAscent(int index)=>index==9||index==10||index==11||index==12||index==33||index==34||index==39;
     static Vector2[] Box(float x,float y,float width,float height)=>new[]{new Vector2(x,y),new Vector2(x+width,y),new Vector2(x+width,y+height),new Vector2(x,y+height)};
@@ -48,17 +47,19 @@ public static class CaveRoute
         // Near the exit the roof thins, but stays a third of a metre thick under the riverbed.
         return Mathf.Lerp(bed + erosion, -4.95f, Mathf.InverseLerp(178, 183, x));
     }
-    // River contact starts the water sequence. Below the riverbed only the cave and its shore
-    // openings are dry, so a sample deeper than the river outside them (a fast fall, or the first
-    // sample after a respawn) is in the river too.
+    // River contact starts the water sequence once Mika's sole (her centre is passed in) reaches the
+    // water surface. Below the riverbed only the cave and its shore openings are dry, so a sample
+    // deeper than the river outside them (a fast fall, or the first sample after a respawn) is in the
+    // river too. A millimetre covers the rounding of a sole placed exactly on the water.
     public static bool TouchesRiver(Vector2 previous,Vector2 current)
     {
-        const float immersedCenter=-2.65f;
-        bool InRiver(Vector2 p)=>p.y<immersedCenter&&!InOpening(ToLocal(p-Vector2.up*.45f))&&(p.y> -4.4f||!IsDry(p));
+        const float half=MovementCourse.CatHeight/2;
+        const float touching=WaterRecovery.SurfaceY+half+.001f;
+        bool InRiver(Vector2 p)=>p.y<touching&&!InOpening(ToLocal(p-Vector2.up*half))&&(p.y> -4.4f||!IsDry(p));
         if(InRiver(previous))return true;
-        if(previous.y>=immersedCenter&&current.y<immersedCenter) {
-            var crossing=Vector2.Lerp(previous,current,(immersedCenter-previous.y)/(current.y-previous.y));
-            if(!InOpening(ToLocal(crossing-Vector2.up*.45f)))return true;
+        if(previous.y>=touching&&current.y<touching) {
+            var crossing=Vector2.Lerp(previous,current,(touching-previous.y)/(current.y-previous.y));
+            if(!InOpening(ToLocal(crossing-Vector2.up*half)))return true;
         }
         return InRiver(current);
     }
@@ -80,8 +81,6 @@ public static class CaveRoute
         // The lower render boundary lies inside the permanent solid riverbed, never in open air.
         return local.y< -5.2f;
     }
-    public static float RiverbedTop(float x)=>x< -24?Mathf.Lerp(-8,-4.45f,Mathf.InverseLerp(-40,-24,x)):
-        x>270?Mathf.Lerp(-4.45f,-8,Mathf.InverseLerp(270,286,x)):-4.45f;
     public static bool Contains(Vector2[] polygon,Vector2 p)
     {
         bool inside=false;
@@ -101,7 +100,4 @@ public static class CaveRoute
         }
         result.SetPixels32(pixels);result.Apply(false,!readable);return result;
     }
-    public static Vector3[] ReturnFloors=>CaveTerrainLayout.Floors;
-    public static Vector3[] CatchFloors=>CaveTerrainLayout.Recovery;
-    public static Vector2[][] CatchAir=>CaveTerrainLayout.RecoveryAir;
 }

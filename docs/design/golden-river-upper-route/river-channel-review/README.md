@@ -69,14 +69,13 @@ playtest on the current revision covers, following the
   the boulder and the riser, both seep gullies, the entrance and exit slopes with
   only the run drawing, the entrance climb-back, water, pause, retry and restart.
 - `UpperRouteTests.CaveIsFasterThanTheSurfaceAtFullSpeed` runs both routes from
-  the bank 10 lip to bank 39 and fails unless the cave beats the faster of two
-  surface runs. The cave run holds right and only jumps at edges. One surface run
-  does the same and lets go in a running jump only where full speed would overshoot
-  the next bank; the other also eases off over the first half of each landing. The
-  lifts dominate the surface time, so the second is faster (2026-12-19: cave
-  34.26 s; surface 36.06 s easing landings, 39.30 s holding right). The runs and
-  the cave's takeoff points are in `UpperLevelPhysicsPilot` and `CaveSpeedPilot`.
-  Scripted times prove reachability and relative speed, not human timing.
+  the bank 10 lip to bank 39 with the same pilot (`SpeedRunPilot`): hold right
+  the whole way and jump at fixed takeoff points; on the surface, stand on the bank
+  31 lift until bank 32 is within a full jump. The surface run starts at eight
+  points of that lift's cycle, and the test fails unless the cave beats their
+  average by a second (2026-12-19: cave 34.26 s; surface 36.21 s on average,
+  34.08 to 39.46 s). Scripted times prove reachability and relative speed, not
+  human timing.
 
 ## Frame pacing during real play
 

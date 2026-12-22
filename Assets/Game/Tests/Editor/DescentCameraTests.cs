@@ -61,5 +61,22 @@ public sealed class DescentCameraTests
         } finally {Physics2D.simulationMode=mode;}
         yield return new ExitPlayMode();
     }
+    // A developer jump or respawn straight into the cave shows the wide cave view on its first frame.
+    [UnityTest]
+    public IEnumerator AJumpStraightIntoTheCaveOpensTheCaveViewAtOnce()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        root=new GameObject("Cave jump camera");root.SetActive(false);
+        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
+        var cat=root.GetComponentInChildren(Runtime("CatController"));((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled=false;
+        var follow=root.GetComponentInChildren(Runtime("CatCamera"));var camera=follow.GetComponent<Camera>();
+        float origin=(float)Runtime("CaveRoute").GetProperty("Origin").GetValue(null);
+        Call(follow,"Follow",.02f);
+        Assert.That(camera.orthographicSize,Is.EqualTo(5.5f).Within(.02f),"The surface view.");
+        Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Call(follow,"Snap");Call(follow,"Follow",.02f);
+        Assert.That(camera.orthographicSize,Is.EqualTo(5.5f*1.3f).Within(.02f),"The first frame in the fountain hall.");
+        yield return new ExitPlayMode();
+    }
     [UnityTearDown] public IEnumerator Cleanup(){if(Application.isPlaying){if(root)UnityEngine.Object.Destroy(root);yield return null;yield return new ExitPlayMode();}}
 }

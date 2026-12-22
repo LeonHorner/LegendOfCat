@@ -14,12 +14,26 @@ public sealed class DescentHazardTests
     [Test]
     public void AnInvulnerableCatStandingOnTheRiverIsNotOutOfBounds()
     {
-        // Standing on the surface (sole at -3.25), the centre is in the river: the water sequence
+        // Standing on the surface (sole at -3.25), Mika touches the river: the water sequence
         // would take a vulnerable cat, but the out-of-bounds retry must not take an invulnerable one.
         foreach(float x in new[]{-30f,28,150}) {
             var standing=new Vector2(Origin+x,-3.25f+.45f);
             Assert.That(River(standing,standing),Is.True,"River at "+x);
             Assert.That(OutOfBounds(standing,standing),Is.False,"Standing on the river at "+x+" is not out of bounds.");
+        }
+    }
+    [Test]
+    public void TheWaterSequenceStartsWhenMikasSoleReachesTheWaterNotAbove()
+    {
+        var types=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("WaterRecovery")).First(t=>t!=null).Assembly;
+        float surface=(float)types.GetType("WaterRecovery").GetField("SurfaceY").GetValue(null);
+        float half=(float)types.GetType("MovementCourse").GetField("CatHeight").GetValue(null)/2;
+        foreach(float x in new[]{-30f,28,150}) {
+            Vector2 Sole(float aboveWater)=>new Vector2(Origin+x,surface+aboveWater+half);
+            Assert.That(River(Sole(.05f),Sole(.05f)),Is.False,"Five centimetres above the water at "+x);
+            Assert.That(River(Sole(.5f),Sole(.05f)),Is.False,"Falling towards the water at "+x);
+            Assert.That(River(Sole(0),Sole(0)),Is.True,"Touching the water at "+x);
+            Assert.That(River(Sole(.05f),Sole(0)),Is.True,"Reaching the water at "+x);
         }
     }
     [Test]

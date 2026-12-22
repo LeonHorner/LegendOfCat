@@ -119,17 +119,29 @@ public static class CaveRebuildReview
             cat.Motion.SetMove(0);
             if(direction*(CaveRoute.ToLocal(cat.transform.localPosition).x-to)<0)throw new System.InvalidOperationException("Running the slope from "+start+" stopped at "+CaveRoute.ToLocal(cat.transform.localPosition));
         }
-        // A short jump on a slope (pressed and released before it starts, so it rises at only 4.4) is
-        // drawn as a jump at once, not held on the rock like a lift-off at a bend.
+        // A short jump (pressed and released before it starts, so it rises at only 4.4) is drawn as a
+        // jump at once, not held on the rock like a lift-off at a bend, and the drawing rises as high
+        // as Mika does instead of being pulled back to the rock under her.
+        void RequireVisibleShortJump(Vector2 start,string place)
         {
             var presentation=cat.GetComponentInChildren<MikaSpritePresentation>();
-            cat.RespawnAt(CaveRoute.ToCourse(new Vector2(228.5f,1.6f)));for(int i=0;i<20;i++){Tick();presentation.RenderPose(.02f);}
+            var sole=cat.GetComponent<BoxCollider2D>();
+            cat.RespawnAt(CaveRoute.ToCourse(start));for(int i=0;i<20;i++){Tick();presentation.RenderPose(.02f);}
+            float Sole()=>sole.bounds.min.y;
+            float soleStart=Sole(),drawnStart=presentation.transform.position.y,rise=0,drawnRise=0;
             cat.Motion.PressJump();cat.Motion.ReleaseJump();
             bool drawnAsJump=false;
-            for(int i=0;i<3;i++){Tick();presentation.RenderPose(.02f);drawnAsJump|=presentation.Animation.Current==MikaAnimation.Pose.Jump;}
-            if(!drawnAsJump)throw new System.InvalidOperationException("A short jump on the exit climb was drawn as running on the rock.");
-            for(int i=0;i<40;i++){Tick();presentation.RenderPose(.02f);}
+            for(int i=0;i<40;i++){
+                Tick();presentation.RenderPose(.02f);
+                if(i<3)drawnAsJump|=presentation.Animation.Current==MikaAnimation.Pose.Jump;
+                rise=Mathf.Max(rise,Sole()-soleStart);drawnRise=Mathf.Max(drawnRise,presentation.transform.position.y-drawnStart);
+            }
+            if(!drawnAsJump)throw new System.InvalidOperationException("A short jump "+place+" was drawn as running on the rock.");
+            if(rise<.25f||drawnRise<rise*.9f)
+                throw new System.InvalidOperationException("A short jump "+place+" rises "+rise.ToString("F3")+" but is drawn rising only "+drawnRise.ToString("F3")+".");
         }
+        RequireVisibleShortJump(new Vector2(228.5f,1.6f),"on the exit climb");
+        RequireVisibleShortJump(new Vector2(44,-11),"on the fountain hall floor");
         RequireSteadyStride(new Vector2(200,-7.6f),235);
         RequireSteadyStride(new Vector2(6.5f,-2.4f),19.5f);
         Debug.Log("Mika runs the daylight climb and the entrance ramp without jump or landing drawings.");
@@ -218,8 +230,18 @@ public static class CaveRebuildReview
                 throw new System.InvalidOperationException("An invulnerable cat did not stand on the river at "+x);
         }
         cat.Invulnerable=false;
+        // Developer flight from the surface down into the dry fountain hall: when flight ends there,
+        // the flight path is not mistaken for a fall through the river.
+        cat.RespawnAt(CaveRoute.ToCourse(new Vector2(2.6f,.52f)));for(int i=0;i<15;i++)Tick();
+        retries=course.Run.Retries;cat.Flying=true;
+        var hall=CaveRoute.ToCourse(new Vector2(44,-11.6f));
+        for(int i=0;i<600&&Vector2.Distance(cat.transform.localPosition,hall)>.3f;i++){cat.FlyDirection=(hall-(Vector2)cat.transform.localPosition).normalized;Tick();}
+        cat.FlyDirection=Vector2.zero;cat.Flying=false;
+        for(int i=0;i<40;i++)Tick();
+        if(water.Active||course.Run.Retries!=retries||!cat.Grounded||CaveRoute.ToLocal(cat.transform.localPosition).y> -11)
+            throw new System.InvalidOperationException("Ending developer flight in the fountain hall started a recovery at "+CaveRoute.ToLocal(cat.transform.localPosition));
         course.RestartRun();if(course.Run.Checkpoint!=0||cat.transform.localPosition.x>=0)throw new System.InvalidOperationException("Restart did not return to the level beginning.");
-        Debug.Log("Shared cave water, pause, retry and restart passed; an invulnerable cat stands on the river.");
+        Debug.Log("Shared cave water, pause, retry and restart passed; an invulnerable cat stands on the river; flight into the hall ends there.");
         Object.DestroyImmediate(root);
     }
     // Every running jump from the cleft and the catch, in either direction and from several run-ups,

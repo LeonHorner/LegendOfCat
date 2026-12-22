@@ -155,6 +155,8 @@ public sealed class CatController : MonoBehaviour
     void LeaveFlight()
     {
         wasFlying = false;
+        // Like a respawn: the flight path is not a fall, so river and boundary checks start afresh.
+        hasPreviousPosition = false;
         shape.isTrigger = false;
         body.linearVelocity = Vector2.zero;
     }

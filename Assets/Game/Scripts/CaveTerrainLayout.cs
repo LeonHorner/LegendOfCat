@@ -41,7 +41,6 @@ public static class CaveTerrainLayout
     // costs the walk back up through the cleft and the climb to the bed's lip.
     public static readonly Vector3[] Recovery={new Vector3(96.1f,CatchHeight,7.9f),new Vector3(91.9f,-25.2f,2.1f),
         new Vector3(86.6f,-24.3f,3.9f),new Vector3(80.5f,-23.2f,4.5f)};
-    public static readonly Vector2[][] RecoveryAir={Box(64,-28,41,14)};
     // The bank edge rounds over into a short drop: only a deliberate drop finds the cave.
     // Rounded convex corners are circular arcs (knot z is the radius; keep each arc's tangent
     // shorter than half of both neighbouring segments, or it shrinks).
@@ -172,7 +171,6 @@ public static class CaveTerrainLayout
         for (int i=EntranceSoffit.Length-1;i>0;i--) points.Add(EntranceSoffit[i]);
         return points.ToArray();
     }
-    public static Vector2[] Box(float x,float y,float w,float h)=>new[]{new Vector2(x,y),new Vector2(x+w,y),new Vector2(x+w,y+h),new Vector2(x,y+h)};
     // Register the native Golden River shelf painting and the stone underside together.
     static Section RootShelf(Vector3 tread)
     {

@@ -124,4 +124,21 @@ defect was confirmed by a test that failed before the fix.
 
 Twelve stills across the cave render pixel-identical before and after these changes.
 
+## Second code review follow-up (2026-12-19)
+
+| Finding | Outcome |
+| --- | --- |
+| The race pilot that held right braked right after takeoff (it still aimed at the bank it had left) | Replaced by one shared pilot for both routes (`SpeedRunPilot`): hold right and jump at fixed takeoff points. The lifts did not dominate the surface time; the only lift before bank 39 is at bank 31. With perfect play both routes tied (surface 34.06 s, cave 34.26 s), and maintainers chose to make the surface wait at the bank 31 lift (see [Golden River upper route](../golden-river-upper-route.md)) |
+| Short jumps on cave rock rose only about 0.14 of their 0.37 units on screen, because the drawing still followed the rock below | Fixed: during a jump the drawing is level and exactly where Mika is (0.38 drawn for 0.37). The route walk checks the drawn rise on the exit climb and the fountain hall floor; a play-mode frame sequence shows the same |
+| Ending developer flight inside the cave counted the whole flight as a fall through the river | Fixed: leaving flight restarts the fall tracking, as a respawn does. The route walk flies from the surface into the fountain hall |
+| The water sequence started up to 0.15 units above the water | Fixed: it starts when Mika's sole reaches `WaterRecovery.SurfaceY`, from Mika's box height (`MovementCourse.CatHeight`) |
+| Unused cave members (`ExitStart`, `RiverbedTop`, `ReturnFloors`, `CatchFloors`, `CatchAir`, `levelFrame`) and drawing flags | Removed; the rocky band ends are explicit parameters |
+| A mask with wrong import settings could survive a bake | Every required setting is checked (`CaveTerrainImport.HasMaskSettings`, also in `CaveMaskBakingTests`); this found and cleared a stale setting on the committed mask |
+| The terrace overlap check tested only corners | It also tests crossing edges |
+| A jump straight into the cave first showed the surface zoom | The passage is found before the zoom (`DescentCameraTests.AJumpStraightIntoTheCaveOpensTheCaveViewAtOnce`) |
+
+An asset sweep found every cave texture, mask, material, shader, prompt, formation
+mask and processing script in use. Five design records of artwork that no longer
+exists, which nothing linked, were removed.
+
 Still open: the maintainer playtest of these changes.

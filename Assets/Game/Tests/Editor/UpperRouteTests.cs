@@ -42,11 +42,12 @@ public sealed class UpperRouteTests
         yield return new ExitPlayMode();
     }
 
-    // The cave is a secret shortcut: a fast run through it must beat the faster of two surface runs
-    // between the same two banks. The cave run holds right and only jumps at edges; one surface run
-    // does the same and lets go in a running jump only where full speed would overshoot the next
-    // bank, the other also lets go over the first half of a landing (the whole-level pilot). The
-    // surface timing is dominated by the lifts, so the second is usually the faster.
+    // The cave is a secret shortcut: a fast run through it must clearly beat a fast run over the
+    // surface between the same two banks. Both runs use the same pilot: hold right the whole way and
+    // jump at fixed takeoff points. Both routes are equally long, so the surface is slower only by the
+    // wait for the bank 31 lift; that depends on when Mika arrives, so the surface runs start at eight
+    // points of the lift's cycle and the cave must beat their average by a second. (Arriving just as
+    // the lift tops out, the surface still ties the cave.)
     [UnityTest]
     public IEnumerator CaveIsFasterThanTheSurfaceAtFullSpeed()
     {
@@ -55,7 +56,8 @@ public sealed class UpperRouteTests
         var route = Runtime("CaveRoute");
         var entrance = (Vector2)route.GetProperty("Entrance").GetValue(null);
         float rejoin = ((Vector2)route.GetProperty("Rejoin").GetValue(null)).x;
-        float Run(bool cave, bool holdRight = false)
+        float period = 0;
+        float Run(bool cave, float delay)
         {
             root = new GameObject("Shortcut timing"); root.SetActive(false);
             var course = root.AddComponent(Runtime("MovementCourse"));
@@ -64,17 +66,22 @@ public sealed class UpperRouteTests
             ((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled = false;
             var movers = root.GetComponentsInChildren(Runtime("MovingSupport"));
             foreach (var mover in movers) Call(mover, "Start");
+            float lift31 = ((Vector3[])course.GetType().GetField("AscentPlatforms").GetValue(null))[31].x;
+            var lift = movers.Single(m => Mathf.Abs(m.transform.localPosition.x - lift31) < 2);
+            period = (float)lift.GetType().GetField("Period").GetValue(lift);
             Call(cat, "RespawnAt", entrance);
-            var surface = new UpperLevelPhysicsPilot(course, false, holdRight);
-            var shortcut = new CaveSpeedPilot(course);
+            var pilot = cave ? SpeedRunPilot.Cave(course) : SpeedRunPilot.Surface(course);
             var body = cat.GetComponent<Rigidbody2D>();
             var oldMode = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
             try {
                 Physics2D.SyncTransforms();
+                void Step() { foreach (var mover in movers) Call(mover, "FixedUpdate"); Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); Call(course, "Update"); }
+                // Mika waits at the entrance while the lifts move on, then the run starts.
+                for (int tick = 0; tick < Mathf.RoundToInt(delay / Time.fixedDeltaTime); tick++) Step();
                 for (int tick = 0; tick < 6000; tick++) {
                     if (body.position.x >= rejoin && body.position.y > 4) return tick * Time.fixedDeltaTime;
                     foreach (var mover in movers) Call(mover, "FixedUpdate");
-                    if (cave) shortcut.Command(); else surface.Command();
+                    pilot.Command();
                     Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); Call(course, "Update");
                     Assert.That((int)Get(Get(course, "Run"), "Retries"), Is.Zero, (cave ? "Cave" : "Surface") + " run fell at " + body.position);
                 }
@@ -82,10 +89,12 @@ public sealed class UpperRouteTests
                 return 0;
             } finally { Physics2D.simulationMode = oldMode; UnityEngine.Object.DestroyImmediate(root); }
         }
-        float holding = Run(false, true), landing = Run(false), caveSeconds = Run(true);
-        float surfaceSeconds = Mathf.Min(holding, landing);
-        Debug.Log($"Entrance to rejoin at full speed: surface {holding:F2} s holding right, {landing:F2} s easing landings; cave {caveSeconds:F2} s.");
-        Assert.That(caveSeconds, Is.LessThan(surfaceSeconds), "The cave must be the faster route.");
+        float caveSeconds = Run(true, 0);
+        var surface = new System.Collections.Generic.List<float> { Run(false, 0) };
+        for (int phase = 1; phase < 8; phase++) surface.Add(Run(false, period * phase / 8));
+        float average = surface.Average();
+        Debug.Log($"Entrance to rejoin at full speed: cave {caveSeconds:F2} s; surface {average:F2} s on average over the bank 31 lift's cycle ({surface.Min():F2} to {surface.Max():F2} s).");
+        Assert.That(caveSeconds, Is.LessThan(average - 1), "The cave must be clearly the faster route.");
         yield return new ExitPlayMode();
     }
 
