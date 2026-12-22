@@ -77,14 +77,10 @@ and a separate packaging job for each channel (`win`, `linux`).
    Package verification and Unity tests/Windows/Linux builds must all pass
    before any release becomes visible.
 
-In `Prepare merge`, nonpublishing Windows/Linux integration jobs first exercise
-the **actual pinned Velopack CLI** using official published full-package
-v0.1.0 and v0.2.0 fixtures; they run `vpk delta generate` and
-`vpk delta patch`, verifying the reconstructed full package's SHA-256.
-These are genuine package-level tests (not mocked patches), but they do not
-rebuild the next version, exercise `vpk pack` against its specific release
-payload, or prove a graphical installation. The first authorized release still
-runs the end-to-end packaging and reconstruction gate before publication.
+In `Prepare merge`, `PR preflight` runs the Delta feed and contract tests
+(`tools/delta-release.test.mjs`). Real end-to-end Delta generation and SHA-256
+reconstruction against the newly built packages run in `.github/workflows/release.yml`
+before any release is published.
 
 GitHub's `GithubSource` can discover Deltas across tagged releases; each
 GitHub Release includes only its own version's full and optional Delta.
