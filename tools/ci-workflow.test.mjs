@@ -46,7 +46,7 @@ function mock(options = {}) {
   const statuses = [];
   const outputs = {};
   const failures = [];
-  const results = { PREFLIGHT: 'success', TEST: 'success', BUILD: 'success', STARTUP: 'success', PACKAGE: 'success', DELTA_INTEGRATION: 'success', ...options.results };
+  const results = { PREFLIGHT: 'success', TEST: 'success', BUILD: 'success', STARTUP: 'success', PACKAGE: 'success', ...options.results };
   return {
     pr,
     statuses,
@@ -150,8 +150,8 @@ test('the gate accepts only a current PR with all jobs successful', async () => 
 test('the gate accepts jobs skipped by the preflight scope, and only those', async () => {
   const skipped = names => Object.fromEntries(names.map(name => [name, 'skipped']));
   const accepted = [
-    { scope: 'docs', results: skipped(['TEST', 'BUILD', 'STARTUP', 'PACKAGE', 'DELTA_INTEGRATION']) },
-    { scope: 'game', results: skipped(['PACKAGE', 'DELTA_INTEGRATION']) },
+    { scope: 'docs', results: skipped(['TEST', 'BUILD', 'STARTUP', 'PACKAGE']) },
+    { scope: 'game', results: skipped(['PACKAGE']) },
     { scope: 'game' }
   ];
   for (const scenario of accepted) {
@@ -164,10 +164,10 @@ test('the gate accepts jobs skipped by the preflight scope, and only those', asy
     { scope: 'game', results: { STARTUP: 'skipped' } },
     { scope: 'game', results: { TEST: 'skipped' } },
     { scope: 'game', results: { PACKAGE: 'failure' } },
-    { scope: 'game', results: { DELTA_INTEGRATION: 'cancelled' } },
+    { scope: 'game', results: { PACKAGE: 'cancelled' } },
     { scope: 'full', results: skipped(['PACKAGE']) },
-    { scope: '', results: skipped(['PACKAGE', 'DELTA_INTEGRATION']) },
-    { scope: 'everything', results: skipped(['DELTA_INTEGRATION']) }
+    { scope: '', results: skipped(['PACKAGE']) },
+    { scope: 'everything', results: skipped(['PACKAGE']) }
   ];
   for (const scenario of rejected) {
     const r = mock(scenario);
@@ -224,9 +224,6 @@ test('the gate rejects failures, cancellations, skips and stale PR revisions', a
     { results: { PACKAGE: 'failure' } },
     { results: { PACKAGE: 'cancelled' } },
     { results: { PACKAGE: 'skipped' } },
-    { results: { DELTA_INTEGRATION: 'failure' } },
-    { results: { DELTA_INTEGRATION: 'cancelled' } },
-    { results: { DELTA_INTEGRATION: 'skipped' } },
     { results: { PREFLIGHT: 'failure' } },
     { pr: { head: { sha: 'different-commit', repo: { full_name: 'LeonHorner/LegendOfCat' } } } },
     { pr: { base: { ref: 'main', sha: 'new-main-commit' } } },
@@ -254,18 +251,17 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.equal(prWorkflow.on.workflow_dispatch.inputs.pr_number.required, true);
   assert.equal(prWorkflow.concurrency['cancel-in-progress'], true);
   assert.deepEqual(prWorkflow.jobs.gate.needs,
-    ['preflight', 'test', 'build', 'startup', 'package', 'delta-integration']);
+    ['preflight', 'test', 'build', 'startup', 'package']);
   assert.equal(prWorkflow.jobs.test.needs, 'preflight');
   assert.equal(prWorkflow.jobs.build.needs, 'preflight');
   assert.deepEqual(prWorkflow.jobs.startup.needs, ['preflight', 'build']);
   assert.deepEqual(prWorkflow.jobs.package.needs, ['preflight', 'build']);
-  assert.equal(prWorkflow.jobs['delta-integration'].needs, 'preflight');
+  assert.equal(prWorkflow.jobs['delta-integration'], undefined);
   // Code runs Unity and startup on both platforms; packaging and updates only for the full scope.
   assert.equal(prWorkflow.jobs.test.if, "needs.preflight.outputs.scope != 'docs'");
   assert.equal(prWorkflow.jobs.build.if, "needs.preflight.outputs.scope != 'docs'");
   assert.equal(prWorkflow.jobs.startup.if, undefined);
   assert.equal(prWorkflow.jobs.package.if, "needs.preflight.outputs.scope == 'full'");
-  assert.equal(prWorkflow.jobs['delta-integration'].if, "needs.preflight.outputs.scope == 'full'");
   assert.deepEqual(prWorkflow.jobs.startup.strategy.matrix.include.map(({ os }) => os), ['windows-2022', 'ubuntu-22.04']);
   const scopeRulesCheckout = prWorkflow.jobs.preflight.steps.find(step => step.name === 'Read validation scope rules from main');
   assert.equal(scopeRulesCheckout.with.ref, '${{ steps.pr.outputs.base }}', 'Scope rules must come from main, not the PR');
@@ -288,25 +284,18 @@ test('release is manual and publishing is gated on required jobs', () => {
       `needs.${name}.result == 'success'`)));
 });
 
-test('both platforms perform real Velopack Delta reconstruction before merge gate', () => {
-  const integration = prWorkflow.jobs['delta-integration'];
-  assert.deepEqual(integration.strategy.matrix.include.map(({ os, platform }) => ({ os, platform })), [
-    { os: 'windows-2022', platform: 'win' },
-    { os: 'ubuntu-22.04', platform: 'linux' }
-  ]);
-  assert.ok(integration.steps.some(step =>
-    step.run?.trim() === 'node tools/integration-delta.mjs ${{ matrix.platform }}'));
+test('merge gate receives the exact scope and required job results', () => {
   const gate = prWorkflow.jobs.gate.steps.find(step => step.uses?.startsWith('actions/github-script@'));
-  assert.deepEqual(Object.fromEntries(['SCOPE', 'PREFLIGHT', 'TEST', 'BUILD', 'STARTUP', 'PACKAGE', 'DELTA_INTEGRATION'].map(key =>
+  assert.deepEqual(Object.fromEntries(['SCOPE', 'PREFLIGHT', 'TEST', 'BUILD', 'STARTUP', 'PACKAGE'].map(key =>
     [key, gate.env[key]])), {
     SCOPE: '${{ needs.preflight.outputs.scope }}',
     PREFLIGHT: '${{ needs.preflight.result }}',
     TEST: '${{ needs.test.result }}',
     BUILD: '${{ needs.build.result }}',
     STARTUP: '${{ needs.startup.result }}',
-    PACKAGE: '${{ needs.package.result }}',
-    DELTA_INTEGRATION: '${{ needs.delta-integration.result }}'
+    PACKAGE: '${{ needs.package.result }}'
   });
+  assert.equal(gate.env.DELTA_INTEGRATION, undefined);
 });
 
 test('release checks and builds both platforms before publishing artifacts', () => {
