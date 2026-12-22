@@ -222,6 +222,69 @@ sources and their derivatives; no endorsement is implied.
   Prompts: [round fish](docs/design/golden-river-main-route/round-fish-prompt.md),
   [sign style](docs/design/golden-river-main-route/sign-style-prompt.md).
 
+### River cave (upper route)
+
+- **Files:** `Assets/Game/Resources/GoldenRiver/Descent/`: the modular cave kit,
+  that is the seamless stone tile `cave-kit-stone.png`, the contour bands
+  `cave-kit-ledge.png`, `cave-kit-turf.png`, `cave-kit-ceiling.png`,
+  `cave-kit-side.png`, `cave-kit-transition.png`, `cave-kit-slope.png`,
+  `cave-kit-underside.png` and `cave-kit-lake-bed.png`,
+  the hall back wall `cave-kit-back-wall.png`, the sprite sheets
+  `cave-kit-hall-dressing.png`, `cave-kit-floor-props.png`,
+  `cave-kit-hanging-props.png`, `cave-kit-foliage.png` and
+  `cave-kit-lake-foam.png`, and one painting per rock formation
+  (`cave-kit-formation-entrance-edge.png`, `-hall-boulder`, `-cleft-steps`,
+  `-spillway-wall`, `-spillway-steps`, `-seep-column`, `-gully-end`,
+  `-hollow-drop`, `-riser`, and outside the cave `-shore-spur`, `-crown-end` and
+  `-bluff`); the fern grotto, spillway,
+  daylight arch, plant sheet and fountain ruin (`fern-falls.png`,
+  `old-spillway.png`, `fern-arch.png`, `cave-plants.png`, `ruin-v1.png`); and
+  the materials `cave-rock-material.mat` and `entry-study-material.mat`.
+- **Source:** the cave kit comes from OpenAI Codex CLI 0.162.1 (agent model
+  gpt-6.1-terra, low reasoning effort) calling its built-in `image_gen` tool,
+  one image per texture: the stone, bands, back wall and the first sprite sheets
+  on 2026-12-12, the first eight formations, lake bed and lake foam on
+  2026-12-18, the other four formations, the foliage sheet and the slope and
+  underside bands on 2026-12-19.
+  The image
+  model revision is not exposed by the tool. References were downscaled copies
+  of the main route's `bank-wide-v3`, `bank-tall-ascent-v1`,
+  `river-rock-groups-v3`, `shelf-root`, `river-water-v2` and `ruin-v1`, earlier
+  kit pieces (stone tile, ledge and turf bands, formations, plant sheets), a
+  capture of the main route's start (no longer in the repository) and the
+  approved entrance concept
+  (`docs/design/golden-river-upper-route/approved-entrance-concept.jpg`); each formation prompt also attached its collision
+  silhouette from `tools/cave-kit/formation-masks/` as a layout template.
+  Prompts: `tools/cave-kit/prompt-*.txt`. The grotto, spillway, arch, plants
+  and ruin come from OpenAI image generation, 2026-11-10 to 2026-11-21; prompts
+  and source identifiers are in `descent-assets.json` and
+  `river-channel-assets.json` in `docs/design/golden-river-upper-route/`.
+- **Processing:** `tools/cave-kit/process-kit.py` (with
+  `tools/make-seamless-texture.py` and `tools/key-sprite-sheet.py`) keys the
+  flat magenta background, wraps the repeating textures along least-difference
+  seams, ends bands and formations along dark gaps between stones, fits each
+  formation to its silhouette (columns of the painted top move at most 40
+  pixels, small open spots are filled from the nearest painted pixel) and grades
+  every piece to the mean colour and value spread of the main-route paintings.
+  The underside band's alpha fades out downwards over a soft added contact
+  shadow. No piece is cut out of another texture.
+- **Generated data:** `cave-coverage-v1.png` is a procedural mask that Unity
+  bakes from the cave contours (`CaveRoute`, `CaveTerrainLayout`); no image
+  model is involved.
+- **License:** project license.
+- **Human decisions:** a modular kit, one world-space stone tile plus bands that
+  follow the contours by arc length at 170 pixels per metre, so geometry can
+  change without new artwork; colours taken from the main route instead of the
+  earlier violet cave; generated art rather than stitched pieces for every new
+  shape, with one painting per rock formation instead of overlapping bands; a
+  wide, shallow lake that Mika wades through, drawn with the main river's water
+  graded in the cave shader; and rock that covers the river only while Mika is
+  inside the cave, so the upper path keeps its view of the water; and broken
+  cliff ends instead of straight cuts. Review notes:
+  [cave polish round 3](docs/design/golden-river-upper-route/cave-polish-round-3.md),
+  [round 4](docs/design/golden-river-upper-route/cave-polish-round-4.md) and
+  [round 5](docs/design/golden-river-upper-route/cave-polish-round-5.md).
+
 ## Curiosities
 
 - **Files:** `Assets/Game/Resources/Curiosities/river-shell.png` (Golden River
@@ -388,6 +451,20 @@ The following are original procedural geometry, shaders or UI drawn in code unde
 - **Human decisions:** a naturally proportioned cat, a cartoon owl influence and
   painted 2D worlds with clear platform and background separation; 2.5D rejected.
   See [reference prompts](docs/design/reference-prompts.md).
+
+### River cave concept references
+
+- **Files:** `docs/design/golden-river-upper-route/approved-entrance-concept.jpg`,
+  `descent-entry-reference.jpg`, `descent-niche-reference.jpg`.
+- **Source:** OpenAI image generation, November 2026 (the entry and niche
+  references by 2026-11-10, the entrance concept by 2026-11-14). Their own
+  prompts are not in the repository. Converted from PNG to JPEG (quality 88, full
+  1672 x 941 resolution) on 2026-12-19.
+- **License:** project license.
+- **Human decisions:** maintainers approved the entrance concept as the visual
+  target of the cave entrance; the entry and niche references set the style of the
+  first cave paintings. Of the paintings generated from them, `ruin-v1` is still in
+  use; its prompt is in `descent-assets.json` in the same folder.
 
 ### Legacy boss references
 

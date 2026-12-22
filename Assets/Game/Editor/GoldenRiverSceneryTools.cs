@@ -134,6 +134,8 @@ public static class GoldenRiverSceneryTools
             }
             cat.transform.position = cat.GetComponent<Rigidbody2D>().position;
             cat.GetComponentInChildren<MikaSpritePresentation>().RenderPose(0);
+            var caveStudy = root.GetComponentInChildren<CaveEntryStudy>();
+            if (caveStudy) caveStudy.AdvanceVisuals(0);
             follow.Snap(); follow.Follow(0);
             Vector3 view = camera.transform.position;
             scenery.ApplyView(view.x, view.y);

@@ -2,13 +2,15 @@ using UnityEngine;
 
 // Painted parallax, terrain and water renderer for the playable course.
 [DefaultExecutionOrder(100)]
-public sealed class SceneryRenderer : MonoBehaviour
+public sealed partial class SceneryRenderer : MonoBehaviour
 {
     public const float SkyTravel = 0.05f, ValleyTravel = 0.14f, CanopyTravel = 0.08f;
     public const float NearValleyTravelY = 0.22f, FarRidgesTravelY = 0.14f;
     public const float FinaleRuinTravel = .22f;
     public Camera View { get; private set; }
     public const float CameraFloor = 1f;
+    // Half the height of the normal course view (the camera's orthographic size at zoom 1).
+    public const float NormalViewHalfHeight = 5.5f;
     public static bool IsFloating(int index) => index == 3 || index == 4 || index == 8 || index == 12;
     public CatController Cat { get; private set; }
     // Optional course-owned styling; null retains the original Movement Lab selection.
@@ -262,7 +264,9 @@ public sealed class SceneryRenderer : MonoBehaviour
         var platforms = coursePlatforms;
         for (int index = 0; index < platforms.Length; index++) {
             var p = platforms[index];
-            Terrain(p, FloatingAt(index), index);
+            if(RouteLandmarks&&index>=MovementCourse.LevelOnePlatforms.Length&&CaveRoute.ReplacesAscent(index-MovementCourse.LevelOnePlatforms.Length)){
+                var registration=new GameObject("Native shore visual registration");registration.transform.SetParent(transform,false);TerrainVisuals.Add(registration.transform);
+            }else Terrain(p, FloatingAt(index), index);
         }
         if (RouteLandmarks) {
             CreateRouteLandmarks();
@@ -700,6 +704,28 @@ public sealed class SceneryRenderer : MonoBehaviour
         return item.transform;
     }
 
+    Texture2D descentCoverage;
+    Rect descentWorldBounds;
+    public void SetDescentCoverage(Texture2D coverage,Rect worldBounds)
+    {
+        descentCoverage = coverage;
+        descentWorldBounds=worldBounds;
+        terrainMaterial.SetTexture("_DryMask", coverage);
+        riverFrontMaterial.SetTexture("_DryMask", coverage);
+        terrainMaterial.SetFloat("_UseDryMask", 1);
+        riverFrontMaterial.SetFloat("_UseDryMask", 1);
+    }
+    void UpdateDescentCoverage()
+    {
+        if (!descentCoverage) return;
+        var bounds = descentWorldBounds;
+        var minimum = transform.TransformPoint(new Vector3(bounds.xMin, bounds.yMin));
+        var maximum = transform.TransformPoint(new Vector3(bounds.xMax, bounds.yMax));
+        var rect = new Vector4(minimum.x, minimum.y, maximum.x - minimum.x, maximum.y - minimum.y);
+        terrainMaterial.SetVector("_DryRect", rect);
+        riverFrontMaterial.SetVector("_DryRect", rect);
+    }
+
     void UpdateFish(float seconds)
     {
         if (!easterEggs[1]) return;
@@ -787,16 +813,22 @@ public sealed class SceneryRenderer : MonoBehaviour
 
     public void ApplyView(float x, float y)
     {
+        UpdateDescentCoverage();
         // Keep the damp-foot tint registered with the placed shore/water grid too.
         terrainMaterial.SetFloat("_CourseOriginY", transform.position.y);
         terrainMaterial.SetFloat("_CourseScale", transform.lossyScale.y);
         View.transform.position = new Vector3(x, y, -10);
         var localView = transform.InverseTransformPoint(new Vector3(x, y, 0));
+        if (descentCoverage) cornerMaterial.SetFloat("_CornerDaylight", Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6, 0, localView.y)));
         // Distant scenery has no physical join to the world-space terrain or foreground water.
         if (RouteLandmarks) {
-            layers[0].localPosition = new Vector3(localView.x, localView.y, 0f);
-            layers[1].localPosition = new Vector3(localView.x, localView.y, 0f);
-            layers[2].localPosition = new Vector3(localView.x, localView.y, 0f);
+            // The sky and the distant valley are painted for the normal view. Where the cave widens the
+            // view, they grow with it, so they still fill the frame instead of floating in a dark void.
+            float backdropScale = Mathf.Max(1, View.orthographicSize / (NormalViewHalfHeight * transform.lossyScale.y));
+            for (int i = 0; i < 3; i++) {
+                layers[i].localPosition = new Vector3(localView.x, localView.y, 0f);
+                layers[i].localScale = new Vector3(backdropScale, backdropScale, 1);
+            }
             if (routeSkyMaterial) {
                 float uOffset = Mathf.Repeat(localView.x * SkyTravel / routeSkyTileWorldWidth, 1f);
                 routeSkyMaterial.mainTextureOffset = new Vector2(uOffset, 0f);

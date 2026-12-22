@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/back-wall-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game background texture, stylized-illustration):
+- Landscape 1536x1024, opaque, highest quality.
+- The back wall of a large natural cave hall, seen straight on from inside (orthographic, no perspective), as a background layer for a side-scrolling game. It must tile seamlessly left-to-right: the left and right edges continue into each other.
+- Content: a row of deep, shadowed recesses and alcoves of different widths, separated by thick natural rock pillars and buttresses of faceted mauve-grey rock with ochre lichen (the same rock as the attached stone tile and the approved cave entrance painting). A few roots and teal ivy strands trail down from above, small ferns and moss grow at the feet of the pillars, a few fallen blocks lie at the bottom. The bottom 12% of the image is the dim floor line; the top 10% is rock.
+- Mood: dim cave interior with soft light falling from above onto the pillars; the recesses fall off into deep warm-grey shadow. Low contrast, soft edges and less detail than gameplay art, so it reads clearly as background.
+- Colour: muted mauve-grey and warm grey with olive moss; NOT blue, NOT saturated purple. No text, no border, no characters.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

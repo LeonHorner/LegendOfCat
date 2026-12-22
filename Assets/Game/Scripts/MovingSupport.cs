@@ -8,6 +8,8 @@ public sealed class MovingSupport : MonoBehaviour
     public Transform Visual;
     public Vector2 Axis = Vector2.right;
     public float Amplitude = 0.8f;
+    // Seconds for one full sine cycle.
+    public float Period = 5;
     public Collider2D RecoveryFloor { get; internal set; }
     public Vector2 Velocity { get; private set; }
     public float Phase => clock;
@@ -49,7 +51,7 @@ public sealed class MovingSupport : MonoBehaviour
         if (!ready || !Cat) return;
         if (Cat.Paused) { body.linearVelocity = Vector2.zero; Velocity = Vector2.zero; return; }
         clock += Time.fixedDeltaTime;
-        var offset = (Vector3)(Axis * (Amplitude * Mathf.Sin(clock * Mathf.PI * 2 / 5)));
+        var offset = (Vector3)(Axis * (Amplitude * Mathf.Sin(clock * Mathf.PI * 2 / Period)));
         Vector2 destination = transform.parent.TransformPoint(origin + offset);
         Velocity = (destination - body.position) / Time.fixedDeltaTime;
         body.MovePosition(destination);

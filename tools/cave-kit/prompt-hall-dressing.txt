@@ -1,0 +1,16 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/hall-dressing-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite sheet, stylized-illustration):
+- Landscape 1536x1024, highest quality, on a plain flat solid pure magenta (#FF00FF) background.
+- A sprite sheet of 8 separate mid-ground decorations for the hall of a ruined river cave in a side-scrolling game, laid out in a loose 4 x 2 grid with wide magenta space between them; no item touches another item or the image edge. Each stands on an invisible flat ground line (its base is flat and level), seen strictly from the side, orthographic:
+  1. a cluster of three stalagmites of faceted mauve-grey rock with ochre lichen and moss at the base, about 420 pixels tall;
+  2. a broken ancient carved stone column with its top snapped off, moss and teal ivy, in the same carved stone as the attached fountain ruin, about 460 pixels tall;
+  3. a toppled segment of a carved stone arch lying on its side, mossy, about 420 pixels wide and 170 tall;
+  4. a large mossy rock outcrop of faceted mauve-grey stone with a small fern, about 400 pixels wide;
+  5. three square carved ruin blocks, half sunk into the ground, moss and a small fern, about 320 pixels wide;
+  6. a tall slender natural rock pillar of faceted stone with ivy, about 480 pixels tall;
+  7. a low pile of dark slate stones and pebbles with tiny pale mushrooms, about 260 pixels wide;
+  8. a broken stone pedestal with an empty carved basin and trailing ivy, about 260 pixels wide.
+- Soft light from above, no cast shadows on the background, no text, no labels, no frames.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot) and the new cave kit pieces already made from them, and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

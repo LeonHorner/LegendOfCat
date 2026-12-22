@@ -1,0 +1,11 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/side-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game texture, stylized-illustration):
+- Portrait 1024x1536, highest quality.
+- A single VERTICAL BAND: the outer edge of a steep rock cliff for a side-scrolling game, exactly like the faceted cliff in the attached tall cliff painting. The band runs the full height of the image and must tile seamlessly top-to-bottom: the top and bottom edges continue into each other, nothing cut off or ending. Strictly side-on orthographic view, no perspective.
+- Layout: the band is about 40% of the image width, centred horizontally. Its RIGHT edge is the cliff's outer face seen in profile: a nearly straight vertical silhouette broken only by small protruding rock facets and tiny ledges, with a few small tufts of olive moss, two or three short golden grass tufts and short teal ivy strands on those ledges. Inside the band: tall vertical angular rock facets and columns with thin dark cracks and ochre-orange lichen. Its LEFT edge is irregular, following the back edges of the rock facets.
+- Everything left and right of the band is plain flat solid pure magenta (#FF00FF), with no shadow, nothing else.
+- Colour: muted mauve-grey rock like the references, grey dominating; NOT blue, NOT saturated purple.
+- Lighting: soft light from above, lighter upward-facing facet planes, no cast shadows, no top-to-bottom gradient. Uniform density, no focal point. No text, no border.
+
+Style and colour: match the attached reference paintings exactly. They are the main route of this game (one is an in-game screenshot), and the cave must look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue stone.

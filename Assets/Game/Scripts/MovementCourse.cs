@@ -79,7 +79,7 @@ public sealed class MovementCourse : MonoBehaviour
             new[] { 0f, 0.5f, 1.2f, 0.4f, 0f }, new[] { 0f, 0.8f, 0.2f, 0.6f, 0f },
             new[] { 0f, 0.8f, 1f, 0.5f, 0f }, new[] { 0f, 1f, 0.3f, 0.8f, 0f },
             new[] { 0f, 0.8f, 1.4f, 0.6f, 0f }, new[] { 0f, 0.55f, 1.2f, 0.5f, 0f },
-            new[] { 0f, 0.8f, 1.4f, 0.6f, 0f }, new[] { 0f, 0.8f, 0.2f, 1f, 0f },
+            new[] { 0f, -1.55f, 1.4f, 0.6f, 0f }, new[] { 0f, 0.8f, 0.2f, 1f, 0f },
             new[] { 0f, 1f, 1.4f, 0.4f, 0f }, new[] { 0f, 0.8f, 1.3f, 0.7f, 0f },
             new[] { 0f, 1.2f, 3.6f, 2.2f, 1.05f }, new[] { 0f, 0.7f, 0.2f, 0.9f, 0f },
             new[] { 0f, 1f, 1.5f, 0.6f, 0f }, new[] { 0f, 0.8f, 1.2f, 0.7f, 0f },
@@ -122,13 +122,15 @@ public sealed class MovementCourse : MonoBehaviour
         return result;
     }
     public static readonly Vector3[] CompletePlatforms = FullRoute();
+    // Height of Mika's collision box, in course units.
+    public const float CatHeight = .9f;
     public static readonly int[] LevelOneFloatingPlatforms = { 3, 4, 8, 9, 10, 14, 15, 16, 19, 20, 22, 23, 24, 28, 29, 30, 31, 35, 36, 37, 40, 41 };
     // Keep each connected suspended sequence in one material family.
     public static readonly int[] LevelOneRootPlatforms = { 3, 4, 8, 9, 10, 28, 29, 30, 31, 35, 36, 37, 40, 41 };
-    // Reserved broad ground for the upper-route owner; no detour is required here.
-    public static readonly Vector2 UpperRouteEntrance = new Vector2(AscentPlatforms[10].x, AscentPlatforms[10].y + 1.27f);
+    // The cave advances to a later bank; the overlook still owns checkpoint 2.
+    public static Vector2 UpperRouteEntrance => CaveRoute.Entrance;
     public static readonly int OverlookIndex = AscentPlatforms.Length - 1;
-    public static readonly Vector2 UpperRouteRejoin = new Vector2(AscentPlatforms[OverlookIndex].x, 13.12f);
+    public static Vector2 UpperRouteRejoin => CaveRoute.Rejoin;
     public static readonly Vector2 LevelOneExit = new Vector2(FinaleRoute.Last.x + 4.5f, FinaleRoute.Last.y + 1.27f);
     public static readonly Vector2 LevelOneGateCenter = new Vector2(FinaleRoute.Last.x + 1f, FinaleRoute.Last.y + 1.27f);
     Vector3[] ActivePlatforms => LevelOne ? CompletePlatforms : Platforms;
@@ -211,6 +213,9 @@ public sealed class MovementCourse : MonoBehaviour
         int finaleStart=LevelOnePlatforms.Length+AscentPlatforms.Length;
         for(int platformIndex=0;platformIndex<platforms.Length;platformIndex++) {
             var p=platforms[platformIndex];
+            if(LevelOne&&platformIndex>=LevelOnePlatforms.Length&&CaveRoute.ReplacesAscent(platformIndex-LevelOnePlatforms.Length)) {
+                var registration=new GameObject("Native shore contact registration");registration.transform.SetParent(transform,false);registration.transform.localPosition=p;platformObjects.Add(registration);continue;
+            }
             var platform = Block("Standable platform", new Vector2(p.x, p.y), new Vector2(p.z, 1.5f), new Color(0.22f, 0.28f, 0.28f));
             platformObjects.Add(platform);
             var collider = platform.AddComponent<BoxCollider2D>();
@@ -222,8 +227,11 @@ public sealed class MovementCourse : MonoBehaviour
                 collider.offset = new Vector2(0, (0.75f - thickness / 2) / 1.5f);
                 if (ascentIndex == 31 || ascentIndex == 51) {
                     var support = platform.AddComponent<MovingSupport>();
-                    support.Axis = ascentIndex == 31 ? Vector2.right : Vector2.up;
-                    support.Amplitude = ascentIndex == 31 ? 0.8f : 0.7f;
+                    support.Axis = Vector2.up;
+                    // Bank 31's slow lift sits low: bank 32 is within a jump only near the top of its
+                    // cycle, so the surface costs a wait that the cave shortcut does not.
+                    support.Amplitude = ascentIndex == 31 ? 1.2f : 0.7f;
+                    support.Period = ascentIndex == 31 ? 8 : 5;
                     supports.Add(support); supportIndices.Add(support,platformIndex);
                 }
             }
@@ -245,7 +253,7 @@ public sealed class MovementCourse : MonoBehaviour
         player.transform.SetParent(transform, false);
         player.transform.localPosition = new Vector3(-3, 0.48f);
         catBody=player.AddComponent<Rigidbody2D>();
-        catShape=player.AddComponent<BoxCollider2D>(); catShape.size=new Vector2(.9f,.9f);
+        catShape=player.AddComponent<BoxCollider2D>(); catShape.size=new Vector2(.9f,CatHeight);
         Cat = player.AddComponent<CatController>();
         Cat.fallReference = transform;
         // Session spawn coordinates belong to this course, not its current world placement.
@@ -317,7 +325,7 @@ public sealed class MovementCourse : MonoBehaviour
         Cat.gameObject.AddComponent<WaterRecovery>().Initialize(Cat, courseCamera, transform, RetryCheckpoint);
         if (LevelOne)
             for (int i = 0; i < platformObjects.Count; i++)
-                if (sceneryRenderer.FloatingAt(i)) SceneryRenderer.MatchFloatingCollider(platformObjects[i], sceneryRenderer.TerrainVisuals[i]);
+                if (sceneryRenderer.FloatingAt(i)&&!CaveRoute.ReplacesAscent(i-LevelOnePlatforms.Length)) SceneryRenderer.MatchFloatingCollider(platformObjects[i], sceneryRenderer.TerrainVisuals[i]);
         foreach (var support in supports) {
             support.Cat = Cat;
             support.Visual = sceneryRenderer.TerrainVisuals[supportIndices[support]];
@@ -325,7 +333,9 @@ public sealed class MovementCourse : MonoBehaviour
         if (LevelOne) {
             follow.ascent = true;
             for (int i = 0; i < 75; i += 5) {
-                if (i == 30) continue; // The easy horizontal-support crossing needs no catch shelf.
+                if (i == 30) continue; // The low bank 31 lift leaves no room for a catch shelf below it.
+                if (i == 10) continue; // Native shore ledges replace this catch at the cave entrance.
+                if (i == 35) continue; // The permanent exit cliff and outer stairs supply this landing.
                 var first = AscentPlatforms[i]; var lastInGroup = AscentPlatforms[i + 4];
                 var landing = AscentPlatforms[i + 1];
                 var catchPoint = new Vector3(landing.x + (i == 50 ? 1.6f : 0), first.y - 1f, i == 50 ? 9 : 10);
@@ -370,6 +380,14 @@ public sealed class MovementCourse : MonoBehaviour
             }
             // The terminal cliff is visible beyond the gate; scenery continues past its edge.
 
+        }
+        if (LevelOne) {
+            var caveRoot=new GameObject("Integrated river cave");caveRoot.SetActive(false);caveRoot.transform.SetParent(transform,false);
+            caveRoot.transform.localPosition=new Vector3(CaveRoute.Origin,CaveRoute.VerticalOffset,0);
+            var cave=caveRoot.AddComponent<CaveEntryStudy>();caveRoot.SetActive(true);
+            cave.AttachToLevel(Cat,courseCamera,follow,sceneryRenderer);
+            var frameLog=gameObject.AddComponent<FrameTimeLog>();frameLog.Cat=Cat.transform;frameLog.Paused=()=>Run.Paused;
+            frameLog.InCave=coursePoint=>{var caveLocal=CaveRoute.ToLocal(coursePoint);return caveLocal.x>3&&caveLocal.x<236&&caveLocal.y< -1&&CaveRoute.IsDry(coursePoint);};
         }
         for (int i = 0; i < ActiveCheckpoints.Length; i++) {
             var point = ActiveCheckpoints[i];
@@ -521,6 +539,11 @@ public sealed class MovementCourse : MonoBehaviour
     public Vector2 CatPosition => transform.InverseTransformPoint(Cat.transform.position);
 
     public void StartAscentPreview() => StartPreviewAt(LevelOneCheckpointSpawns[0]);
+    public void StartDescentPreview()
+    {
+        StartAscentPreview();
+        RespawnWithProgress(CaveRoute.Entrance, true);
+    }
     public void StartVerticalLiftPreview()
     {
         var bank = AscentPlatforms[50];

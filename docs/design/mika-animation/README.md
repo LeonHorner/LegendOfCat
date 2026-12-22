@@ -243,7 +243,11 @@ course. Enter Play mode and use A/D, jump and retry controls from `CatInput`.
 the existing controller, measured horizontal displacement and grounded state.
 Facing changes immediately. Ground flourishes cannot delay a jump. Gait phase
 uses distance (provisional 2.4 m stride), avoiding clock-driven running against a
-wall. Retry resets presentation history. Sprite flipping never scales the body,
+wall. On cave rock (2026-12-18), the adapter keeps Mika drawn running where a bend in
+a slope lifts her off the rock for a few physics steps or stops her for one: while
+she has not jumped and stays within 0.3 m of the rock, or has left it less than
+0.12 s ago, and for a stop shorter than 0.06 s. Elsewhere the grounded flag and
+measured velocity are passed on unchanged. Retry resets presentation history. Sprite flipping never scales the body,
 collider or whole character. No animation event controls gameplay or hit timing.
 The component must live on a visual child, never the physics root.
 

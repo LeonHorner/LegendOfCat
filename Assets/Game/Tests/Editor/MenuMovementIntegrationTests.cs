@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -411,7 +412,7 @@ public class MenuMovementIntegrationTests
                 while (next < platforms.Length - 1 && body.position.x > platforms[next].x + platforms[next].z / 2)
                     next++;
                 float axis = !grounded && next >= 43 && body.position.x >= platforms[next].x && body.position.x < platforms[next].x + platforms[next].z / 2 - 1 ? 0f : 1f;
-                bool waitForLift = next == 94 && grounded && platforms[next + 1].y - platforms[next].y > 1.8f;
+                bool waitForLift = (next == 74 || next == 94) && grounded && platforms[next + 1].y - platforms[next].y > 1.8f;
                 if (waitForLift && body.position.x > platforms[next].x + platforms[next].z / 2 - 1.5f)
                     axis = 0;
                 motion.GetType().GetMethod("SetMove").Invoke(motion, new object[] { axis });
@@ -594,6 +595,44 @@ public class MenuMovementIntegrationTests
         } finally {Physics2D.simulationMode=previous;}
     }
 
+    // No recovery terrace reaches into the cave's openings: they are not carved out, so an overlap
+    // would put solid rock in the cave's air.
+    static void AssertRecoveryTerracesClearOfCaveOpenings(Component course)
+    {
+        var route = RuntimeType("CaveRoute");
+        var openings = (Vector2[][])route.GetField("Openings").GetValue(null);
+        var contains = route.GetMethod("Contains"); var toLocal = route.GetMethod("ToLocal");
+        int checkedTerraces = 0;
+        foreach (var terrace in course.GetComponentsInChildren<PolygonCollider2D>()) {
+            if (terrace.name != "Recovery terrace") continue;
+            checkedTerraces++;
+            for (int path = 0; path < terrace.pathCount; path++) {
+                var outline = new List<Vector2>();
+                foreach (var point in terrace.GetPath(path))
+                    outline.Add((Vector2)toLocal.Invoke(null, new object[] { (Vector2)course.transform.InverseTransformPoint(terrace.transform.TransformPoint(point)) }));
+                foreach (var opening in openings) {
+                    foreach (var point in outline)
+                        Assert.That((bool)contains.Invoke(null, new object[] { opening, point }), Is.False, "A recovery terrace reaches into a cave opening at " + terrace.transform.localPosition);
+                    foreach (var corner in opening)
+                        Assert.That((bool)contains.Invoke(null, new object[] { outline.ToArray(), corner }), Is.False, "A cave opening corner lies inside a recovery terrace at " + terrace.transform.localPosition);
+                    // Two outlines can also overlap with no corner of either inside the other.
+                    for (int a = 0; a < outline.Count; a++)
+                        for (int b = 0; b < opening.Length; b++)
+                            Assert.That(Cross(outline[a], outline[(a + 1) % outline.Count], opening[b], opening[(b + 1) % opening.Length]), Is.False,
+                                "A recovery terrace edge crosses a cave opening at " + terrace.transform.localPosition);
+                }
+            }
+        }
+        Assert.That(checkedTerraces, Is.EqualTo(12), "Every recovery terrace is checked.");
+    }
+    // Whether two segments cross at a point inside both.
+    static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        float Side(Vector2 p, Vector2 q, Vector2 r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+        float ab1 = Side(a, b, c), ab2 = Side(a, b, d), cd1 = Side(c, d, a), cd2 = Side(c, d, b);
+        return (ab1 > 0 && ab2 < 0 || ab1 < 0 && ab2 > 0) && (cd1 > 0 && cd2 < 0 || cd1 < 0 && cd2 > 0);
+    }
+
     [UnityTest]
     public IEnumerator VerticalSupportAcceptsAirborneLandingsRunningAndFreshJumps()
     {
@@ -605,8 +644,12 @@ public class MenuMovementIntegrationTests
         var course = (Component)Field(screen, "course");
         var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
         ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled = false;
-        var mover = course.GetComponentsInChildren(RuntimeType("MovingSupport")).First(m =>
-            ((Vector2)m.GetType().GetField("Axis").GetValue(m)).y > 0);
+        // The bank 51 lift (bank 31's lift is vertical too). No lambda captures a local here: entering
+        // play mode above would leave its closure unset.
+        float lift51 = ((Vector3[])RuntimeType("MovementCourse").GetField("AscentPlatforms").GetValue(null))[51].x;
+        Component mover = null;
+        foreach (var support in course.GetComponentsInChildren(RuntimeType("MovingSupport")))
+            if (Mathf.Abs(course.transform.InverseTransformPoint(support.transform.position).x - lift51) < 2) mover = support;
         yield return null;
         var body = cat.GetComponent<Rigidbody2D>();
         body.interpolation = RigidbodyInterpolation2D.None;
@@ -666,7 +709,9 @@ public class MenuMovementIntegrationTests
                 }
                 Assert.That(reached, Is.EqualTo(phaseSteps == 63), "The upper landing must require the lift's high phase.");
             }
-            foreach (int group in new[] { 2, 5, 7, 9, 10, 13 }) {
+            AssertRecoveryTerracesClearOfCaveOpenings(course);
+            // Entrance group 2 and exit group 7 use native cave terrain, covered by connected traversal/reversal.
+            foreach (int group in new[] { 5, 9, 10, 13 }) {
                 mover.GetType().GetMethod("ResetPhase").Invoke(mover,null);
                 for (int tick = 0; tick < 187; tick++) { Call(mover,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
                 var shelf = ascent[group * 5 + 1];
@@ -701,7 +746,9 @@ public class MenuMovementIntegrationTests
         Assert.That(course.GetComponentsInChildren<PlatformEffector2D>(), Is.Empty, "Course platforms must be solid from below.");
         var shaped = course.GetComponentsInChildren<PolygonCollider2D>();
         Assert.That(shaped.Length, Is.GreaterThan(20));
-        foreach (var polygon in shaped.Where(p => !p.isTrigger && p.name!="Solid fallen masonry")) {
+        // This contact-profile assertion applies to suspended/main-route platforms, not solid cave volumes.
+        foreach (var polygon in shaped.Where(p => !p.isTrigger && (p.name=="Standable platform" ||
+            p.name=="Recovery terrace" || p.name=="Late ruin recovery" || p.name.StartsWith("Finale recovery ")))) {
             var bounds = polygon.bounds;
             Assert.That(polygon.OverlapPoint(new Vector2(bounds.center.x, bounds.max.y - 0.03f)), Is.True,
                 "The registered landing surface must remain solid.");
@@ -750,8 +797,11 @@ public class MenuMovementIntegrationTests
             foreach (var support in supports.Concat(supports)) {
                 support.GetType().GetMethod("ResetPhase").Invoke(support, null);
                 var origin = support.transform.position;
-                if (sample++ >= 2)
-                    for (int tick = 0; tick < 125; tick++) Call(support, "FixedUpdate");
+                // Half a cycle later the support is back at its origin, moving the other way.
+                if (sample++ >= 2) {
+                    float period = (float)support.GetType().GetField("Period").GetValue(support);
+                    for (int tick = 0; tick < Mathf.RoundToInt(period / 2 / Time.fixedDeltaTime); tick++) Call(support, "FixedUpdate");
+                }
                 cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { (Vector2)support.transform.position + Vector2.up * 1.22f });
                 SettleCourse(cat, course);
                 var body = cat.GetComponent<Rigidbody2D>();

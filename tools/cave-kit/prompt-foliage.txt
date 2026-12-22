@@ -1,0 +1,10 @@
+Use your built-in image_gen tool (not the CLI script, no API key needed) to generate exactly ONE image, then copy the generated PNG from $CODEX_HOME/generated_images into ./out/foliage-raw.png. Do not write any other files. Reply with the final path only.
+
+Image spec (use case: game sprite sheet, stylized-illustration):
+- Landscape 1536x1024, highest quality, on a plain flat solid pure magenta (#FF00FF) background.
+- A sprite sheet of 8 separate cave plants for a side-scrolling game, laid out in a loose 4 x 2 grid with wide magenta space between them; no item touches another item or the image edge. Items 1 to 5 sit on an invisible flat ground line (flat, level base with a little soil or moss), seen strictly from the side; items 6 to 8 hang down from an invisible flat line at their top edge:
+  1. a wide cushion of olive moss with a few tiny pale mushrooms; 2. a bushy clump of soft cave ferns; 3. a small cluster of tall pale mushrooms with brown caps; 4. a low spray of ivy creeping over a mossy stone; 5. a tuft of long, drooping cave grass with a few tiny white flowers; 6. a long curtain of trailing ivy; 7. a tangle of hanging roots with a few leaves; 8. a short fringe of hanging moss and small ferns.
+- Sizes vary: the largest items about 330 pixels wide or tall, the smallest about 150.
+- Plants in the muted olive, sage and golden greens of the references; stones dark slate grey, never purple. Soft light from above, no cast shadows on the background, no text, no labels, no frames.
+
+Style and colour: match the attached reference paintings exactly: the cave's existing plant sheets and the main route's bank painting, so the new plants look like the same world. Hand-painted storybook 2D game art, soft painterly brushwork with fine grain, the same muted palette. Do NOT use saturated purple, lavender, violet or blue.
