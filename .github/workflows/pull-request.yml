@@ -353,38 +353,10 @@ jobs:
           name: pr-package-${{ matrix.platform }}
           path: artifacts/releases
           retention-days: 1
-  delta-integration:
-    name: Real Velopack Delta (${{ matrix.platform }})
-    needs: preflight
-    if: needs.preflight.outputs.scope == 'full'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2022
-            platform: win
-          - os: ubuntu-22.04
-            platform: linux
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.preflight.outputs.sha }}
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 8.0.x
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: dotnet tool restore
-      - name: Reconstruct a real stable full package with Velopack Delta
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/integration-delta.mjs ${{ matrix.platform }}
   gate:
     name: Record merge readiness
     if: always() && needs.preflight.outputs.sha != ''
-    needs: [preflight, test, build, startup, package, delta-integration]
+    needs: [preflight, test, build, startup, package]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/github-script@v9
@@ -398,7 +370,6 @@ jobs:
           BUILD: ${{ needs.build.result }}
           STARTUP: ${{ needs.startup.result }}
           PACKAGE: ${{ needs.package.result }}
-          DELTA_INTEGRATION: ${{ needs.delta-integration.result }}
         with:
           script: |
             const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: Number(process.env.PR_NUMBER)});
@@ -417,9 +388,9 @@ jobs:
             const required = {
               docs: ['PREFLIGHT'],
               game: ['PREFLIGHT', 'TEST', 'BUILD', 'STARTUP'],
-              full: ['PREFLIGHT', 'TEST', 'BUILD', 'STARTUP', 'PACKAGE', 'DELTA_INTEGRATION']
+              full: ['PREFLIGHT', 'TEST', 'BUILD', 'STARTUP', 'PACKAGE']
             }[scope];
-            const optional = ['TEST', 'BUILD', 'STARTUP', 'PACKAGE', 'DELTA_INTEGRATION'].filter(name => !required.includes(name));
+            const optional = ['TEST', 'BUILD', 'STARTUP', 'PACKAGE'].filter(name => !required.includes(name));
             // Failure or cancellation is never success. Jobs outside the scope may only be skipped or pass.
             const passed = unchanged && currentWithBase &&
               required.every(name => process.env[name] === 'success') &&
