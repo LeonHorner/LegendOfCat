@@ -1,13 +1,13 @@
 // Nonpublishing integration exercise with the real, pinned Velopack CLI and
 // immutable official v0.1.0/v0.2.0 full release packages. No Unity rebuild or
 // GitHub Release publication is required.
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertFeedAsset, packageName } from './delta-release.mjs';
+import { assertSamePackageContents } from './package-contents.mjs';
 
 const repo = 'LeonHorner/LegendOfCat';
 const previous = '0.1.0';
@@ -15,10 +15,6 @@ const target = '0.2.0';
 
 function run(bin, args) {
   execFileSync(bin, args, { stdio: 'inherit' });
-}
-
-function sha256(path) {
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
 export function testRealDelta(channel) {
@@ -54,8 +50,9 @@ export function testRealDelta(channel) {
     if (!statSync(patch).size) throw new Error('Velopack generated empty Delta');
     run('dotnet', ['vpk', 'delta', 'patch', '--base', join(baseDir, base),
       '--patch', patch, '--output', reconstructed]);
-    if (sha256(reconstructed) !== sha256(join(newDir, full)))
-      throw new Error('Real Velopack Delta patch did not reconstruct the published full package');
+    // The published package was built on another machine, so its archive bytes are not
+    // reproducible here; every file it installs is.
+    assertSamePackageContents(readFileSync(reconstructed), readFileSync(join(newDir, full)));
     console.log(`Real ${channel} Velopack Delta PASS: ${previous} -> ${target}; ` +
       `Delta ${statSync(patch).size} B, full ${statSync(join(newDir, full)).size} B`);
   } finally {

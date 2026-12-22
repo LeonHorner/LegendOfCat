@@ -80,7 +80,12 @@ and a separate packaging job for each channel (`win`, `linux`).
 In `Prepare merge`, nonpublishing Windows/Linux integration jobs first exercise
 the **actual pinned Velopack CLI** using official published full-package
 v0.1.0 and v0.2.0 fixtures; they run `vpk delta generate` and
-`vpk delta patch`, verifying the reconstructed full package's SHA-256.
+`vpk delta patch`, verifying that the reconstructed full package contains exactly the
+published files with the same attributes and content SHA-256. The archives themselves
+are not compared: Velopack adds folders in file-system order, which differs between
+Linux machines, so the same files can produce a different package checksum. The
+Release workflow builds and reconstructs a package on one machine and keeps the
+stricter whole-archive SHA-256 check.
 These are genuine package-level tests (not mocked patches), but they do not
 rebuild the next version, exercise `vpk pack` against its specific release
 payload, or prove a graphical installation. The first authorized release still

@@ -109,7 +109,7 @@ jobs:
       - name: Check version analysis and approval
         run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/bundled-release-notes.test.mjs
       - name: Check release download contracts
-        run: node --test tools/release-assets.test.mjs tools/delta-release.test.mjs
+        run: node --test tools/release-assets.test.mjs tools/delta-release.test.mjs tools/package-contents.test.mjs
       - name: Check application icons and packaging contracts
         run: node --test tools/application-icon.test.mjs
       - name: Test Linux native update supervisor with real processes
