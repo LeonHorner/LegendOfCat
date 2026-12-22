@@ -43,6 +43,7 @@ public static class CaveRebuildReview
         var cat=course.Cat;cat.GetComponent<CatInput>().enabled=false;cat.GetComponent<Rigidbody2D>().interpolation=RigidbodyInterpolation2D.None;
         var movers=root.GetComponentsInChildren<MovingSupport>();foreach(var m in movers)m.SendMessage("Start");
         var follow=root.GetComponentInChildren<CatCamera>();var scenery=root.GetComponentInChildren<SceneryRenderer>();
+        var cave=root.GetComponentInChildren<CaveEntryStudy>();
         if(capture){
             var textures=BoundTextures(root.GetComponentInChildren<CaveEntryStudy>());
             long bytes=0;foreach(var texture in textures)bytes+=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(texture);
@@ -52,7 +53,7 @@ public static class CaveRebuildReview
         bool recording=capture;int motionTick=0;string motion="entrance-motion";
         if(capture)System.IO.Directory.CreateDirectory("artifacts/cave-rebuild-review/"+motion);
         var water = cat.GetComponent<WaterRecovery>();
-        void Tick(){water.Advance(.02f);foreach(var m in movers)m.SendMessage("FixedUpdate");cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(.02f);course.SendMessage("Update");follow.Follow(.02f);scenery.SendMessage("LateUpdate");
+        void Tick(){water.Advance(.02f);foreach(var m in movers)m.SendMessage("FixedUpdate");cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(.02f);course.SendMessage("Update");cave.AdvanceVisuals(.02f);follow.Follow(.02f);scenery.SendMessage("LateUpdate");
             if(recording){cat.GetComponentInChildren<MikaSpritePresentation>().RenderPose(.02f);scenery.SetWaterTime(motionTick*.02f);
                 if(motionTick%5==0)SaveFrame(follow.GetComponent<Camera>(),"artifacts/cave-rebuild-review/"+motion+"/frame-"+(motionTick/5).ToString("D4")+".png");motionTick++;}}
         void Reach(Vector3 point){var target=CaveRoute.ToCourse(new Vector2(point.x,point.y+.46f));bool jumped=false,reached=false;

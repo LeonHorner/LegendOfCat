@@ -28,12 +28,22 @@ public sealed partial class CaveEntryStudy
         Follow.PassageZoom=LevelZoom;
     }
     void ResetLevelView(){travelling=false;cameraHeight=1+FollowAbove;}
-    float? LevelHeight(Vector2 coursePosition)
+    // Whether Mika is travelling through the cave: from below the riverbed in its dry air until she
+    // leaves by either mouth. The roof cover and the camera both ask, whichever comes first in a
+    // frame. Developer flight passes through rock, so in flight it simply follows where she is.
+    bool InPassage(Vector2 coursePosition)
     {
         var p=CaveRoute.ToLocal(coursePosition);
-        if(!travelling&&p.y<-.5f&&CaveRoute.IsDry(coursePosition)){travelling=true;cameraHeight=p.y+FollowAbove;}
-        if(!travelling)return null;
-        if(p.x<3.2f&&p.y>-.5f||p.x>235.69f&&p.y>4.9f||p.x>250){travelling=false;return null;}
+        bool underground=p.y<-.5f&&CaveRoute.IsDry(coursePosition);
+        if(Cat&&Cat.Flying&&!underground)travelling=false;
+        if(!travelling&&underground){travelling=true;cameraHeight=p.y+FollowAbove;}
+        if(travelling&&(p.x<3.2f&&p.y>-.5f||p.x>235.69f&&p.y>4.9f||p.x>250))travelling=false;
+        return travelling;
+    }
+    float? LevelHeight(Vector2 coursePosition)
+    {
+        if(!InPassage(coursePosition))return null;
+        var p=CaveRoute.ToLocal(coursePosition);
         // Over a jump section the floor below is framed from where Mika stands, whatever the dead zone holds.
         float look=ShelfLookDown(p);
         float target=Mathf.Min(GuideHeight(p)+look,look<0?p.y+FollowAbove+look:float.PositiveInfinity)+CaveRoute.VerticalOffset;
@@ -111,9 +121,11 @@ public sealed partial class CaveEntryStudy
             var item=new GameObject(section.Name+" collision source");item.transform.SetParent(transform,false);
             var collider=item.AddComponent<PolygonCollider2D>();collider.points=section.Outline;collider.compositeOperation=Collider2D.CompositeOperation.Merge;
         }
-        TerrainCollider.GenerateGeometry();Physics2D.SyncTransforms();AddCaveMargins();
+        TerrainCollider.GenerateGeometry();Physics2D.SyncTransforms();
+        // The back wall's material exists before the margins and decorations, which give it the lake.
         var background=RockMaterial(.52f);
         grottoWall = background;
+        AddCaveMargins();
         background.SetTexture("_Falls", Resources.Load<Texture2D>("GoldenRiver/Descent/fern-falls"));
         // The first hall's back wall shows recesses and pillars; the floor line of the painting hides behind the bed.
         background.SetTexture("_BackWall",CaveTerrainKit.Load(CaveTerrainKit.BackWall));
@@ -189,7 +201,8 @@ public sealed partial class CaveEntryStudy
         if(!roofCover||!Cat)return;
         // A respawn moves Mika (and the view) at once, so the cover follows at once too.
         var cat=(Vector2)Cat.transform.localPosition;bool jumped=(cat-coverCat).sqrMagnitude>9;coverCat=cat;
-        coverOpacity=jumped?(travelling?1:0):Mathf.MoveTowards(coverOpacity,travelling?1:0,seconds/.4f);
+        bool inside=InPassage(cat);
+        coverOpacity=jumped?(inside?1:0):Mathf.MoveTowards(coverOpacity,inside?1:0,seconds/.4f);
         roofCoverMaterial.SetFloat("_Opacity",coverOpacity);
         roofCover.enabled=coverOpacity>.001f;
     }

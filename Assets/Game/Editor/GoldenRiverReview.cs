@@ -151,8 +151,10 @@ public static class GoldenRiverReview
                 cat.transform.position = cat.GetComponent<Rigidbody2D>().position;
                 presentation.RenderPose(0);
                 follow.Snap();
+                var caveStudy = root.GetComponentInChildren<CaveEntryStudy>();
+                if (caveStudy) caveStudy.AdvanceVisuals(0);
                 follow.SendMessage("LateUpdate");
-                if (upperReview) for (int step = 0; step < 90; step++) follow.Follow(.02f);
+                if (upperReview) for (int step = 0; step < 90; step++) { if (caveStudy) caveStudy.AdvanceVisuals(.02f); follow.Follow(.02f); }
                 scenery.ApplyView(camera.transform.position.x, camera.transform.position.y);
                 scenery.SetWaterTime(12);
                 foreach (int width in new[] { 960, 640 }) {
@@ -308,8 +310,9 @@ public static class GoldenRiverReview
                 } else type.GetMethod("Command").Invoke(pilot,null);
                 course.Cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
                 course.Cat.transform.position=course.Cat.GetComponent<Rigidbody2D>().position;
-                course.SendMessage("Update");follow.Follow(Time.fixedDeltaTime);
-                course.GetComponentInChildren<CaveEntryStudy>()?.AdvanceVisuals(Time.fixedDeltaTime);
+                // Update (the cave's visuals) runs before LateUpdate (the camera), as in play.
+                course.SendMessage("Update");course.GetComponentInChildren<CaveEntryStudy>()?.AdvanceVisuals(Time.fixedDeltaTime);
+                follow.Follow(Time.fixedDeltaTime);
                 if(tick%4==0) {
                     foreach(var mover in movers)mover.SendMessage("LateUpdate");
                     presentation.RenderPose(Time.fixedDeltaTime*4);
@@ -346,7 +349,8 @@ public static class GoldenRiverReview
                 pilotType.GetMethod("Command").Invoke(pilot,null);
                 course.Cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
                 course.Cat.transform.position=course.Cat.GetComponent<Rigidbody2D>().position;
-                course.SendMessage("Update");follow.Follow(Time.fixedDeltaTime);
+                course.SendMessage("Update");course.GetComponentInChildren<CaveEntryStudy>()?.AdvanceVisuals(Time.fixedDeltaTime);
+                follow.Follow(Time.fixedDeltaTime);
                 if(tick%4!=0)continue;
                 foreach(var mover in movers)mover.SendMessage("LateUpdate");
                 presentation.RenderPose(Time.fixedDeltaTime*4);

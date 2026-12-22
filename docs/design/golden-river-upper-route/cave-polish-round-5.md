@@ -141,4 +141,13 @@ An asset sweep found every cave texture, mask, material, shader, prompt, formati
 mask and processing script in use. Five design records of artwork that no longer
 exists, which nothing linked, were removed.
 
+## Third code review follow-up (2026-12-22)
+
+| Finding | Outcome |
+| --- | --- |
+| After developer flight from the fountain hall back onto the main route, the camera stayed in cave mode | Fixed: in flight the cave passage simply follows where Mika is (`DescentCameraTests.FlyingOutOfTheCaveReturnsTheViewToTheSurface`) |
+| The roof cover read the passage state before the camera updated it, so a jump straight into the cave showed the river for the first 0.4 s | Fixed: the cover and the camera share one passage check, whichever runs first (`AJumpStraightIntoTheCaveHidesTheRiverFromTheFirstFrame`). `DescentCameraTests`, the route walk and the review captures now run the cave's visuals before the camera, as in play |
+| The back wall's lake light was set before the wall's material existed | Fixed: the wall uses the lake's real shore (95.51 instead of the shader default 95.90). Lake stills change by at most 3 of 255 in a few thousand pixels |
+| The shortcut race built the whole level nine times | It builds the level once and restarts the run between the nine runs; the times are unchanged and the test takes 6.5 s instead of 8.5 s |
+
 Still open: the maintainer playtest of these changes.

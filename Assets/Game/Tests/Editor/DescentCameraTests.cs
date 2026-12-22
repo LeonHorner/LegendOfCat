@@ -22,7 +22,7 @@ public sealed class DescentCameraTests
         var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
         var cat=root.GetComponentInChildren(Runtime("CatController"));((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled=false;
         var follow=root.GetComponentInChildren(Runtime("CatCamera"));var camera=follow.GetComponent<Camera>();
-        var scenery=root.GetComponentInChildren(Runtime("SceneryRenderer"));
+        var scenery=root.GetComponentInChildren(Runtime("SceneryRenderer"));var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
         var route=Runtime("CaveRoute");float origin=(float)route.GetProperty("Origin").GetValue(null);
         var fissure=root.GetComponentsInChildren<MeshRenderer>().Single(r=>r.name=="Permanent recessed cave rock");
         Assert.That(fissure.bounds.max.y,Is.LessThan(-4.3f),"The cave backdrop must not cover the main route above the riverbed.");
@@ -39,7 +39,7 @@ public sealed class DescentCameraTests
         try {
             foreach(var p in new[]{new Vector2(99.4f,-18.08f),new Vector2(44,-12.16f),new Vector2(101.5f,-26.03f),new Vector2(157,-14.28f)}) {
                 Call(cat,"RespawnAt",p+new Vector2(origin,.045f));Physics2D.SyncTransforms();
-                for(int i=0;i<200;i++){Call(cat,"FixedUpdate");Physics2D.Simulate(.02f);Call(follow,"Follow",.02f);Call(scenery,"LateUpdate");}
+                for(int i=0;i<200;i++)Frame(cat,cave,follow,scenery);
                 float bottom=camera.transform.position.y-camera.orthographicSize,top=camera.transform.position.y+camera.orthographicSize;
                 Assert.That(top,Is.LessThan(-3.2f),"The main route and river must be above the cave view.");
                 Assert.That(cat.transform.position.y,Is.InRange(bottom,top));
@@ -56,7 +56,10 @@ public sealed class DescentCameraTests
                 if(p.x==157)Assert.That(-17.6f,Is.InRange(bottom,top),"The seep gully is visible from the shelves.");
                 if(p.x==101.5f)Assert.That(-26.5f,Is.InRange(bottom,top),"Catch must become visible during a fall.");
             }
-            Assert.That(renderers.Select(r=>r.enabled),Is.EqualTo(enabled));
+            // The camera switches no renderers; only the roof cover over the river comes on in the cave.
+            for(int i=0;i<renderers.Length;i++)
+                if(renderers[i].name=="Roof cover seen from inside")Assert.That(renderers[i].enabled,Is.True,"In the cave the roof hides the river.");
+                else Assert.That(renderers[i].enabled,Is.EqualTo(enabled[i]),renderers[i].name);
             Assert.That(renderers.Select(r=>r.gameObject.layer),Is.EqualTo(layers));
         } finally {Physics2D.simulationMode=mode;}
         yield return new ExitPlayMode();
@@ -76,6 +79,83 @@ public sealed class DescentCameraTests
         Assert.That(camera.orthographicSize,Is.EqualTo(5.5f).Within(.02f),"The surface view.");
         Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Call(follow,"Snap");Call(follow,"Follow",.02f);
         Assert.That(camera.orthographicSize,Is.EqualTo(5.5f*1.3f).Within(.02f),"The first frame in the fountain hall.");
+        yield return new ExitPlayMode();
+    }
+    // One rendered frame in the engine's order: physics, then Update (the cave's visuals, such as the
+    // roof cover), then LateUpdate (the camera and scenery).
+    static void Frame(Component cat,Component cave,Component follow,Component scenery,bool physics=true)
+    {
+        if(physics){Call(cat,"FixedUpdate");Physics2D.Simulate(.02f);}
+        Call(cave,"AdvanceVisuals",.02f);Call(follow,"Follow",.02f);if(scenery)Call(scenery,"LateUpdate");
+    }
+    static float CoverOpacity(Component cave)=>(float)cave.GetType().GetField("coverOpacity",
+        System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(cave);
+    // A jump straight into the cave hides the river above it from the first frame on: the roof cover
+    // knows Mika is underground before the camera has moved.
+    [UnityTest]
+    public IEnumerator AJumpStraightIntoTheCaveHidesTheRiverFromTheFirstFrame()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        root=new GameObject("Cave jump cover");root.SetActive(false);
+        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
+        var cat=root.GetComponentInChildren(Runtime("CatController"));((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled=false;
+        var follow=root.GetComponentInChildren(Runtime("CatCamera"));var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
+        float origin=(float)Runtime("CaveRoute").GetProperty("Origin").GetValue(null);
+        Frame(cat,cave,follow,null,false);
+        Assert.That(CoverOpacity(cave),Is.Zero,"On the surface the river shows.");
+        Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Call(follow,"Snap");
+        Frame(cat,cave,follow,null,false);
+        Assert.That(CoverOpacity(cave),Is.EqualTo(1),"The first frame in the fountain hall covers the river.");
+        yield return new ExitPlayMode();
+    }
+    // Developer flight out of the cave and back onto the main route returns the view to the surface.
+    [UnityTest]
+    public IEnumerator FlyingOutOfTheCaveReturnsTheViewToTheSurface()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        root=new GameObject("Cave flight camera");root.SetActive(false);
+        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
+        var cat=root.GetComponentInChildren(Runtime("CatController"));((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled=false;
+        var follow=root.GetComponentInChildren(Runtime("CatCamera"));var camera=follow.GetComponent<Camera>();
+        var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
+        float origin=(float)Runtime("CaveRoute").GetProperty("Origin").GetValue(null);
+        var bank15=((Vector3[])Runtime("MovementCourse").GetField("AscentPlatforms").GetValue(null))[15];
+        var mode=Physics2D.simulationMode;Physics2D.simulationMode=SimulationMode2D.Script;
+        try {
+            Call(cat,"RespawnAt",new Vector2(origin+44,-12.16f+.045f));Physics2D.SyncTransforms();
+            for(int i=0;i<60;i++)Frame(cat,cave,follow,null);
+            Assert.That(camera.transform.position.y,Is.LessThan(-3.2f),"The view is in the cave.");
+            var body=cat.GetComponent<Rigidbody2D>();
+            var target=(Vector2)course.transform.TransformPoint(new Vector3(bank15.x,bank15.y+1.4f));
+            cat.GetType().GetProperty("FlyCollision").SetValue(cat,false);cat.GetType().GetProperty("Flying").SetValue(cat,true);
+            for(int i=0;i<400&&Vector2.Distance(body.position,target)>.3f;i++){
+                cat.GetType().GetProperty("FlyDirection").SetValue(cat,(target-body.position).normalized);Frame(cat,cave,follow,null);
+            }
+            cat.GetType().GetProperty("FlyDirection").SetValue(cat,Vector2.zero);cat.GetType().GetProperty("Flying").SetValue(cat,false);
+            for(int i=0;i<120;i++)Frame(cat,cave,follow,null);
+            Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True,"Mika stands on bank 15.");
+            Assert.That(camera.transform.position.y,Is.GreaterThan(0),"The view returned to the surface.");
+            Assert.That(camera.orthographicSize,Is.EqualTo(5.5f).Within(.02f),"The surface zoom.");
+            Assert.That(CoverOpacity(cave),Is.Zero,"The river shows again.");
+        } finally {Physics2D.simulationMode=mode;}
+        yield return new ExitPlayMode();
+    }
+    // The wet rock and rippling light on the back wall follow the waterfall lake's real shore.
+    [UnityTest]
+    public IEnumerator TheBackWallLightsTheWaterfallLakeWhereItIs()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        root=new GameObject("Cave lake wall");root.SetActive(false);
+        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
+        var cave=root.GetComponentInChildren(Runtime("CaveEntryStudy"));
+        var wall=(Material)cave.GetType().GetField("grottoWall",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(cave);
+        Material water=null;
+        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>())if(renderer.name=="Waterfall lake water")water=renderer.sharedMaterial;
+        Assert.That(water,Is.Not.Null);
+        Assert.That(wall.GetVector("_Lake"),Is.EqualTo(water.GetVector("_Lake")),"The back wall uses the lake's own water line and shores.");
         yield return new ExitPlayMode();
     }
     [UnityTearDown] public IEnumerator Cleanup(){if(Application.isPlaying){if(root)UnityEngine.Object.Destroy(root);yield return null;yield return new ExitPlayMode();}}
