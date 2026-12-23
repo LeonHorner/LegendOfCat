@@ -65,7 +65,8 @@ and a separate packaging job for each channel (`win`, `linux`).
    its full/Delta SHA-1, optional SHA-256 and size, applies the new Delta to the downloaded
    previous full archive using `dotnet vpk delta patch`, and checks that the
    reconstructed new full archive has the same **SHA-256** as the built full
-   archive. Missing or invalid Deltas block release publication.
+   archive. Missing or invalid Deltas block release publication, with one exception:
+   a Delta that exceeds the updater's decoding window is omitted (see the decision below).
 4. A Delta is published only when it uses **at most 90%** of the new full
    package's size (at least 10% bandwidth savings). An oversized *verified*
    Delta is omitted, leaving a usable full-only release. A broken Delta never
@@ -76,6 +77,13 @@ and a separate packaging job for each channel (`win`, `linux`).
    Output contains exactly the public player downloads and new packages/feeds.
    Package verification and Unity tests/Windows/Linux builds must all pass
    before any release becomes visible.
+
+Decision (2026-12-23): when `vpk delta patch` rejects a Delta because its zstd window is
+larger than the decoder allows, the release is published full-only for that channel and
+the workflow summary states the reason. Rationale: Velopack sizes the decoding window
+from the previous version of a file, both in the CLI and in the installed updater, so
+players could not apply a Delta for a file that outgrew this window. Every other patch
+error or checksum mismatch still blocks publication.
 
 In `Prepare merge`, `PR preflight` runs the Delta feed and contract tests
 (`tools/delta-release.test.mjs`). Real end-to-end Delta generation and SHA-256

@@ -118,7 +118,8 @@ Before authorizing the release, confirm that the new Release workflow jobs for
 reconstruction SHA-256 check, feed validation and asset-staging gate. Record the
 workflow summary's baseline version, complete package size, Delta size, savings
 percentage or documented full-only reason. A first release with no previous
-stable archive is legitimately full-only; a failed download or corrupt patch
+stable archive is legitimately full-only, as is a release whose summary reports a Delta
+beyond the updater decoding window; a failed download or corrupt patch
 must instead block publication. No artificial public release is required.
 
 On Linux, the **first AppImage update normally requires a full package** because the
