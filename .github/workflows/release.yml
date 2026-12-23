@@ -214,7 +214,7 @@ jobs:
           path: artifacts/smoke
           if-no-files-found: ignore
           retention-days: 7
-      - name: Fetch and verify previous stable full package
+      - name: Fetch and verify previous full package
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/delta-release.mjs prepare ${{ matrix.platform }} ${{ needs.plan.outputs.version }} artifacts/releases/${{ matrix.platform }}

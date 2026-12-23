@@ -303,7 +303,7 @@ test('release checks and builds both platforms before publishing artifacts', () 
   assert.deepEqual(pkg.strategy.matrix.include.map(({ platform }) => platform), ['win', 'linux']);
   const steps = pkg.steps;
   const names = steps.map(step => step.name);
-  const fetch = names.indexOf('Fetch and verify previous stable full package');
+  const fetch = names.indexOf('Fetch and verify previous full package');
   const pack = names.indexOf('Package installer and update feed');
   const verify = names.indexOf('Verify Delta reconstruction and release feed');
   const upload = steps.findIndex((step, index) => index > verify && step.uses?.startsWith('actions/upload-artifact@'));

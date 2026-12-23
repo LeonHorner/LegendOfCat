@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdir
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  assertFeedAsset, compareVersions, finalizeRelease, packageName, prepareRelease, selectBaseline
+  assertFeedAsset, compareVersions, finalizeRelease, packageName, prepareRelease, selectBaseline, selectBetaPredecessor
 } from './delta-release.mjs';
 
 const version = '0.3.0';
@@ -59,7 +59,7 @@ test('selects only a compatible stable previous release and correct channel', ()
     });
     assert.throws(() => selectBaseline(release, '0.2.0', channel), /precede/);
     assert.throws(() => selectBaseline(release, '0.1.0', channel), /precede/);
-    assert.throws(() => selectBaseline({ ...release, prerelease: true }, version, channel), /not a stable/);
+    assert.throws(() => selectBaseline({ ...release, prerelease: true }, version, channel), /not a published stable/);
     assert.throws(() => selectBaseline({ ...release, assets: release.assets.slice(0, 1) }, version, channel), /feed/);
     assert.throws(() => selectBaseline({ ...release, assets: release.assets.slice(1) }, version, channel), /full package/);
   }
@@ -78,14 +78,36 @@ test('a stable version follows its betas and betas are ordered by number', () =>
     assert.throws(() => packageName(invalid, 'win'), /release version/);
 });
 
-test('a beta is built full-only without looking up a baseline', () => {
+test('a beta builds on the newest earlier release and a stable version never on a beta', () => {
+  const release = (tag_name, extra) => ({ tag_name, draft: false, prerelease: tag_name.includes('-'), assets: [
+    { name: packageName(tag_name.slice(1), 'win') }, { name: 'releases.win.json' }
+  ], ...extra });
+  const releases = [release('v0.9.0-beta.2'), release('v0.9.0-beta.10'), release('v0.8.0'), release('v0.9.0-beta.12', { draft: true }),
+    { tag_name: 'nightly', draft: false }];
+  const predecessor = target => selectBetaPredecessor(releases, target)?.tag_name;
+  assert.equal(predecessor('0.9.0-beta.11'), 'v0.9.0-beta.10');
+  assert.equal(predecessor('0.9.0-beta.1'), 'v0.8.0');
+  assert.equal(selectBetaPredecessor([release('v0.9.0'), ...releases], '0.10.0-beta.1').tag_name, 'v0.9.0');
+  assert.equal(predecessor('0.8.0-beta.1'), undefined);
+
+  assert.equal(selectBaseline(releases[1], '0.9.0-beta.11', 'win').version, '0.9.0-beta.10');
+  assert.throws(() => selectBaseline(releases[1], '0.9.0', 'win'), /not a published stable/);
+  assert.throws(() => selectBaseline({ ...releases[1], prerelease: false }, '0.9.0', 'win'), /not a published stable/);
+});
+
+test('preparing a beta downloads the previous beta and does not ask for the latest stable release', () => {
   temporary(root => {
-    const state = join(root, 'state.json');
-    const previous = prepareRelease('linux', '0.9.0-beta.1', join(root, 'beta'), state, {
-      getLatest: () => { throw new Error('A beta must not request a baseline'); }
+    const folder = join(root, 'beta');
+    const file = packageName('0.9.0-beta.1', 'linux');
+    const previous = prepareRelease('linux', '0.9.0-beta.2', folder, join(root, 'state.json'), {
+      getLatest: () => { throw new Error('unexpected request'); },
+      getReleases: () => [{ tag_name: 'v0.9.0-beta.1', draft: false, prerelease: true,
+        assets: [{ name: file }, { name: 'releases.linux.json' }] }],
+      download: () => writeFileSync(join(folder, file), 'beta base'),
+      downloadFeed: (_previous, scratch) => writeFileSync(join(scratch, 'releases.linux.json'),
+        JSON.stringify({ Assets: [entry(file, join(folder, file), 'Full', '0.9.0-beta.1')] }))
     });
-    assert.equal(previous, null);
-    assert.equal(JSON.parse(readFileSync(state, 'utf8')).previous, null);
+    assert.deepEqual(previous, { tag: 'v0.9.0-beta.1', version: '0.9.0-beta.1', full: file });
   });
 });
 

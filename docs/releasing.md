@@ -17,7 +17,7 @@ Beta tags do not change stable versioning: the next stable release keeps its cal
 
 At most nine betas can follow a stable release; the tenth run stops during planning. Installed updaters read only the ten newest GitHub Releases, so more betas would hide the latest stable release from players who have not installed it yet.
 
-Betas ship full packages only, and a player on a beta always downloads the full package. The updater chains the Deltas of all releases it sees, and published Deltas lead from one stable version to the next.
+Each release carries at most one Delta. A stable version builds on the previous stable version, so players without betas keep small updates. A beta builds on the newest earlier release, stable or beta. `tools/delta-release.mjs` selects these predecessors, and `Launcher/ReleaseSource.cs` follows the same chain: updates from stable to beta and between betas use Deltas. The full package is downloaded when no complete chain exists, which includes every update from a beta to a stable version and chains across a release whose Delta was omitted.
 
 Decision (2026-12-23): players opt in to betas under **Settings > Versions & updates > Beta updates**, which is off by default. When a player turns it off while a beta is installed, the beta stays installed until a newer stable version is available. Rationale: downgrades are not supported, and an older version may not be able to read newer save data.
 
@@ -68,9 +68,9 @@ The **manually triggered** Release workflow uses the pinned Velopack CLI (v1.2.1
 and a separate packaging job for each channel (`win`, `linux`).
 
 1. `node tools/delta-release.mjs prepare <channel> <target-version> <output-dir>`
-   asks GitHub for the latest *stable published release*. On a first stable release
-   (no predecessor) and for every beta it deliberately uses full-only mode. Otherwise, it checks
-   that the predecessor tag is older, both channel feed and correct full archive
+   asks GitHub for the latest *stable published release*, or for a beta the newest earlier
+   published release of either kind. Without a predecessor it deliberately uses full-only
+   mode. Otherwise, it checks that the predecessor tag is older, both channel feed and correct full archive
    exist, downloads them by exact name, and verifies the archive size/SHA-1
    against that release's feed. A missing/incorrect asset, download problem or
    checksum error aborts the job rather than silently disabling Delta generation.

@@ -45,7 +45,7 @@ static class UpdateService
         var transfer = new ReportingDownloader((progress, downloadedBytes, totalBytes) =>
             Send(new { state = "downloading", progress, downloadedBytes, totalBytes }));
         var betaUpdates = false;
-        var manager = CreateManager(betaUpdates, installedVersion, transfer);
+        var manager = CreateManager(betaUpdates, transfer);
         if (File.Exists(marker)) {
             var target = (await File.ReadAllTextAsync(marker)).Trim();
             // A pending marker is not proof of failure: verify the actual version.
@@ -67,7 +67,7 @@ static class UpdateService
                     if (betaUpdates != (command == UpdatePolicy.CheckBetaCommand)) {
                         // An update found on the other channel must no longer be installable.
                         betaUpdates = !betaUpdates;
-                        manager = CreateManager(betaUpdates, installedVersion, transfer);
+                        manager = CreateManager(betaUpdates, transfer);
                         update = null;
                         downloaded = false;
                     }
@@ -154,12 +154,8 @@ static class UpdateService
         }
         return 0;
     }
-    internal static UpdateManager CreateManager(
-        bool betaUpdates, string installedVersion, IFileDownloader downloader, IVelopackLocator? locator = null) =>
-        new(new GithubSource(Repository, null, betaUpdates, downloader), new UpdateOptions {
-            // Published Deltas lead from one stable version to the next and cannot be applied to a beta.
-            MaximumDeltasBeforeFallback = UpdatePolicy.IsBetaVersion(installedVersion) ? -1 : null
-        }, locator);
+    internal static UpdateManager CreateManager(bool betaUpdates, IFileDownloader downloader, IVelopackLocator? locator = null) =>
+        new(new ReleaseSource(Repository, betaUpdates, downloader), null, locator);
     static async Task WaitForExit(int pid)
     {
         try { using var process = Process.GetProcessById(pid); await process.WaitForExitAsync(); }

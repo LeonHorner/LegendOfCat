@@ -64,11 +64,11 @@ sealed class UnknownLengthPayload(byte[] payload) : HttpContent
 static class BetaUpdateTests
 {
     static readonly FakeGitHub.Release[] Repository = [
-        new("0.10.0-beta.1", HasDelta: false),
-        new("0.9.0", HasDelta: true),
-        new("0.9.0-beta.10", HasDelta: false),
-        new("0.9.0-beta.2", HasDelta: false),
-        new("0.8.0", HasDelta: true),
+        new("0.10.0-beta.1", HasDelta: true),  // from 0.9.0
+        new("0.9.0", HasDelta: true),          // from 0.8.0
+        new("0.9.0-beta.10", HasDelta: true),  // from 0.9.0-beta.2
+        new("0.9.0-beta.2", HasDelta: true),   // from 0.8.0
+        new("0.8.0", HasDelta: true),          // from a version outside this list
     ];
 
     public static async Task Run()
@@ -80,9 +80,16 @@ static class BetaUpdateTests
         await Offers("0.9.0-beta.10", beta: true, "0.9.0", "The stable version follows its betas.", Repository[1..]);
         await Offers("0.10.0-beta.1", beta: false, null, "Turning beta updates off must not downgrade.");
 
-        Check(await Downloads("0.8.0", beta: false) is ["LeonHorner.LegendOfCat-0.9.0-delta.nupkg", ..], "Stable updates must keep using Deltas.");
-        Check(await Downloads("0.9.0-beta.2", beta: false) is ["LeonHorner.LegendOfCat-0.9.0-full.nupkg"], "A beta must update with the full package only.");
-        Console.WriteLine("Launcher beta update checks passed (offers per channel, no downgrade, Delta use).");
+        await UsesDeltas("0.8.0", beta: false, Repository, "0.9.0");
+        await UsesDeltas("0.8.0", beta: true, Repository, "0.10.0-beta.1", "0.9.0");
+        await UsesDeltas("0.8.0", beta: true, Repository[1..], "0.9.0");
+        await UsesDeltas("0.8.0", beta: true, Repository[2..], "0.9.0-beta.10", "0.9.0-beta.2");
+        await UsesDeltas("0.9.0-beta.2", beta: true, Repository[2..], "0.9.0-beta.10");
+        // No Delta leads from a beta to a stable version, nor across a release without one.
+        await UsesDeltas("0.9.0-beta.10", beta: false, Repository);
+        await UsesDeltas("0.9.0-beta.10", beta: true, Repository);
+        await UsesDeltas("0.8.0", beta: true, [Repository[2], new("0.9.0-beta.2", HasDelta: false), Repository[4]]);
+        Console.WriteLine("Launcher beta update checks passed (offers per channel, no downgrade, Delta chains).");
     }
 
     static async Task Offers(string installed, bool beta, string? expected, string message, FakeGitHub.Release[]? releases = null) =>
@@ -91,16 +98,14 @@ static class BetaUpdateTests
             Check(found == expected, $"{message} Installed {installed}, beta {beta}: expected {expected ?? "none"}, found {found ?? "none"}.");
         });
 
-    static async Task<string[]> Downloads(string installed, bool beta)
-    {
-        string[] packages = [];
-        await WithManager(installed, beta, Repository, async (manager, github) => {
+    static async Task UsesDeltas(string installed, bool beta, FakeGitHub.Release[] releases, params string[] versions) =>
+        await WithManager(installed, beta, releases, async (manager, github) => {
             var update = await manager.CheckForUpdatesAsync();
             await manager.DownloadUpdatesAsync(update!);
-            packages = [.. github.Packages];
+            var found = github.Packages.Where(file => file.EndsWith("-delta.nupkg")).Order().ToArray();
+            var expected = versions.Select(version => FakeGitHub.Asset(version, "Delta").FileName).Order().ToArray();
+            Check(found.SequenceEqual(expected), $"Installed {installed}, beta {beta}: expected Deltas [{string.Join(", ", expected)}], downloaded [{string.Join(", ", found)}].");
         });
-        return packages;
-    }
 
     static async Task WithManager(string installed, bool beta, FakeGitHub.Release[] releases, Func<UpdateManager, FakeGitHub, Task> test)
     {
@@ -116,7 +121,7 @@ static class BetaUpdateTests
                 directory.FullName, directory.FullName, updater, "win", null, local);
             var create = typeof(DownloadProgress).Assembly.GetType("UpdateService")!
                 .GetMethod("CreateManager", BindingFlags.Static | BindingFlags.NonPublic)!;
-            await test((UpdateManager)create.Invoke(null, [beta, installed, github, locator])!, github);
+            await test((UpdateManager)create.Invoke(null, [beta, github, locator])!, github);
         } finally { directory.Delete(true); }
     }
 
