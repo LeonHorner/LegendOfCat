@@ -154,6 +154,35 @@ test('Delta larger than threshold is discarded after successful patch verificati
   });
 });
 
+function patchFailure(output) {
+  return () => { throw Object.assign(new Error('Command failed: dotnet vpk delta patch'), { status: 255, stdout: output, stderr: '' }); };
+}
+
+test('a Delta beyond the updater decoding window is omitted for a full-only release', () => {
+  for (const platform of ['win', 'linux']) temporary(root => {
+    const { directory, stateFile, full, delta, previous, feedName } = fixture(root, platform);
+    const result = finalizeRelease(platform, version, directory, stateFile, {
+      patch: patchFailure('game.zsdiff : Decoding error (36) : Frame requires too much memory for decoding \n' +
+        'game.zsdiff : Window size larger than maximum : 309709304 > 134217728 \n')
+    });
+    assert.equal(result.publishDelta, false);
+    const packages = readdirSync(directory).filter(name => name.endsWith('.nupkg'));
+    assert.deepEqual(packages, [full], `${delta} and ${previous.full} must not be published`);
+    assert.deepEqual(JSON.parse(readFileSync(join(directory, feedName), 'utf8')).Assets.map(a => a.FileName), [full]);
+  });
+});
+
+test('any other patch failure still blocks release and keeps the feed unchanged', () => {
+  temporary(root => {
+    const { directory, stateFile, feedName } = fixture(root);
+    const before = readFileSync(join(directory, feedName), 'utf8');
+    assert.throws(() => finalizeRelease('win', version, directory, stateFile, {
+      patch: patchFailure('game.zsdiff : Decoding error (36) : Data corruption detected')
+    }), /Command failed/);
+    assert.equal(readFileSync(join(directory, feedName), 'utf8'), before);
+  });
+});
+
 test('exactly 10% savings is an eligible Delta', () => {
   temporary(root => {
     const { directory, stateFile, full, delta, deltaPath, feedName } = fixture(root);
