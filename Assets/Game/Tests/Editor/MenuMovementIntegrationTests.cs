@@ -384,55 +384,37 @@ public class MenuMovementIntegrationTests
         Call(screen, "LoadCampaignProgress");
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
-        var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
-        var body = cat.GetComponent<Rigidbody2D>();
-        ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled = false;
-        var motion = cat.GetType().GetField("Motion").GetValue(cat);
-        var platforms = (Vector3[])((Vector3[])course.GetType().GetField("CompletePlatforms").GetValue(null)).Clone();
-        var movers = course.GetComponentsInChildren(RuntimeType("MovingSupport"));
-        foreach (var mover in movers) Call(mover, "Start");
-        var run = course.GetType().GetProperty("Run").GetValue(course);
-        var oldMode = Physics2D.simulationMode;
-        Physics2D.simulationMode = SimulationMode2D.Script;
+        var level = LevelTesting.Attach(course);
         try {
-            Physics2D.SyncTransforms();
+            // The main route in order: introduction, ascent, finale.
+            var route = level.Description.Segments.Where(segment => !segment.Optional).SelectMany(segment => segment.Platforms).ToArray();
+            int ascent = Array.IndexOf(route, level.Description.Platform("Ascent bank 0"));
             int next = 0;
             float introductionTravel = -1, secondCheckpointTravel = -1, traversal = 0;
             FinalePhysicsPilot finalePilot = null;
             for (int tick = 0; tick < 25000; tick++) {
-                foreach (var mover in movers) {
-                    Call(mover, "FixedUpdate");
-                    int movingIndex = Array.FindIndex(platforms, p => Mathf.Abs(p.x - mover.transform.position.x) < 2 && Mathf.Abs(p.z - mover.transform.localScale.x) < 0.01f);
-                    if (movingIndex >= 0) platforms[movingIndex] = new Vector3(mover.transform.position.x, mover.transform.position.y, mover.transform.localScale.x);
-                }
-                if ((int)run.GetType().GetProperty("Checkpoint").GetValue(run) == 2 && finalePilot == null) finalePilot = new FinalePhysicsPilot(LevelTesting.Attach(course));
-                bool grounded = (bool)cat.GetType().GetProperty("Grounded").GetValue(cat);
+                if (level.Run.Checkpoint == 2 && finalePilot == null) finalePilot = new FinalePhysicsPilot(level);
                 if (finalePilot != null) finalePilot.Command();
                 else {
-                while (next < platforms.Length - 1 && body.position.x > platforms[next].x + platforms[next].z / 2)
-                    next++;
-                float axis = !grounded && next >= 43 && body.position.x >= platforms[next].x && body.position.x < platforms[next].x + platforms[next].z / 2 - 1 ? 0f : 1f;
-                bool waitForLift = (next == 74 || next == 94) && grounded && platforms[next + 1].y - platforms[next].y > 1.8f;
-                if (waitForLift && body.position.x > platforms[next].x + platforms[next].z / 2 - 1.5f)
-                    axis = 0;
-                motion.GetType().GetMethod("SetMove").Invoke(motion, new object[] { axis });
-                if (grounded && !waitForLift && next < platforms.Length - 1 &&
-                    body.position.x >= platforms[next].x + platforms[next].z / 2 - 0.7f)
-                    cat.GetType().GetMethod("PressJump").Invoke(cat, null);
+                    var mika = level.Mika;
+                    float x = mika.Position.x;
+                    while (next < route.Length - 1 && x > route[next].Right) next++;
+                    float axis = !mika.Grounded && next >= ascent && x >= route[next].Top.x && x < route[next].Right - 1 ? 0f : 1f;
+                    bool waitForLift = route[next].Moving && mika.Grounded && route[next + 1].Top.y - route[next].Top.y > 1.8f;
+                    if (waitForLift && x > route[next].Right - 1.5f) axis = 0;
+                    level.Move(axis);
+                    if (mika.Grounded && !waitForLift && next < route.Length - 1 && x >= route[next].Right - 0.7f)
+                        level.PressJump();
                 }
-                Call(cat, "FixedUpdate");
-                Physics2D.Simulate(Time.fixedDeltaTime);
-                Call(course, "Update");
-                traversal = (tick + 1) * Time.fixedDeltaTime;
-                if (introductionTravel < 0 && (int)run.GetType().GetProperty("Checkpoint").GetValue(run) >= 1)
-                    introductionTravel = traversal;
-                if(secondCheckpointTravel<0 && (int)run.GetType().GetProperty("Checkpoint").GetValue(run)>=2) secondCheckpointTravel=traversal;
-                Assert.That((int)run.GetType().GetProperty("Retries").GetValue(run), Is.Zero,
-                    "Failed on platform " + next + " at " + body.position);
-                if ((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course)) break;
+                level.Step();
+                traversal = (tick + 1) * level.StepSeconds;
+                if (introductionTravel < 0 && level.Run.Checkpoint >= 1) introductionTravel = traversal;
+                if (secondCheckpointTravel < 0 && level.Run.Checkpoint >= 2) secondCheckpointTravel = traversal;
+                Assert.That(level.Run.Retries, Is.Zero, "Failed on platform " + next + " at " + level.Mika.Position);
+                if (level.Run.Phase == RunPhase.Finished) break;
             }
-            Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course), Is.True, "Stopped at " + body.position + " next=" + next + " finale=" + finalePilot);
-            Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.EqualTo(2));
+            Assert.That(level.Run.Phase, Is.EqualTo(RunPhase.Finished), "Stopped at " + level.Mika.Position + " next=" + next + " finale=" + finalePilot);
+            Assert.That(level.Run.Checkpoint, Is.EqualTo(2));
             var saved = screen.GetType().GetField("lastResult", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(screen);
             Assert.That((bool)saved.GetType().GetProperty("Saved").GetValue(saved), Is.True, "A full run saves its completion.");
             Assert.That((bool)saved.GetType().GetProperty("NewCleanBest").GetValue(saved), Is.True, "A run without retries sets the clean record.");
@@ -440,39 +422,37 @@ public class MenuMovementIntegrationTests
                 "Uninterrupted basic traversal should establish the introduction pacing baseline.");
             Debug.Log("Scripted physics only: introduction " + introductionTravel.ToString("F2")
                 + "s; whole preview " + traversal.ToString("F2") + "s; finale " + (traversal-secondCheckpointTravel).ToString("F2") + "s. Not a player playtest.");
-            var exitPosition=body.position;
-            CheckFinaleRecoveries(course,cat,body,motion);
-            cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{exitPosition});
+            var exitPosition = level.Mika.Position;
+            CheckFinaleRecoveries(course, level);
+            level.StartAt(exitPosition);
             var camera = course.GetComponentInChildren(RuntimeType("CatCamera"));
-            // Script simulation does not update the interpolated render transform.
-            cat.transform.position = body.position;
             camera.GetType().GetMethod("Snap").Invoke(camera, null);
             Call(camera, "LateUpdate");
-            Assert.That(camera.transform.position.x, Is.EqualTo(body.position.x + 2).Within(0.01f),
+            Assert.That(camera.transform.position.x, Is.EqualTo(level.Mika.Position.x + 2).Within(0.01f),
                 "The exit margin must let the camera keep following until the terminal cliff is visible.");
-            course.GetType().GetMethod("TogglePause").Invoke(course, null);
-            var stopped = body.position;
-            Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-            Assert.That(body.position, Is.EqualTo(stopped));
-            course.GetType().GetMethod("RetryCheckpoint").Invoke(course, null);
-            Assert.That(body.position.x, Is.EqualTo(((Vector2[])course.GetType().GetField("LevelOneCheckpointSpawns").GetValue(null))[1].x).Within(0.001f));
+            level.TogglePause();
+            var stopped = level.Mika.Position;
+            level.Step();
+            Assert.That(level.Mika.Position, Is.EqualTo(stopped));
+            level.RetryCheckpoint();
+            Assert.That(level.Mika.Position.x, Is.EqualTo(level.Description.Checkpoints[1].Spawn.x).Within(0.001f));
             Assert.That((float)course.GetType().GetProperty("IntroductionSeconds").GetValue(course), Is.GreaterThanOrEqualTo(0));
-            Assert.That(body.simulated, Is.True);
-            Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course), Is.False);
-            course.GetType().GetMethod("RestartRun").Invoke(course, null);
-            Assert.That(body.position.x, Is.EqualTo(-3).Within(0.001f));
+            Assert.That(level.Run.Paused, Is.False);
+            Assert.That(level.Run.Phase, Is.EqualTo(RunPhase.Running));
+            level.RestartRun();
+            Assert.That(level.Mika.Position.x, Is.EqualTo(-3).Within(0.001f));
             Call(camera, "LateUpdate");
-            Assert.That(camera.transform.position.x, Is.EqualTo(body.position.x + 2).Within(0.01f),
+            Assert.That(camera.transform.position.x, Is.EqualTo(level.Mika.Position.x + 2).Within(0.01f),
                 "Restart must preserve the scenery margin behind the starting bank.");
             Assert.That((float)course.GetType().GetProperty("IntroductionSeconds").GetValue(course), Is.EqualTo(-1));
-            Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.Zero);
+            Assert.That(level.Run.Checkpoint, Is.Zero);
         } finally {
-            Physics2D.simulationMode = oldMode;
+            level.Dispose();
             if (System.IO.Directory.Exists(progressDirectory)) System.IO.Directory.Delete(progressDirectory, true);
         }
     }
 
-    static void CheckFinaleRecoveries(Component course,Component cat,Rigidbody2D body,object motor)
+    static void CheckFinaleRecoveries(Component course,ILevelSession level)
     {
         var type=RuntimeType("FinaleRoute");
         var route=(Vector3[])type.GetProperty("Platforms").GetValue(null);
@@ -483,38 +463,40 @@ public class MenuMovementIntegrationTests
         Assert.That(route[tower+4].y-route[tower-1].y,Is.GreaterThan(2.4f),"The collapsed tower flank must require the upper detour.");
         Assert.That(route[tower+1].x,Is.LessThan(route[tower].x),"The watchtower must contain an actual leftward turn.");
         var catches=(System.Collections.IList)type.GetProperty("Recoveries").GetValue(null);
-        var movers=course.GetComponentsInChildren(RuntimeType("MovingSupport"));
-
+            level.RestartRun();
             for(int i=0;i<catches.Count;i++) {
                 var floor=course.GetComponentsInChildren<PolygonCollider2D>().Single(c=>c.name=="Finale recovery "+i);
                 int returnIndex=(int)catches[i].GetType().GetProperty("ReturnPlatformIndex").GetValue(catches[i]);
                 var landing=route[returnIndex];
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(floor.bounds.min.x+.7f,floor.bounds.max.y+.46f)});
-                for(int step=0;step<8;step++){Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);}
-                motor.GetType().GetMethod("SetMove").Invoke(motor,new object[]{-1f});Call(cat,"PressJump");
+                level.PlaceMika(new Vector2(floor.bounds.min.x+.7f,floor.bounds.max.y+.46f));
+                for(int step=0;step<8;step++) level.Step();
+                level.Move(-1);level.PressJump();
                 bool reached=false;
                 for(int step=0;step<180;step++) {
-                    if(body.position.x<landing.x) motor.GetType().GetMethod("SetMove").Invoke(motor,new object[]{0f});
-                    Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);
-                    bool onRoof=Mathf.Abs(body.position.y-landing.y-1.2f)<.12f;
+                    if(level.Mika.Position.x<landing.x) level.Move(0);
+                    level.Step();
+                    var mika=level.Mika;
+                    bool onRoof=Mathf.Abs(mika.Position.y-landing.y-1.2f)<.12f;
                     bool onRubble=course.GetComponentsInChildren<PolygonCollider2D>().Any(c=>c.name=="Solid fallen masonry" &&
                         c.bounds.min.x<landing.x+landing.z/2 && c.bounds.max.x>landing.x-landing.z/2 &&
                         Enumerable.Range(0,3).Any(j=>{
-                            var feet=body.position+new Vector2((j-1)*.35f,-.45f);
+                            var feet=mika.Position+new Vector2((j-1)*.35f,-.45f);
                             return (c.ClosestPoint(feet)-feet).sqrMagnitude<.0064f;
                         }));
-                    if((bool)cat.GetType().GetProperty("Grounded").GetValue(cat) && (onRoof||onRubble) && Mathf.Abs(body.position.x-landing.x)<landing.z/2+.4f){reached=true;break;}
+                    if(mika.Grounded && (onRoof||onRubble) && Mathf.Abs(mika.Position.x-landing.x)<landing.z/2+.4f){reached=true;break;}
                 }
-                Assert.That(reached,Is.True,"Recovery "+i+" could not rejoin at "+landing+"; stopped "+body.position);
+                Assert.That(reached,Is.True,"Recovery "+i+" could not rejoin at "+landing+"; stopped "+level.Mika.Position);
             }
             var follow=course.GetComponentInChildren(RuntimeType("CatCamera"));var camera=follow.GetComponent<Camera>();
-            foreach(var mover in movers.Skip(2)) {
-                int index=(int)type.GetProperty(((Vector2)mover.GetType().GetField("Axis").GetValue(mover)).x==0?"LiftIndex":"DiagonalIndex").GetValue(null);
+            var finale=level.Description.Segment("finale").Platforms;
+            for(int index=0;index<finale.Count;index++) {
+                var lift=finale[index];
+                if(!lift.Moving) continue;
                 foreach(int phase in new[]{63,187}) {
-                    Call(mover,"ResetPhase");
-                    for(int step=0;step<phase;step++){Call(mover,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);}
-                    var bounds=mover.GetComponent<PolygonCollider2D>().bounds;
-                    cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(bounds.center.x,bounds.max.y+.46f)});
+                    level.RestartRun();
+                    for(int step=0;step<phase;step++) level.Step();
+                    var bounds=lift.Collider.bounds;
+                    level.PlaceMika(new Vector2(bounds.center.x,bounds.max.y+.46f));
                     Call(follow,"LateUpdate");
                     var destination=route[index+1];
                     var screenPoint=camera.WorldToViewportPoint(new Vector3(destination.x-destination.z/2+.5f,destination.y+1.2f));
@@ -522,9 +504,8 @@ public class MenuMovementIntegrationTests
                 }
             }
             // Camera must follow a genuine fall instead of holding the final gate reveal forever.
-            cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(route.Last().x,-2)});
+            level.PlaceMika(new Vector2(route.Last().x,-2));
             Call(follow,"LateUpdate");Assert.That(camera.transform.position.y,Is.LessThan(4));
-
     }
 
     [UnityTest]
@@ -537,11 +518,7 @@ public class MenuMovementIntegrationTests
         Call(screen,"OpenLevelOne");
         var course=(Component)Field(screen,"course");
         Call(course,"StartFinalePreview");
-        var cat=(Component)course.GetType().GetProperty("Cat").GetValue(course);
-        ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled=false;
         var run=course.GetType().GetProperty("Run").GetValue(course);
-        var body=cat.GetComponent<Rigidbody2D>(); body.interpolation=RigidbodyInterpolation2D.None;
-        var motor=cat.GetType().GetField("Motion").GetValue(cat);
         var mover=course.GetComponentsInChildren(RuntimeType("MovingSupport")).Single(m => {
             var axis=(Vector2)m.GetType().GetField("Axis").GetValue(m); return axis.x>0 && axis.y>0;
         });
@@ -551,39 +528,38 @@ public class MenuMovementIntegrationTests
         Assert.That(footing.bounds.min.x,Is.LessThanOrEqualTo(guide.bounds.min.x-.1f),"The left bearing must rest within the recovery floor.");
         Assert.That(footing.bounds.max.x,Is.GreaterThanOrEqualTo(guide.bounds.max.x+.1f),"The right bearing must rest within the recovery floor, not hang below its edge.");
         yield return null;
-        var previous=Physics2D.simulationMode; Physics2D.simulationMode=SimulationMode2D.Script;
-        try {
+        using(var level=LevelTesting.Attach(course)) {
+            var lift=PlatformOf(level,mover);
             foreach(int phase in new[]{0,63,125,187}) {
-                Call(mover,"ResetPhase");
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(-3,.52f)});
-                for(int i=0;i<phase;i++){Call(mover,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);}
-                var bounds=mover.GetComponent<PolygonCollider2D>().bounds;
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(bounds.center.x,bounds.max.y+1.1f)});
-                for(int i=0;i<30;i++){Call(mover,"FixedUpdate");Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);}
-                Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True);
-                var offset=body.position-(Vector2)mover.transform.position;
-                for(int i=0;i<30;i++){Call(mover,"FixedUpdate");Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);}
-                Assert.That(Vector2.Distance(body.position-(Vector2)mover.transform.position,offset),Is.LessThan(.12f));
+                level.RestartRun();
+                for(int i=0;i<phase;i++) level.Step();
+                level.PlaceMika(lift.Top+Vector2.up*1.1f);
+                for(int i=0;i<30;i++) level.Step();
+                Assert.That(level.Mika.Grounded,Is.True);
+                var offset=level.Mika.Position-lift.Top;
+                for(int i=0;i<30;i++) level.Step();
+                Assert.That(Vector2.Distance(level.Mika.Position-lift.Top,offset),Is.LessThan(.12f));
                 var camera=course.GetComponentInChildren(RuntimeType("CatCamera"));
-                Call(camera,"Snap");Call(camera,"LateUpdate");
+                Call(camera,"Snap");
                 for(int i=0;i<60;i++){
-                    Call(mover,"FixedUpdate");Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);
-                    cat.transform.position=body.position;Call(camera,"LateUpdate");
+                    level.Step();
                     Assert.That((float)Field(camera,"lookAhead"),Is.GreaterThan(1.5f),"Idle carrier drift must not flip the camera look direction.");
                 }
                 for(int i=0;i<24;i++){
-                    motor.GetType().GetMethod("SetMove").Invoke(motor,new object[]{i<12?1f:-1f});
-                    Call(mover,"FixedUpdate");Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);
-                    Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True);
+                    level.Move(i<12?1:-1);
+                    level.Step();
+                    Assert.That(level.Mika.Grounded,Is.True);
                 }
-                cat.GetType().GetMethod("PressJump").Invoke(cat,null);
-                Assert.That(body.linearVelocity.y,Is.EqualTo(12).Within(.05f));
-                Assert.That(Mathf.Abs(body.linearVelocity.x),Is.LessThanOrEqualTo(7.05f));
-                Call(course,"TogglePause"); var position=body.position; var platform=mover.transform.position;
-                Call(mover,"FixedUpdate");Call(cat,"FixedUpdate");Physics2D.Simulate(Time.fixedDeltaTime);
-                Assert.That(body.position,Is.EqualTo(position));Assert.That(mover.transform.position,Is.EqualTo(platform));
-                Call(course,"TogglePause");
+                level.PressJump();
+                Assert.That(level.Mika.Velocity.y,Is.EqualTo(12).Within(.05f));
+                Assert.That(Mathf.Abs(level.Mika.Velocity.x),Is.LessThanOrEqualTo(7.05f));
+                level.TogglePause(); var position=level.Mika.Position; var top=lift.Top;
+                level.Step();
+                Assert.That(level.Mika.Position,Is.EqualTo(position));Assert.That(lift.Top,Is.EqualTo(top));
+                level.TogglePause();
             }
+            // Back to the state the preview starts in: at checkpoint 2, with the finale timer running.
+            Call(course,"StartFinalePreview");
             Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course),Is.False,"Checkpoint 2 is not the exit.");
             run.GetType().GetMethod("Advance").Invoke(run,new object[]{9f});
             Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course),Is.GreaterThan(8));
@@ -592,8 +568,15 @@ public class MenuMovementIntegrationTests
             Assert.That((float)mover.GetType().GetProperty("Phase").GetValue(mover),Is.Zero);
             Call(course,"RestartRun");
             Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course),Is.EqualTo(-1));
-        } finally {Physics2D.simulationMode=previous;}
+        }
     }
+
+    // The described platform of a moving support.
+    static LevelPlatform PlatformOf(ILevelSession level, Component support) =>
+        level.Description.Platforms.First(platform => platform.Collider.gameObject == support.gameObject);
+
+    // Lets Mika land and come to rest.
+    static void Settle(ILevelSession level) { for (int step = 0; step < 20; step++) level.Step(); }
 
     // No recovery terrace reaches into the cave's openings: they are not carved out, so an overlap
     // would put solid rock in the cave's air.
@@ -643,90 +626,73 @@ public class MenuMovementIntegrationTests
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
         var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
-        ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled = false;
-        // The bank 51 lift (bank 31's lift is vertical too). No lambda captures a local here: entering
-        // play mode above would leave its closure unset.
-        float lift51 = ((Vector3[])RuntimeType("MovementCourse").GetField("AscentPlatforms").GetValue(null))[51].x;
-        Component mover = null;
-        foreach (var support in course.GetComponentsInChildren(RuntimeType("MovingSupport")))
-            if (Mathf.Abs(course.transform.InverseTransformPoint(support.transform.position).x - lift51) < 2) mover = support;
         yield return null;
-        var body = cat.GetComponent<Rigidbody2D>();
-        body.interpolation = RigidbodyInterpolation2D.None;
         var presentation = cat.GetComponentInChildren(RuntimeType("MikaSpritePresentation"));
         var animation = presentation.GetType().GetField("Animation").GetValue(presentation);
-        var motor = cat.GetType().GetField("Motion").GetValue(cat);
-        var previous = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
-        try {
+        using (var level = LevelTesting.Attach(course)) {
+            // The bank 51 lift (bank 31's lift is vertical too).
+            var lift = level.Description.Platform("Ascent bank 51");
+            var upper = level.Description.Platform("Ascent bank 52");
             foreach (int phaseSteps in new[] { 0, 30, 125, 160 }) {
-                mover.GetType().GetMethod("ResetPhase").Invoke(mover, null);
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { new Vector2(-3,.52f) });
-                for (int tick = 0; tick < phaseSteps; tick++) { Call(mover,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                Vector2 top = mover.GetComponent<PolygonCollider2D>().bounds.center;
-                top.y = mover.GetComponent<PolygonCollider2D>().bounds.max.y;
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { top + Vector2.up * 1.1f });
-                Physics2D.SyncTransforms(); bool landed = false;
+                level.RestartRun();
+                for (int tick = 0; tick < phaseSteps; tick++) level.Step();
+                var bounds = lift.Collider.bounds;
+                level.PlaceMika(new Vector2(bounds.center.x, bounds.max.y + 1.1f));
+                bool landed = false;
                 for (int tick = 0; tick < 30; tick++) {
-                    Call(mover,"FixedUpdate"); Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                    if ((bool)cat.GetType().GetProperty("Grounded").GetValue(cat)) { landed = true; break; }
+                    level.Step();
+                    if (level.Mika.Grounded) { landed = true; break; }
                 }
                 Assert.That(landed, Is.True, "Landing was ignored at phase " + phaseSteps);
                 var runningFrames = new System.Collections.Generic.HashSet<int>();
                 for (int tick = 0; tick < 24; tick++) {
-                    motor.GetType().GetMethod("SetMove").Invoke(motor,new object[] { tick < 12 ? 1f : -1f });
-                    Call(mover,"FixedUpdate"); Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                    Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat), Is.True,
+                    level.Move(tick < 12 ? 1 : -1);
+                    level.Step();
+                    Assert.That(level.Mika.Grounded, Is.True,
                         "Walking lost the rising/falling support at phase " + phaseSteps);
-                    presentation.GetType().GetMethod("RenderPose").Invoke(presentation, new object[] { Time.fixedDeltaTime });
+                    presentation.GetType().GetMethod("RenderPose").Invoke(presentation, new object[] { level.StepSeconds });
                     int frame = (int)animation.GetType().GetProperty("Frame").GetValue(animation);
                     if (frame >= 4 && frame <= 7) runningFrames.Add(frame);
                 }
                 Assert.That(runningFrames.Count, Is.GreaterThanOrEqualTo(2), "Running artwork must advance on the lift.");
-                cat.GetType().GetMethod("PressJump").Invoke(cat,null);
-                Assert.That(body.linearVelocity.y, Is.EqualTo(12).Within(.05f), "Platform speed must not change jump launch.");
-                float start = body.position.y;
-                for (int tick = 0; tick < 8; tick++) { Call(mover,"FixedUpdate"); Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                Assert.That(body.position.y, Is.GreaterThan(start + 1));
+                level.PressJump();
+                Assert.That(level.Mika.Velocity.y, Is.EqualTo(12).Within(.05f), "Platform speed must not change jump launch.");
+                float start = level.Mika.Position.y;
+                for (int tick = 0; tick < 8; tick++) level.Step();
+                Assert.That(level.Mika.Position.y, Is.GreaterThan(start + 1));
             }
-            var ascent = (Vector3[])course.GetType().GetField("AscentPlatforms").GetValue(null);
             foreach (int phaseSteps in new[] { 187, 63 }) {
-                mover.GetType().GetMethod("ResetPhase").Invoke(mover,null);
-                for (int tick = 0; tick < phaseSteps; tick++) { Call(mover,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                mover.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
-                var bounds = mover.GetComponent<PolygonCollider2D>().bounds;
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[] { new Vector2(bounds.max.x - .7f, bounds.max.y + .46f) });
-                SettleCourse(cat,course);
-                motor.GetType().GetMethod("SetMove").Invoke(motor,new object[] { 1f });
-                cat.GetType().GetMethod("PressJump").Invoke(cat,null);
+                level.RestartRun();
+                for (int tick = 0; tick < phaseSteps - 20; tick++) level.Step();
+                var bounds = lift.Collider.bounds;
+                level.PlaceMika(new Vector2(bounds.max.x - .7f, bounds.max.y + .46f));
+                Settle(level);
+                level.Move(1);
+                level.PressJump();
                 bool reached = false;
-                var destination = ascent[52];
                 for (int tick = 0; tick < 90; tick++) {
-                    if (body.position.x >= destination.x) motor.GetType().GetMethod("SetMove").Invoke(motor,new object[] { 0f });
-                    Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                    if ((bool)cat.GetType().GetProperty("Grounded").GetValue(cat) &&
-                        body.position.x > destination.x - destination.z / 2 &&
-                        Mathf.Abs(body.position.y - destination.y - 1.2f) < .08f) { reached = true; break; }
+                    if (level.Mika.Position.x >= upper.Top.x) level.Move(0);
+                    level.Step();
+                    var mika = level.Mika;
+                    if (mika.Grounded && mika.Position.x > upper.Left && Mathf.Abs(mika.Position.y - upper.Top.y - .45f) < .08f) { reached = true; break; }
                 }
                 Assert.That(reached, Is.EqualTo(phaseSteps == 63), "The upper landing must require the lift's high phase.");
             }
             AssertRecoveryTerracesClearOfCaveOpenings(course);
             // Entrance group 2 and exit group 7 use native cave terrain, covered by connected traversal/reversal.
             foreach (int group in new[] { 5, 9, 10, 13 }) {
-                mover.GetType().GetMethod("ResetPhase").Invoke(mover,null);
-                for (int tick = 0; tick < 187; tick++) { Call(mover,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                var shelf = ascent[group * 5 + 1];
+                level.RestartRun();
+                for (int tick = 0; tick < 187; tick++) level.Step();
+                float shelf = level.Description.Platform("Ascent bank " + (group * 5 + 1)).Top.x + (group == 10 ? 1.6f : 0);
                 var recovery = course.GetComponentsInChildren<PolygonCollider2D>().First(c =>
-                    c.name == "Recovery terrace" && Mathf.Abs(c.transform.localPosition.x - shelf.x - (group == 10 ? 1.6f : 0)) < .01f);
+                    c.name == "Recovery terrace" && Mathf.Abs(c.transform.localPosition.x - shelf) < .01f);
                 float center = recovery.transform.localPosition.x;
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[] { new Vector2(center - 3.3f, recovery.bounds.max.y + .46f) });
-                Physics2D.SyncTransforms();
-                for (int tick = 0; tick < 65 && body.position.x < center + 3.3f; tick++) {
-                    motor.GetType().GetMethod("SetMove").Invoke(motor,new object[] { 1f });
-                    Call(mover,"FixedUpdate"); Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                }
-                Assert.That(body.position.x, Is.GreaterThanOrEqualTo(center + 3.3f), "Blocked passage in group " + group);
+                level.PlaceMika(new Vector2(center - 3.3f, recovery.bounds.max.y + .46f));
+                level.Move(1);
+                for (int tick = 0; tick < 65 && level.Mika.Position.x < center + 3.3f; tick++) level.Step();
+                Assert.That(level.Mika.Position.x, Is.GreaterThanOrEqualTo(center + 3.3f), "Blocked passage in group " + group);
             }
-        } finally { Physics2D.simulationMode = previous; }
+        }
     }
 
     [UnityTest]
@@ -740,7 +706,6 @@ public class MenuMovementIntegrationTests
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
         var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
-        ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled = false;
         var supports = course.GetComponentsInChildren(RuntimeType("MovingSupport"));
         Assert.That(supports.Length, Is.EqualTo(4));
         Assert.That(course.GetComponentsInChildren<PlatformEffector2D>(), Is.Empty, "Course platforms must be solid from below.");
@@ -755,6 +720,8 @@ public class MenuMovementIntegrationTests
             Assert.That(polygon.OverlapPoint(new Vector2(bounds.min.x + 0.01f, bounds.min.y + 0.01f)), Is.False,
                 "Empty lower corners must not remain rectangular collision blocks.");
         }
+        yield return null;
+        using (var level = LevelTesting.Attach(course)) {
         var finale=(Vector3[])RuntimeType("FinaleRoute").GetProperty("Platforms").GetValue(null);
         foreach(var rubble in shaped.Where(p=>p.name=="Solid fallen masonry")) {
             var bounds=rubble.bounds;
@@ -763,81 +730,59 @@ public class MenuMovementIntegrationTests
             var bank=finale.Single(p=>Mathf.Abs(p.x+1.7f-rubble.transform.localPosition.x)<.01f && p.z>=10);
             float ground=course.transform.TransformPoint(new Vector3(bank.x,bank.y+.75f)).y;
             Assert.That(bounds.min.y,Is.EqualTo(ground).Within(.06f),"Rubble must rest on its terrace rather than float above it.");
-            var physicsMode=Physics2D.simulationMode;
-            Physics2D.simulationMode=SimulationMode2D.Script;
-            try {
-                var body=cat.GetComponent<Rigidbody2D>();
-                var motion=cat.GetType().GetField("Motion").GetValue(cat);
-                foreach(float offset in new[]{-.95f,0f,.95f}) {
-                    cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(bounds.center.x+offset,bounds.max.y+1)});
-                    Physics2D.SyncTransforms();
-                    for(int tick=0;tick<100;tick++) { Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                    var resting=body.position;
-                    for(int tick=0;tick<50;tick++) { Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                    Assert.That(Vector2.Distance(body.position,resting),Is.LessThan(.03f),"No idle slide after landing on rubble at offset "+offset);
-                    Assert.That((bool)cat.GetType().GetProperty("Grounded").GetValue(cat),Is.True);
-                }
-                foreach(float direction in new[]{-1f,1f}) {
-                    cat.GetType().GetMethod("RespawnAt").Invoke(cat,new object[]{new Vector2(bounds.center.x-direction*3,ground+.46f)});
-                    Physics2D.SyncTransforms();
-                    for(int tick=0;tick<10;tick++) { Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                    motion.GetType().GetMethod("SetMove").Invoke(motion,new object[]{direction});
-                    cat.GetType().GetMethod("PressJump").Invoke(cat,null);
-                    for(int tick=0;tick<60;tick++) { Call(cat,"FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); }
-                    Assert.That((body.position.x-bounds.center.x)*direction,Is.GreaterThan(2),"Held movement must cross the rubble without rebound or locking.");
-                }
-            } finally { Physics2D.simulationMode=physicsMode; }
-
+            foreach(float offset in new[]{-.95f,0f,.95f}) {
+                level.PlaceMika(new Vector2(bounds.center.x+offset,bounds.max.y+1));
+                for(int tick=0;tick<100;tick++) level.Step();
+                var resting=level.Mika.Position;
+                for(int tick=0;tick<50;tick++) level.Step();
+                Assert.That(Vector2.Distance(level.Mika.Position,resting),Is.LessThan(.03f),"No idle slide after landing on rubble at offset "+offset);
+                Assert.That(level.Mika.Grounded,Is.True);
+            }
+            foreach(float direction in new[]{-1f,1f}) {
+                level.PlaceMika(new Vector2(bounds.center.x-direction*3,ground+.46f));
+                for(int tick=0;tick<10;tick++) level.Step();
+                level.Move(direction);
+                level.PressJump();
+                for(int tick=0;tick<60;tick++) level.Step();
+                Assert.That((level.Mika.Position.x-bounds.center.x)*direction,Is.GreaterThan(2),"Held movement must cross the rubble without rebound or locking.");
+            }
         }
-        yield return null;
-        var previousMode = Physics2D.simulationMode;
-        Physics2D.simulationMode = SimulationMode2D.Script;
-        try {
             int sample = 0;
             foreach (var support in supports.Concat(supports)) {
-                support.GetType().GetMethod("ResetPhase").Invoke(support, null);
-                var origin = support.transform.position;
+                var lift = PlatformOf(level, support);
+                level.RestartRun();
+                var origin = lift.Top;
                 // Half a cycle later the support is back at its origin, moving the other way.
-                if (sample++ >= 2) {
-                    float period = (float)support.GetType().GetField("Period").GetValue(support);
-                    for (int tick = 0; tick < Mathf.RoundToInt(period / 2 / Time.fixedDeltaTime); tick++) Call(support, "FixedUpdate");
-                }
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { (Vector2)support.transform.position + Vector2.up * 1.22f });
-                SettleCourse(cat, course);
-                var body = cat.GetComponent<Rigidbody2D>();
-                var initialOffset = body.position - (Vector2)support.transform.position;
-                for (int tick = 0; tick < 60; tick++) {
-                    Call(support, "FixedUpdate"); Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                }
-                Assert.That(Vector2.Distance(body.position - (Vector2)support.transform.position, initialOffset), Is.LessThan(0.12f));
-                cat.GetType().GetMethod("PressJump").Invoke(cat, null);
-                Call(support, "FixedUpdate"); Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                Assert.That(body.linearVelocity.y, Is.GreaterThan(10));
-                Assert.That(Mathf.Abs(body.linearVelocity.x), Is.LessThan(0.01f));
-                course.GetType().GetMethod("TogglePause").Invoke(course, null);
-                var stopped = support.transform.position;
-                Call(support, "FixedUpdate");
-                Assert.That(support.transform.position, Is.EqualTo(stopped));
-                course.GetType().GetMethod("RetryCheckpoint").Invoke(course, null);
-                Assert.That(support.transform.position, Is.EqualTo(origin));
+                if (sample++ >= 2)
+                    for (int tick = 0; tick < Mathf.RoundToInt(lift.Period / 2 / level.StepSeconds); tick++) level.Step();
+                level.PlaceMika(lift.Top + Vector2.up * .47f);
+                Settle(level);
+                var initialOffset = level.Mika.Position - lift.Top;
+                for (int tick = 0; tick < 60; tick++) level.Step();
+                Assert.That(Vector2.Distance(level.Mika.Position - lift.Top, initialOffset), Is.LessThan(0.12f));
+                level.PressJump();
+                level.Step();
+                Assert.That(level.Mika.Velocity.y, Is.GreaterThan(10));
+                Assert.That(Mathf.Abs(level.Mika.Velocity.x), Is.LessThan(0.01f));
+                level.TogglePause();
+                var stopped = lift.Top;
+                level.Step();
+                Assert.That(lift.Top, Is.EqualTo(stopped));
+                level.RetryCheckpoint();
+                Assert.That(lift.Top, Is.EqualTo(origin));
             }
-            var ascent = (Vector3[])course.GetType().GetField("AscentPlatforms").GetValue(null);
-            var motor = cat.GetType().GetField("Motion").GetValue(cat);
             foreach (int bankIndex in new[] { 20, 50, 65, 75 }) {
-                var bank = ascent[bankIndex]; var shelf = ascent[bankIndex + 1];
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] {
-                    bankIndex == 75 ? new Vector2(shelf.x + 2, 11.86f) : new Vector2(shelf.x, bank.y - .29f) });
-                SettleCourse(cat, course);
-                var body = cat.GetComponent<Rigidbody2D>();
+                var bank = level.Description.Platform("Ascent bank " + bankIndex);
+                var shelf = level.Description.Platform("Ascent bank " + (bankIndex + 1));
+                level.PlaceMika(bankIndex == 75 ? new Vector2(shelf.Top.x + 2, 11.86f) : new Vector2(shelf.Top.x, bank.Top.y - 1.04f));
+                Settle(level);
                 bool jumped = false, recovered = false;
                 for (int tick = 0; tick < 180; tick++) {
-                    motor.GetType().GetMethod("SetMove").Invoke(motor, new object[] { body.position.x > bank.x ? -1f : 0f });
-                    if (!jumped && body.position.x <= bank.x + bank.z / 2 + 1.1f) {
-                        cat.GetType().GetMethod("PressJump").Invoke(cat, null); jumped = true;
-                    }
-                    Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime);
-                    if (jumped && (bool)cat.GetType().GetProperty("Grounded").GetValue(cat) &&
-                        body.position.y > bank.y + 1.15f) { recovered = true; break; }
+                    float x = level.Mika.Position.x;
+                    level.Move(x > bank.Top.x ? -1 : 0);
+                    if (!jumped && x <= bank.Right + 1.1f) { level.PressJump(); jumped = true; }
+                    level.Step();
+                    if (jumped && level.Mika.Grounded && level.Mika.Position.y > bank.Top.y + .4f) { recovered = true; break; }
                 }
                 Assert.That(recovered, Is.True, "Recovery terrace must permit a short return to bank " + bankIndex);
             }
@@ -860,16 +805,6 @@ public class MenuMovementIntegrationTests
             cat.transform.localPosition = new Vector3(500, -1f);
             for (int tick = 0; tick < 60; tick++) Call(follow, "LateUpdate");
             Assert.That(follow.transform.position.y, Is.EqualTo(1.2f).Within(0.03f), "Falls engage the lower edge.");
-        } finally { Physics2D.simulationMode = previousMode; }
-    }
-
-    static void SettleCourse(Component cat, Component course)
-    {
-        Physics2D.SyncTransforms();
-        for (int i = 0; i < 20; i++) {
-            Call(cat, "FixedUpdate");
-            Physics2D.Simulate(Time.fixedDeltaTime);
-            Call(course, "Update");
         }
     }
 
@@ -883,51 +818,44 @@ public class MenuMovementIntegrationTests
         yield return null;
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
-        var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
-        var body = cat.GetComponent<Rigidbody2D>();
         var run = course.GetType().GetProperty("Run").GetValue(course);
-        ((Behaviour)cat.GetComponent(RuntimeType("CatInput"))).enabled = false;
         exitSignals = 0;
         course.GetType().GetEvent("ExitReached").AddEventHandler(course, (Action)CountExit);
-        var oldMode = Physics2D.simulationMode;
-        Physics2D.simulationMode = SimulationMode2D.Script;
-        try {
+        using (var level = LevelTesting.Attach(course)) {
+            var exit = level.Description.Finish;
             float introductionTime = -1;
-            foreach (var point in (Vector2[])course.GetType().GetField("LevelOneCheckpointSpawns").GetValue(null)) {
+            foreach (var checkpoint in level.Description.Checkpoints) {
                 run.GetType().GetMethod("Advance").Invoke(run, new object[] { 3f });
-                cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { point });
-                SettleCourse(cat, course);
+                level.PlaceMika(checkpoint.Spawn);
+                Settle(level);
                 float recorded = (float)course.GetType().GetProperty("IntroductionSeconds").GetValue(course);
                 if (introductionTime < 0) introductionTime = recorded;
                 Assert.That(recorded, Is.EqualTo(introductionTime), "Later checkpoints must not overwrite the intro time.");
             }
             Assert.That(introductionTime, Is.GreaterThanOrEqualTo(3));
-            Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.EqualTo(2));
-            cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { (Vector2)course.GetType().GetField("LevelOneExit").GetValue(null) });
-            course.GetType().GetMethod("TogglePause").Invoke(course, null);
-            SettleCourse(cat, course);
+            Assert.That(level.Run.Checkpoint, Is.EqualTo(2));
+            level.PlaceMika(exit);
+            level.TogglePause();
+            Settle(level);
             Assert.That(exitSignals, Is.Zero, "Paused contact must not complete the route.");
-            course.GetType().GetMethod("TogglePause").Invoke(course, null);
-            SettleCourse(cat, course);
-            SettleCourse(cat, course);
+            level.TogglePause();
+            Settle(level);
+            Settle(level);
             Assert.That(exitSignals, Is.EqualTo(1));
-            var elapsed = run.GetType().GetProperty("ElapsedSeconds");
-            float finalTime = (float)elapsed.GetValue(run);
+            float finalTime = level.Run.ElapsedSeconds;
             run.GetType().GetMethod("Advance").Invoke(run, new object[] { 3f });
-            Assert.That(elapsed.GetValue(run), Is.EqualTo(finalTime));
-            course.GetType().GetMethod("RetryCheckpoint").Invoke(course, null);
-            Assert.That(body.position.x, Is.EqualTo(((Vector2[])course.GetType().GetField("LevelOneCheckpointSpawns").GetValue(null))[1].x).Within(0.001f));
-            Assert.That(elapsed.GetValue(run), Is.EqualTo(finalTime));
+            Assert.That(level.Run.ElapsedSeconds, Is.EqualTo(finalTime));
+            level.RetryCheckpoint();
+            Assert.That(level.Mika.Position.x, Is.EqualTo(level.Description.Checkpoints[1].Spawn.x).Within(0.001f));
+            Assert.That(level.Run.ElapsedSeconds, Is.EqualTo(finalTime));
             run.GetType().GetMethod("Advance").Invoke(run, new object[] { 3f });
-            Assert.That(elapsed.GetValue(run), Is.EqualTo(finalTime + 3f));
-            cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { (Vector2)course.GetType().GetField("LevelOneExit").GetValue(null) });
-            SettleCourse(cat, course);
+            Assert.That(level.Run.ElapsedSeconds, Is.EqualTo(finalTime + 3f));
+            level.PlaceMika(exit);
+            Settle(level);
             Assert.That(exitSignals, Is.EqualTo(2), "Retry rearms the transient exit hook.");
-            course.GetType().GetMethod("RestartRun").Invoke(course, null);
-            Assert.That(elapsed.GetValue(run), Is.EqualTo(0f));
-            Assert.That((int)run.GetType().GetProperty("Checkpoint").GetValue(run), Is.Zero);
-        } finally {
-            Physics2D.simulationMode = oldMode;
+            level.RestartRun();
+            Assert.That(level.Run.ElapsedSeconds, Is.EqualTo(0f));
+            Assert.That(level.Run.Checkpoint, Is.Zero);
         }
         Call(screen, "CloseCourse");
         UnityEngine.Object.Destroy(host);

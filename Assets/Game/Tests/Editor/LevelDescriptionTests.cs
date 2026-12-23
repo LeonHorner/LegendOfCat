@@ -77,6 +77,21 @@ public sealed class LevelDescriptionTests
         yield return null;
     }
 
+    [UnityTest]
+    public IEnumerator PlacingMikaKeepsTheRunAndTheLiftsGoing()
+    {
+        var lift = level.Description.Platforms.First(platform => platform.Moving);
+        for (int step = 0; step < 30; step++) level.Step();
+        var top = lift.Top; float seconds = level.Run.ElapsedSeconds;
+        level.PlaceMika(top + Vector2.up);
+        Assert.That(level.Mika.Position, Is.EqualTo(top + Vector2.up));
+        Assert.That(level.Mika.Velocity, Is.EqualTo(Vector2.zero));
+        Assert.That(lift.Top, Is.EqualTo(top));
+        Assert.That(level.Run.ElapsedSeconds, Is.EqualTo(seconds));
+        Assert.That(level.Run.Checkpoint, Is.Zero);
+        yield return null;
+    }
+
     [UnityTearDown]
     public IEnumerator LeavePlay()
     {

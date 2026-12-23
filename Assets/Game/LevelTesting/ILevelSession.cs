@@ -16,6 +16,9 @@ public interface ILevelSession : IDisposable
     void RestartRun();
     // Starts at a position as if Mika had walked there, with the checkpoints before it reached.
     void StartAt(Vector2 position);
+    // Puts Mika at rest at a position without changing the run or the moving platforms, for example
+    // to land on a lift at a chosen point of its cycle.
+    void PlaceMika(Vector2 position);
     // Replaces the source of every random gameplay outcome, such as the shark roll.
     void UseRandom(System.Random source);
 

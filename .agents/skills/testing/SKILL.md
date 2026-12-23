@@ -164,6 +164,10 @@ using (var level = LevelTesting.Load("golden-river")) {   // in Play mode
 - `ILevelSession` takes input (`Move`, `PressJump`, `ReleaseJump`, retry,
   restart, pause) and reads Mika's position, velocity and ground contact, the
   run state and the camera view. `UseRandom` fixes every random outcome.
+  Only `Step` advances the level; frames that pass between steps change nothing.
+- `StartAt` starts at a position as if Mika had walked there. `PlaceMika` only
+  sets her down and keeps the run and the lifts going. `Attach` plays a level
+  that a menu already opened.
 - `LevelDescription` lists segments, platforms, checkpoints, the finish,
   hazards and curiosities in level coordinates. Every later level exposes the
   same description, so route and reachability tests work without

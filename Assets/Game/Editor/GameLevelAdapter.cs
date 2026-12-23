@@ -23,7 +23,8 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
         readonly WaterRecovery water;
         readonly MovingSupport[] supports;
         readonly SimulationMode2D previousMode;
-        readonly bool inputWasEnabled;
+        // The parts that would otherwise advance the level with the rendered frames.
+        readonly List<Behaviour> frameDriven = new List<Behaviour>();
         readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
 
         public LevelDescription Description { get; }
@@ -37,15 +38,25 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             shape = cat.GetComponent<BoxCollider2D>();
             water = cat.GetComponent<WaterRecovery>();
             supports = course.GetComponentsInChildren<MovingSupport>();
-            // Only the given input may move Mika, and only Step may advance physics.
-            var input = cat.GetComponent<CatInput>();
-            inputWasEnabled = input.enabled; input.enabled = false;
-            previousMode = Physics2D.simulationMode;
-            Physics2D.simulationMode = SimulationMode2D.Script;
             // Lifts register their rest position in Start, which otherwise waits for the first frame.
             foreach (var support in supports) support.SendMessage("Start");
+            // Only the given input may move Mika, and only Step may advance the level: frames can pass
+            // between two steps. Disabled parts still take the direct calls below.
+            Freeze(cat.GetComponent<CatInput>());
+            Freeze(cat); Freeze(water); Freeze(course); Freeze(course.CameraFollow);
+            foreach (var support in supports) Freeze(support);
+            foreach (var pickup in course.CuriosityPickups) Freeze(pickup);
+            previousMode = Physics2D.simulationMode;
+            Physics2D.simulationMode = SimulationMode2D.Script;
             Physics2D.SyncTransforms();
             Description = Describe();
+        }
+
+        void Freeze(Behaviour part)
+        {
+            if (!part.enabled) return;
+            part.enabled = false;
+            frameDriven.Add(part);
         }
 
         public void Move(float axis) => cat.Motion.SetMove(axis);
@@ -55,6 +66,7 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
         public void RetryCheckpoint() => course.RetryCheckpoint();
         public void RestartRun() { course.RestartRun(); Physics2D.SyncTransforms(); }
         public void StartAt(Vector2 position) { course.JumpTo(course.PointAt("Test start", position)); Physics2D.SyncTransforms(); }
+        public void PlaceMika(Vector2 position) { cat.RespawnAt(course.transform.TransformPoint(position)); Physics2D.SyncTransforms(); }
         public void UseRandom(System.Random source) => water.SharkRolls = source;
 
         // The order of one frame in play: fixed updates, physics, updates, then the camera.
@@ -158,7 +170,7 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             Physics2D.simulationMode = previousMode;
             if (!course) return;
             if (owned) Object.Destroy(course.gameObject);
-            else cat.GetComponent<CatInput>().enabled = inputWasEnabled;
+            else foreach (var part in frameDriven) if (part) part.enabled = true;
         }
     }
 }

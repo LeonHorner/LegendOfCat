@@ -19,6 +19,8 @@ public static class LevelTesting
 
     // Creates the level in the active scene (Play mode). Disposing the session removes it.
     public static ILevelSession Load(string levelId) => Adapter.Load(levelId);
-    // Plays a level that a menu or tool already created. Disposing the session leaves it in place.
+    // Plays a level that a menu or tool already created. Mika comes to rest and a fall in progress
+    // ends, so attach before the stretch to play. Disposing the session leaves the level in place
+    // and lets it run with the rendered frames again.
     public static ILevelSession Attach(Component level) => Adapter.Attach(level);
 }
