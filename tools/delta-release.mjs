@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   rmSync, statSync, unlinkSync, writeFileSync
@@ -134,6 +134,24 @@ function report(message) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n');
 }
 
+function applyDelta(base, delta, output) {
+  const result = spawnSync('dotnet', [
+    'vpk', 'delta', 'patch', '--base', base, '--patch', delta, '--output', output
+  ], { encoding: 'utf8' });
+  process.stdout.write(result.stdout ?? '');
+  process.stderr.write(result.stderr ?? '');
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw Object.assign(new Error('Delta patch command failed with exit code ' + result.status),
+      { status: result.status, stdout: result.stdout, stderr: result.stderr });
+}
+
+// Velopack sizes the zstd decoding window from the previous file only, in vpk and in the
+// installed updater. A file that outgrows that window yields a Delta no player can apply.
+function exceedsDecodingWindow(error) {
+  return /Window size larger than maximum/.test(`${error.stdout ?? ''}\n${error.stderr ?? ''}`);
+}
+
 export function finalizeRelease(channel, targetVersion, outputDir, stateFile, deps = {}) {
   if (!CHANNELS.includes(channel)) throw new Error('Invalid channel');
   const state = JSON.parse(readFileSync(stateFile, 'utf8'));
@@ -170,6 +188,7 @@ export function finalizeRelease(channel, targetVersion, outputDir, stateFile, de
     throw new Error('Unexpected Delta with no previous stable release');
 
   let publishDelta = false;
+  let deltaUsable = true;
   let deltaSize = 0;
   if (previous) {
     assertFeedAsset(deltaEntries[0], deltaPath, targetVersion, channel, 'delta');
@@ -179,17 +198,20 @@ export function finalizeRelease(channel, targetVersion, outputDir, stateFile, de
     const temporary = mkdtempSync(join(tmpdir(), 'legendofcat-delta-'));
     try {
       const reconstructed = join(temporary, 'reconstructed.nupkg');
-      (deps.patch ?? ((base, delta, output) => execFileSync('dotnet', [
-        'vpk', 'delta', 'patch', '--base', base, '--patch', delta, '--output', output
-      ], { stdio: 'inherit' })))(basePath, deltaPath, reconstructed);
-      if (!existsSync(reconstructed) ||
-          checksum(reconstructed, 'sha256') !== checksum(fullPath, 'sha256'))
+      try {
+        (deps.patch ?? applyDelta)(basePath, deltaPath, reconstructed);
+      } catch (error) {
+        if (!exceedsDecodingWindow(error)) throw error;
+        deltaUsable = false;
+      }
+      if (deltaUsable && (!existsSync(reconstructed) ||
+          checksum(reconstructed, 'sha256') !== checksum(fullPath, 'sha256')))
         throw new Error('Delta reconstruction differs from the new full package (SHA-256)');
     } finally {
       rmSync(temporary, { recursive: true, force: true });
     }
     deltaSize = statSync(deltaPath).size;
-    publishDelta = deltaSize <= statSync(fullPath).size * MAX_DELTA_RATIO;
+    publishDelta = deltaUsable && deltaSize <= statSync(fullPath).size * MAX_DELTA_RATIO;
   }
 
   // GitHubSource reads one release at a time. The public feed must not reference
@@ -202,10 +224,13 @@ export function finalizeRelease(channel, targetVersion, outputDir, stateFile, de
   }
   const fullSize = statSync(fullPath).size;
   const saved = publishDelta ? fullSize - deltaSize : 0;
+  const omitted = deltaUsable
+    ? 'Delta verified but omitted (below 10% bandwidth saving)'
+    : 'full-only: Delta omitted because a file outgrew the updater decoding window';
   report(`- **${channel}** v${previous?.version ?? 'none'} → v${targetVersion}: ` +
     `full ${fullSize} B; Delta ${previous ? deltaSize + ' B' : 'n/a'}; ` +
     `${publishDelta ? `saving ${saved} B (${(100 * saved / fullSize).toFixed(1)}%)` :
-      previous ? 'Delta verified but omitted (below 10% bandwidth saving)' : 'full-only: no stable predecessor'}`);
+      previous ? omitted : 'full-only: no stable predecessor'}`);
   return { fullSize, deltaSize, publishDelta };
 }
 
