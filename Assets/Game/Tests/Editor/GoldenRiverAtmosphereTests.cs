@@ -157,6 +157,39 @@ public class GoldenRiverAtmosphereTests
     }
 
     [UnityTest]
+    public IEnumerator SameSeedGivesTheSameWindAndBirds()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        yield return new EnterPlayMode();
+        var root = new GameObject("Seeded ambience"); root.SetActive(false);
+        var course = root.AddComponent(Runtime("MovementCourse"));
+        course.GetType().GetField("LevelOne").SetValue(course, true);
+        root.SetActive(true);
+        var audio = course.GetComponent(Runtime("GoldenRiverAudio"));
+        var variation = audio.GetType().GetProperty("Variation");
+        Assert.That(variation, Is.Not.Null, "The sound variation must take a replaceable random source.");
+        var wind = course.transform.Find("Passing wind").GetComponent<AudioSource>();
+        var birds = course.transform.Find("Distant birds").GetComponent<AudioSource>();
+        string Listen(int seed)
+        {
+            variation.SetValue(audio, new System.Random(seed));
+            Call(course, "RestartRun");
+            wind.clip = birds.clip = null;
+            var heard = new System.Text.StringBuilder();
+            for (int second = 0; second < 300; second++) {
+                Call(audio, "AdvanceAmbience", 1f);
+                heard.Append(wind.clip ? wind.clip.name : "-").Append(' ').Append(birds.clip ? birds.clip.name : "-").Append('\n');
+            }
+            return heard.ToString();
+        }
+        string first = Listen(11);
+        Assert.That(first, Does.Contain("wind-").And.Contain("bird-"));
+        Assert.That(Listen(11), Is.EqualTo(first), "The same seed must repeat the clips at the same times.");
+        Assert.That(Listen(12), Is.Not.EqualTo(first), "Another seed must vary them.");
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator RealExitAudioPauseRetryReplayAndImmediateCleanup()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

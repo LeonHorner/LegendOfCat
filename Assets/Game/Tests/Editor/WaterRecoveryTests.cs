@@ -50,6 +50,33 @@ public class WaterRecoveryTests
         recovery = player.AddComponent(Find("WaterRecovery"));
         Action retry = () => { retries++; Call(cat, "RespawnAt", (Vector2)root.transform.TransformPoint(checkpoint)); };
         Call(recovery, "Initialize", cat, camera, root.transform, retry);
+        RollSharksWith(new FixedRoll(1));
+    }
+
+    // Always rolls the same value, so a test chooses the outcome.
+    internal sealed class FixedRoll : System.Random
+    {
+        readonly int value;
+        public FixedRoll(int value) { this.value = value; }
+        public override int Next(int maxValue) => value;
+    }
+
+    void RollSharksWith(System.Random source)
+    {
+        var rolls = recovery.GetType().GetProperty("SharkRolls");
+        Assert.That(rolls, Is.Not.Null, "The shark roll must take a replaceable random source.");
+        rolls.SetValue(recovery, source);
+    }
+
+    // The shark encounter plays a longer sequence than an ordinary fall into the water.
+    bool NextFallMeetsTheShark()
+    {
+        Position(-3.1f);
+        Assert.That((bool)Call(recovery, "TryEnter"), Is.True);
+        float ordinary = (float)recovery.GetType().GetField("Duration").GetRawConstantValue();
+        bool shark = Read<float>(recovery, "SequenceDuration") > ordinary;
+        Call(recovery, "Cancel");
+        return shark;
     }
 
     void Position(float y, float velocity = -20)
@@ -87,8 +114,6 @@ public class WaterRecoveryTests
         Assert.That(body.simulated, Is.False);
         Call(cat, "FixedUpdate"); Call(cat, "PressJump");
         Assert.That((bool)Call(recovery, "TryEnter"), Is.False);
-        recovery.GetType().GetField("sharkEncounter", BindingFlags.NonPublic | BindingFlags.Instance)
-            .SetValue(recovery, false);
         Call(recovery, "Advance", 2f);
         Assert.That(retries, Is.Zero);
         Assert.That(Read<float>(recovery, "Fade"), Is.EqualTo(1));
@@ -169,6 +194,25 @@ public class WaterRecoveryTests
         Assert.That(shark.gameObject.activeInHierarchy, Is.False);
     }
 
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    [TestCase(99, false)]
+    public void ChosenRollDecidesTheSharkEncounter(int roll, bool shark)
+    {
+        RollSharksWith(new FixedRoll(roll));
+        Assert.That(NextFallMeetsTheShark(), Is.EqualTo(shark));
+    }
+
+    [Test] public void SameSeedGivesTheSameSharkEncounters()
+    {
+        const int seed = 27, falls = 12;
+        var expectedRolls = new System.Random(seed);
+        var expected = Enumerable.Range(0, falls).Select(_ => expectedRolls.Next(100) == 0).ToArray();
+        Assert.That(expected, Does.Contain(true), "The seed must include an encounter to prove anything.");
+        RollSharksWith(new System.Random(seed));
+        Assert.That(Enumerable.Range(0, falls).Select(_ => NextFallMeetsTheShark()).ToArray(), Is.EqualTo(expected));
+    }
+
     [Test] public void NormalSharkChanceHasOneWinningRoll()
     {
         var roll = recovery.GetType().GetMethod("SharkRollHits", BindingFlags.Static | BindingFlags.NonPublic);
@@ -186,8 +230,6 @@ public class WaterRecoveryTests
         recovery.GetType().GetField("originalRenderer", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(recovery, renderer);
         Position(-3.1f);
         Assert.That((bool)Call(recovery, "TryEnter"), Is.True);
-        recovery.GetType().GetField("sharkEncounter", BindingFlags.NonPublic | BindingFlags.Instance)
-            .SetValue(recovery, false);
         var impact = root.GetComponentsInChildren<SpriteRenderer>().Single(r => r.name == "Original fall through impact");
         var head = root.GetComponentsInChildren<SpriteRenderer>().Single(r => r.name == "Mika facial reaction");
         Assert.That(impact.enabled, Is.True, "Keep the real falling drawing at initial contact.");
