@@ -2,6 +2,14 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      channel:
+        description: Release channel (stable publishes a normal release; beta publishes a pre-release)
+        required: true
+        type: choice
+        default: stable
+        options:
+          - stable
+          - beta
       allow_minor:
         description: Authorize a minor release
         required: false
@@ -37,11 +45,12 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Test version analysis before Unity builds
-        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/release-assets.test.mjs tools/delta-release.test.mjs tools/bundled-release-notes.test.mjs
+        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/beta-release.test.mjs tools/release-assets.test.mjs tools/delta-release.test.mjs tools/bundled-release-notes.test.mjs
       - id: plan
         run: npm run release:plan
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
           ALLOW_MINOR: ${{ inputs.allow_minor }}
           ALLOW_MAJOR: ${{ inputs.allow_major }}
       - name: Keep planned release notes for bundling
@@ -256,7 +265,7 @@ jobs:
           name: bundled-release-notes
           path: artifacts/release-notes
       - name: Test version analysis and approval
-        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/bundled-release-notes.test.mjs
+        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/beta-release.test.mjs tools/bundled-release-notes.test.mjs
       - name: Test release asset and download-link contract
         run: node --test tools/release-assets.test.mjs tools/delta-release.test.mjs
       - name: Stage clean player downloads and update packages
@@ -264,6 +273,7 @@ jobs:
       - name: Publish verified commit
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_CHANNEL: ${{ inputs.channel }}
           ALLOW_MINOR: ${{ inputs.allow_minor }}
           ALLOW_MAJOR: ${{ inputs.allow_major }}
           EXPECTED: ${{ needs.plan.outputs.version }}

@@ -6,6 +6,21 @@ Maintainer documentation. Do not trigger or publish a release without an explici
 Configure GitHub Actions secrets `UNITY_EMAIL` and `UNITY_PASSWORD` for Unity Personal account activation in GameCI. No machine-bound `UNITY_LICENSE` file is required or passed to the workflows. GameCI uses account activation when only these credentials are provided. Ensure each CI job releases its temporary Unity activation normally; do not suppress activation or license return.
 Run **Actions > Release** manually on `main` only after explicit authorization. Each job checks out the dispatched commit. semantic-release calculates the version and release notes from Conventional Commits and tags reachable from the dispatched commit. A temporary local remote pins its main branch to that commit for planning and publication; the GitHub publisher uploads the staged assets. The `allow_minor` input defaults to true and `allow_major` defaults to false. Patch releases are always allowed; an unapproved minor or major fails before Unity tests and builds. Version input and automatic downgrades are not supported. Before publishing, the version and release commit are checked against the validated snapshot. Later merges to main do not change the release: builds, notes and the tag remain tied to the dispatched commit, and later commits remain eligible for a subsequent release. A narrow adapter atomically creates the version tag through GitHub and verifies its target before publication. An existing release or tag, changed version, failed verification or invalid approval stops the run. The adapter never overwrites an existing tag or release.
 
+### Release channels
+
+The `channel` input selects what the run publishes. Both channels use the same commit rules, minor/major approvals, tests, builds and verification.
+
+- **`stable`** (default) publishes `vX.Y.Z` as the latest GitHub Release.
+- **`beta`** publishes the next stable version as a GitHub pre-release `vX.Y.Z-beta.N`. `N` counts up per base version. The pre-release is never "latest", so the README download links stay on the stable version.
+
+Beta tags do not change stable versioning: the next stable release keeps its calculated version, and its notes list all changes since the last stable release. A commit can be published as a beta only once. `tools/beta-release.mjs` derives the beta version and notes from the semantic-release dry run.
+
+At most nine betas can follow a stable release; the tenth run stops during planning. Installed updaters read only the ten newest GitHub Releases, so more betas would hide the latest stable release from players who have not installed it yet.
+
+Betas ship full packages only, and a player on a beta always downloads the full package. The updater chains the Deltas of all releases it sees, and published Deltas lead from one stable version to the next.
+
+Decision (2026-12-23): players opt in to betas under **Settings > Versions & updates > Beta updates**, which is off by default. When a player turns it off while a beta is installed, the beta stays installed until a newer stable version is available. Rationale: downgrades are not supported, and an older version may not be able to read newer save data.
+
 Breaking headers such as `feat!:`, `fix!:`, and `fix(api)!:` or exact uppercase footers `BREAKING CHANGE:` and `BREAKING-CHANGE:` calculate a major release. Lowercase or mixed-case footer text does not. Inspect an unexpected major before authorizing it. Docs/chore/test alone produce no release. Tags are the version source; no bot version commits are made.
 
 Unity EditMode tests and Windows/Linux builds run after planning. Packaging retains the launcher, smoke checks, installers, feeds and Delta verification. Publication waits for all required jobs. Linux startup uses Xvfb; this is not a graphical installation test.
@@ -14,7 +29,7 @@ Unity EditMode tests and Windows/Linux builds run after planning. Packaging reta
 
 Each package contains the installed version's own release notes, so Versions & Updates shows them on a first launch without internet access.
 
-1. **Plan.** `npm run release:plan` fixes the changelog date (`RELEASE_DATE`, UTC, exposed as the `date` output), runs the semantic-release dry run on the dispatched commit and writes the generated notes to `artifacts/release-notes/release-notes.json`. The workflow keeps them as the `bundled-release-notes` artifact. The format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on a non-stable version or empty notes.
+1. **Plan.** `npm run release:plan` fixes the changelog date (`RELEASE_DATE`, UTC, exposed as the `date` output), runs the semantic-release dry run on the dispatched commit and writes the generated notes to `artifacts/release-notes/release-notes.json`. The workflow keeps them as the `bundled-release-notes` artifact. The format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on empty notes or a version other than `X.Y.Z` and `X.Y.Z-beta.N`.
 2. **Build.** Unity receives `-releaseNotes release-notes/release-notes.json`. `BuildGame.Build` rejects notes for another version, tag or URL before building and afterwards writes them to `<Player>_Data/StreamingAssets/release-notes.json`, read-only installed content. Pull-request validation builds pass no notes and therefore ship none.
 3. **Package.** Before Velopack packaging, `node tools/bundled-release-notes.mjs verify` checks that each player contains exactly the planned notes for the planned version.
 4. **Publish.** The publish job passes `RELEASE_DATE` and `PLANNED_NOTES`. The `tools/bundled-release-notes.mjs` semantic-release step runs after note generation and before the tag or GitHub Release exist. If the regenerated notes differ from the bundled notes in any way, publication stops untagged; inspect before recovery. The GitHub Release body, download links and metadata are unchanged.
@@ -54,7 +69,7 @@ and a separate packaging job for each channel (`win`, `linux`).
 
 1. `node tools/delta-release.mjs prepare <channel> <target-version> <output-dir>`
    asks GitHub for the latest *stable published release*. On a first stable release
-   (no predecessor) it deliberately uses full-only mode. Otherwise, it checks
+   (no predecessor) and for every beta it deliberately uses full-only mode. Otherwise, it checks
    that the predecessor tag is older, both channel feed and correct full archive
    exist, downloads them by exact name, and verifies the archive size/SHA-1
    against that release's feed. A missing/incorrect asset, download problem or
@@ -112,12 +127,12 @@ release; do not claim new links are live until that release is available.
 Launcher/ is a self-contained C# launcher using Velopack.
 The package entry opens the Unity start menu immediately without a launcher window.
 Play opens a test view; Settings contains the future Language option and Versions & Updates.
-The updater checks public stable GitHub Releases in the background. Each new available version
+The updater checks public GitHub Releases in the background. Each new available version
 prompts once with Update now / Later; Later persists across restarts and leaves a Settings badge.
-Versions & Updates shows stable release history and release notes, with one View on GitHub button that opens https://github.com/LeonHorner/LegendOfCat/releases. Older versions cannot be installed.
+Versions & Updates shows the release history and release notes, with one View on GitHub button that opens https://github.com/LeonHorner/LegendOfCat/releases. Older versions cannot be installed.
 
 Release history is offline-first. At startup the game shows, without waiting for the network, the last successfully fetched GitHub history (`release-history.json`) merged with the installed version's bundled notes. Entries are deduplicated by version (`v1.2.3` equals `1.2.3`; GitHub's copy wins), sorted newest first and limited to 100. A successful **complete** paginated GitHub response replaces the snapshot atomically; the launcher sends nothing for timeouts, rate limits, malformed responses or failed pages, and an empty or invalid list never replaces the saved snapshot. The history is refreshed only by the launcher's existing update check: once at game start and when the player chooses Check for updates or Retry. Opening the page or a timer never triggers a request. The page does not label where entries came from; the newest successful fetch simply replaces the list. Editor, preview and development builds bundle no notes and show no invented entries. The update check and its warnings are independent of this history.
-Only the latest newer compatible stable version can be installed. Prereleases are excluded.
+Only the latest newer compatible version can be installed. Pre-releases are excluded from the update check and the release history unless the player turns on Beta updates; then the newest beta or stable version is offered. The setting exists from the first stable release after v0.8.0; earlier versions only find stable releases.
 Downloads show progress while Unity remains open. Once ready, Unity exits and the background
 helper waits for both game and package entry to exit, installs the update and restarts the game.
 Network/download failures leave the current game playable with Retry / Later. Settings and
@@ -135,7 +150,7 @@ Current menu/update state is stored under `Application.persistentDataPath`:
   `$XDG_CONFIG_HOME/unity3d/LeonHorner/LegendOfCat/` when set)
 
 `menu-settings.json` stores versioned menu/update reminder settings.
-`release-history.json` caches the last successful stable release history for offline use
+`release-history.json` caches the last successful release history for offline use
 (see [the cache format](data-migrations.md#release-history-cache)); it never touches settings or saves.
 `updates.log` and `update-pending.txt` support update diagnostics and recovery;
 versioned settings backups may also exist. Gameplay saves/editable levels are **not yet

@@ -67,6 +67,28 @@ test('selects only a compatible stable previous release and correct channel', ()
   assert.equal(selectBaseline(null, version, 'win'), null);
 });
 
+test('a stable version follows its betas and betas are ordered by number', () => {
+  const ascending = ['0.8.0', '0.9.0-beta.1', '0.9.0-beta.2', '0.9.0-beta.10', '0.9.0', '0.9.1-beta.1'];
+  for (let i = 1; i < ascending.length; i++) {
+    assert.equal(compareVersions(ascending[i], ascending[i - 1]), 1, ascending[i]);
+    assert.equal(compareVersions(ascending[i - 1], ascending[i]), -1, ascending[i]);
+  }
+  assert.equal(compareVersions('0.9.0-beta.2', '0.9.0-beta.2'), 0);
+  for (const invalid of ['0.9.0-beta', '0.9.0-beta.0', '0.9.0-beta.01', '0.9.0-rc.1'])
+    assert.throws(() => packageName(invalid, 'win'), /release version/);
+});
+
+test('a beta is built full-only without looking up a baseline', () => {
+  temporary(root => {
+    const state = join(root, 'state.json');
+    const previous = prepareRelease('linux', '0.9.0-beta.1', join(root, 'beta'), state, {
+      getLatest: () => { throw new Error('A beta must not request a baseline'); }
+    });
+    assert.equal(previous, null);
+    assert.equal(JSON.parse(readFileSync(state, 'utf8')).previous, null);
+  });
+});
+
 test('baseline downloads require a nonempty matching package; no baseline supports full-only', () => {
   temporary(root => {
     const folder = join(root, 'new');

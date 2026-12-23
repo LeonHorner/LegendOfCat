@@ -380,9 +380,12 @@ test('Linux AppImage validation remains manual and release dispatch is unchanged
   assert.equal(prWorkflow.jobs.gate.needs.includes('package'), true);
 });
 
-test('release dispatch has independent minor and major approvals', () => {
+test('release dispatch offers a stable default channel and independent minor and major approvals', () => {
   const inputs = releaseWorkflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['allow_minor', 'allow_major']);
+  assert.deepEqual(Object.keys(inputs), ['channel', 'allow_minor', 'allow_major']);
+  assert.equal(inputs.channel.type, 'choice');
+  assert.equal(inputs.channel.default, 'stable');
+  assert.deepEqual(inputs.channel.options, ['stable', 'beta']);
   assert.equal(inputs.allow_minor.type, 'boolean');
   assert.equal(inputs.allow_minor.default, true);
   assert.equal(inputs.allow_minor.required, false);
@@ -395,6 +398,7 @@ test('release dispatch has independent minor and major approvals', () => {
     releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit')
   ]) {
     assert.ok(step, 'Release authorization step missing');
+    assert.equal(step.env.RELEASE_CHANNEL, '${{ inputs.channel }}');
     assert.equal(step.env.ALLOW_MINOR, '${{ inputs.allow_minor }}');
     assert.equal(step.env.ALLOW_MAJOR, '${{ inputs.allow_major }}');
     assert.equal(step.env.EXPECTED_VERSION, undefined);

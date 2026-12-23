@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Velopack;
+using Velopack.Locators;
 using Velopack.Sources;
 
 VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
@@ -43,11 +44,12 @@ static class UpdateService
         var log = Path.Combine(stateDirectory, "updates.log");
         var transfer = new ReportingDownloader((progress, downloadedBytes, totalBytes) =>
             Send(new { state = "downloading", progress, downloadedBytes, totalBytes }));
-        var manager = new UpdateManager(new GithubSource(Repository, null, false, transfer));
+        var betaUpdates = false;
+        var manager = CreateManager(betaUpdates, installedVersion, transfer);
         if (File.Exists(marker)) {
             var target = (await File.ReadAllTextAsync(marker)).Trim();
             // A pending marker is not proof of failure: verify the actual version.
-            if (target == installedVersion || UpdatePolicy.IsNewerStableVersion(installedVersion, target)) {
+            if (target == installedVersion || UpdatePolicy.IsNewerVersion(installedVersion, target, betaUpdates: true)) {
                 File.Delete(marker);
             } else {
                 Send(new { state = "warning", message = "The previous update did not complete. Retry from Settings. See updates.log and Velopack logs." });
@@ -61,7 +63,14 @@ static class UpdateService
         while (await Console.In.ReadLineAsync() is { } command)
         {
             try {
-                if (command == "check") {
+                if (command is UpdatePolicy.CheckCommand or UpdatePolicy.CheckBetaCommand) {
+                    if (betaUpdates != (command == UpdatePolicy.CheckBetaCommand)) {
+                        // An update found on the other channel must no longer be installable.
+                        betaUpdates = !betaUpdates;
+                        manager = CreateManager(betaUpdates, installedVersion, transfer);
+                        update = null;
+                        downloaded = false;
+                    }
                     Send(new { state = "checking" });
                     await UpdateWorkflow.CheckAsync(
                         async () => {
@@ -70,8 +79,8 @@ static class UpdateService
                                 var batch = await client.GetFromJsonAsync<JsonElement[]>(
                                     $"https://api.github.com/repos/LeonHorner/LegendOfCat/releases?per_page=100&page={page}") ?? [];
                                 foreach (var release in batch) {
-                                    if (!UpdatePolicy.IsStableRelease(release.GetProperty("draft").GetBoolean(),
-                                        release.GetProperty("prerelease").GetBoolean())) continue;
+                                    if (!UpdatePolicy.IsOfferedRelease(release.GetProperty("draft").GetBoolean(),
+                                        release.GetProperty("prerelease").GetBoolean(), betaUpdates)) continue;
                                     releases.Add(new { version = release.GetProperty("tag_name").GetString(),
                                         notes = release.GetProperty("body").GetString() ?? "",
                                         url = release.GetProperty("html_url").GetString() });
@@ -83,8 +92,8 @@ static class UpdateService
                         async () => {
                             if (!manager.IsInstalled) { Send(new { state = "development" }); return; }
                             update = await manager.CheckForUpdatesAsync().WaitAsync(TimeSpan.FromSeconds(20));
-                            if (update != null && !UpdatePolicy.IsNewerStableVersion(
-                                update.TargetFullRelease.Version.ToString(), manager.CurrentVersion?.ToString() ?? installedVersion))
+                            if (update != null && !UpdatePolicy.IsNewerVersion(
+                                update.TargetFullRelease.Version.ToString(), manager.CurrentVersion?.ToString() ?? installedVersion, betaUpdates))
                                 update = null;
                             downloaded = false;
                             Send(new { state = update == null ? "current" : "available",
@@ -145,6 +154,12 @@ static class UpdateService
         }
         return 0;
     }
+    internal static UpdateManager CreateManager(
+        bool betaUpdates, string installedVersion, IFileDownloader downloader, IVelopackLocator? locator = null) =>
+        new(new GithubSource(Repository, null, betaUpdates, downloader), new UpdateOptions {
+            // Published Deltas lead from one stable version to the next and cannot be applied to a beta.
+            MaximumDeltasBeforeFallback = UpdatePolicy.IsBetaVersion(installedVersion) ? -1 : null
+        }, locator);
     static async Task WaitForExit(int pid)
     {
         try { using var process = Process.GetProcessById(pid); await process.WaitForExitAsync(); }

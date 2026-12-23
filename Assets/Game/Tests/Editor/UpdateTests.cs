@@ -74,12 +74,14 @@ public class UpdateTests
     static object Policy(string method, params object[] args) => RuntimeType("UpdatePolicy")
         .GetMethod(method).Invoke(null, args);
 
-    [TestCase(false, false, true)]
-    [TestCase(false, true, false)]
-    [TestCase(true, false, false)]
-    [TestCase(true, true, false)]
-    public void HistoryExcludesDraftsAndPrereleases(bool draft, bool prerelease, bool expected)
-        => Assert.That(Policy("IsStableRelease", draft, prerelease), Is.EqualTo(expected));
+    [TestCase(false, false, false, true)]
+    [TestCase(false, true, false, false)]
+    [TestCase(false, false, true, true)]
+    [TestCase(false, true, true, true)]
+    [TestCase(true, false, true, false)]
+    [TestCase(true, true, true, false)]
+    public void HistoryExcludesDraftsAndShowsBetasOnlyWithBetaUpdates(bool draft, bool prerelease, bool betaUpdates, bool expected)
+        => Assert.That(Policy("IsOfferedRelease", draft, prerelease, betaUpdates), Is.EqualTo(expected));
 
     [TestCase("1.10.0", "1.9.0", true)]
     [TestCase("v1.1.0", "1.0.0", true)]
@@ -87,8 +89,20 @@ public class UpdateTests
     [TestCase("0.9.0", "1.0.0", false)]
     [TestCase("2.0.0-beta.1", "1.0.0", false)]
     [TestCase("invalid", "1.0.0", false)]
-    public void OnlyNewerStableVersionsCanBeInstalled(string candidate, string installed, bool expected)
-        => Assert.That(Policy("IsNewerStableVersion", candidate, installed), Is.EqualTo(expected));
+    [TestCase("1.0.0", "1.0.0-beta.3", true)]
+    [TestCase("0.9.0", "1.0.0-beta.3", false)]
+    public void OnlyNewerStableVersionsAreOfferedWithoutBetaUpdates(string candidate, string installed, bool expected)
+        => Assert.That(Policy("IsNewerVersion", candidate, installed, false), Is.EqualTo(expected));
+
+    [TestCase("1.1.0-beta.1", "1.0.0", true)]
+    [TestCase("1.1.0-beta.10", "1.1.0-beta.9", true)]
+    [TestCase("1.1.0-beta.9", "1.1.0-beta.9", false)]
+    [TestCase("1.1.0", "1.1.0-beta.9", true)]
+    [TestCase("1.1.0-beta.9", "1.1.0", false)]
+    [TestCase("1.1.0-beta.0", "1.0.0", false)]
+    [TestCase("1.1.0-rc.1", "1.0.0", false)]
+    public void BetaUpdatesOfferTheNewestBetaOrStableVersion(string candidate, string installed, bool expected)
+        => Assert.That(Policy("IsNewerVersion", candidate, installed, true), Is.EqualTo(expected));
 
     [TestCase(null, "", false)]
     [TestCase("", "", false)]
@@ -184,6 +198,44 @@ public class UpdateTests
         Assert.That(Get("page"), Is.EqualTo("menu"));
         Assert.That(Get("state"), Is.EqualTo("development"));
         Assert.That(Get("applying"), Is.False);
+    }
+
+    void SetBetaUpdates(bool enabled) => screenType.GetMethod("SetBetaUpdates", BindingFlags.Instance | BindingFlags.NonPublic)
+        .Invoke(screen, new object[] { enabled });
+    object BetaUpdates => screenType.GetProperty("BetaUpdates").GetValue(screen);
+
+    [Test]
+    public void BetaUpdatesAreOffUntilChosenAndTheChoiceSurvivesARestart()
+    {
+        CreateScreen();
+        Assert.That(BetaUpdates, Is.False);
+        SetBetaUpdates(true);
+        Assert.That(BetaUpdates, Is.True);
+        // Clear the value in memory so that only the settings file can restore it.
+        screenType.GetProperty("BetaUpdates").GetSetMethod(true).Invoke(screen, new object[] { false });
+        screenType.GetMethod("LoadPreferences", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(screen, null);
+        Assert.That(BetaUpdates, Is.True, "The saved choice must be loaded again.");
+    }
+
+    [Test]
+    public void SwitchingBetaUpdatesWithdrawsTheOfferOfTheOtherChannel()
+    {
+        CreateScreen();
+        SetBetaUpdates(true);
+        Receive("{\"state\":\"available\",\"version\":\"1.1.0-beta.1\"}");
+        Assert.That(Get("available"), Is.EqualTo("1.1.0-beta.1"));
+        SetBetaUpdates(false);
+        Assert.That(Get("available"), Is.EqualTo(""));
+        Assert.That(BetaUpdates, Is.False);
+    }
+
+    [Test]
+    public void BetaUpdatesCannotBeSwitchedDuringADownload()
+    {
+        CreateScreen();
+        Receive("{\"state\":\"downloading\",\"progress\":42}");
+        SetBetaUpdates(true);
+        Assert.That(BetaUpdates, Is.False);
     }
 
     [Test]

@@ -14,14 +14,19 @@ export const MAX_DELTA_RATIO = 0.90;
 export const CHANNELS = ['win', 'linux'];
 
 function versionParts(version) {
-  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
-    throw new Error('Expected a stable three-part release version: ' + version);
-  return version.split('.').map(Number);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.([1-9]\d*))?$/.exec(version);
+  if (!match) throw new Error('Expected a release version X.Y.Z or X.Y.Z-beta.N: ' + version);
+  // A stable version follows all of its betas.
+  return [...match.slice(1, 4).map(Number), match[4] ? Number(match[4]) : Infinity];
+}
+
+export function isBeta(version) {
+  return versionParts(version)[3] !== Infinity;
 }
 
 export function compareVersions(left, right) {
   const a = versionParts(left), b = versionParts(right);
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return Math.sign(a[i] - b[i]);
+  for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
   return 0;
 }
 
@@ -94,7 +99,9 @@ export function prepareRelease(channel, targetVersion, outputDir, stateFile, dep
   if (!existsSync(outputDir)) mkdirSync(outputDir, { recursive: true });
   if (readdirSync(outputDir).length)
     throw new Error('Release output directory must be empty before downloading a baseline');
-  const previous = selectBaseline((deps.getLatest ?? queryLatestStable)(), targetVersion, channel);
+  // Betas ship without a Delta: the updater chains the Deltas of all releases it sees, and
+  // a beta between two stable releases would break the stable chain.
+  const previous = isBeta(targetVersion) ? null : selectBaseline((deps.getLatest ?? queryLatestStable)(), targetVersion, channel);
   if (previous) {
     (deps.download ?? ((base) => github([
       'release', 'download', base.tag, '--repo', REPOSITORY,
@@ -124,7 +131,8 @@ export function prepareRelease(channel, targetVersion, outputDir, stateFile, dep
   }) + '\n');
   console.log(previous
     ? `Delta base for ${channel}: ${previous.tag} -> v${targetVersion}`
-    : `No published stable Delta base for ${channel}: building full-only`);
+    : isBeta(targetVersion) ? `Beta release for ${channel}: building full-only`
+      : `No published stable Delta base for ${channel}: building full-only`);
   return previous;
 }
 
@@ -230,7 +238,7 @@ export function finalizeRelease(channel, targetVersion, outputDir, stateFile, de
   report(`- **${channel}** v${previous?.version ?? 'none'} → v${targetVersion}: ` +
     `full ${fullSize} B; Delta ${previous ? deltaSize + ' B' : 'n/a'}; ` +
     `${publishDelta ? `saving ${saved} B (${(100 * saved / fullSize).toFixed(1)}%)` :
-      previous ? omitted : 'full-only: no stable predecessor'}`);
+      previous ? omitted : isBeta(targetVersion) ? 'full-only: beta release' : 'full-only: no stable predecessor'}`);
   return { fullSize, deltaSize, publishDelta };
 }
 
