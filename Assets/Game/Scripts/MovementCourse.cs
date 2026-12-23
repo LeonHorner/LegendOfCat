@@ -436,11 +436,14 @@ public sealed class MovementCourse : MonoBehaviour
         label.text = text; label.characterSize = 0.13f; label.fontSize = 32;
         label.anchor = TextAnchor.MiddleCenter; label.color = new Color(0.85f, 0.87f, 0.85f);
     }
-    void Update()
+    void Update() => Advance(Time.deltaTime);
+
+    // Run time, checkpoints, curiosities and the finish. Tests pass the fixed time step.
+    public void Advance(float seconds)
     {
         if (Run == null) return;
-        Run.Advance(Time.deltaTime);
-        foreach (var marker in checkpointMarkers) marker.Refresh(Time.deltaTime);
+        Run.Advance(seconds);
+        foreach (var marker in checkpointMarkers) marker.Refresh(seconds);
         if (Run.Paused) return;
         Vector2 position = transform.InverseTransformPoint(catBody.position);
         Vector2 finish = LevelOne ? LevelOneExit : LabFinish;
@@ -472,7 +475,7 @@ public sealed class MovementCourse : MonoBehaviour
         if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0,AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
         if (HasReachedExit && LevelOne) {
             if (FinishPresentationElapsed < FinishPresentationDuration)
-                FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + Time.deltaTime);
+                FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + seconds);
             sceneryRenderer?.SetFinishPresentation(true, FinishPresentationElapsed);
             return;
         }

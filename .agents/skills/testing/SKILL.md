@@ -70,9 +70,13 @@ unrun test passed. Do not start workflows without asking (see
     from a replaceable source, so tests can set it.
   - Random values only with a fixed seed. Production code that rolls dice
     takes the random source or the rolled value as an input, so a test can
-    choose the outcome. Known unseeded sources today: the shark roll in
-    `WaterRecovery` and the sound variation in `GoldenRiverAudio`; make them
-    seedable before testing behavior that depends on them.
+    choose the outcome: `WaterRecovery.SharkRolls` and
+    `GoldenRiverAudio.Variation` are unseeded in the game; set them to a
+    seeded or fixed `System.Random` before testing behavior that depends on
+    them.
+  - Drive frame-based game state with the fixed step through the public
+    `Advance(seconds)` of `MovementCourse`, `WaterRecovery` and
+    `CuriosityPickup`, not through their `Update`, which uses the frame time.
   - No network access; use local fixtures, as the update and release history
     tests do.
 - **Self-validating:** a test passes or fails through assertions, never
