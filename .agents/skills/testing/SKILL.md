@@ -147,14 +147,38 @@ external (network, file system of a player, launcher process): prefer a
 simple fake or stub over a mocking library, and check the resulting state
 rather than which methods were called.
 
+## Playing a level in a test
+
+Behavior tests and Editor review tools play a level through `LevelTesting`
+(`Assets/Game/LevelTesting`), never through game classes:
+
+```csharp
+using (var level = LevelTesting.Load("golden-river")) {   // in Play mode
+    level.StartAt(level.Description.Segment("cave").Entrance);
+    level.Move(1);
+    for (int step = 0; step < 50; step++) level.Step();   // one fixed step each
+    Assert.That(level.Run.Checkpoint, Is.EqualTo(1));
+}
+```
+
+- `ILevelSession` takes input (`Move`, `PressJump`, `ReleaseJump`, retry,
+  restart, pause) and reads Mika's position, velocity and ground contact, the
+  run state and the camera view. `UseRandom` fixes every random outcome.
+- `LevelDescription` lists segments, platforms, checkpoints, the finish,
+  hazards and curiosities in level coordinates. Every later level exposes the
+  same description, so route and reachability tests work without
+  level-specific code.
+- `GameLevelAdapter` in `Assets/Game/Editor` is the only file that connects
+  the interface to game classes. A restructuring reconnects it there; the
+  tests do not change.
+
 ## Current constraints
 
-The game code has no assembly definition yet, so the test assembly reaches
-game types through reflection (see `CatMovementTests`). Keep reflection in
-small helpers at the top of the test class, refer to members by name in one
-place, and test observable results. Do not add new reflection on private
-fields. Assembly definitions and a stable test interface follow from #99 and
-#100; then update this section.
+The game code has no assembly definition yet, so logic tests of single game
+classes still reach them through reflection (see `CatMovementTests`). Keep
+reflection in small helpers at the top of the test class, refer to members by
+name in one place, and test observable results. Do not add new reflection on
+private fields. Assembly definitions follow from #100; then update this section.
 
 ## Test smells to avoid
 

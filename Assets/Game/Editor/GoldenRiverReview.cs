@@ -283,12 +283,10 @@ public static class GoldenRiverReview
     {
         bool full=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-fullUpperRun")>=0;
         bool catchOnly=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-catchReview")>=0;
-        string pilotName=full?"UpperLevelPhysicsPilot":"UpperRoutePhysicsPilot";
-        var type=System.Array.Find(System.AppDomain.CurrentDomain.GetAssemblies(),a=>a.GetType(pilotName)!=null)?.GetType(pilotName);
-        if(type==null) throw new System.InvalidOperationException("Upper route test pilot must be loaded.");
         bool mainOnly = System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-mainOnly") >= 0;
-        var pilot=full ? System.Activator.CreateInstance(type,new object[]{course,!mainOnly})
-            : System.Activator.CreateInstance(type,new object[]{course});
+        using var level=LevelTesting.Attach(course);
+        var whole=full?new UpperLevelPhysicsPilot(level,!mainOnly):null;
+        var cave=full?null:new UpperRoutePhysicsPilot(level);
         course.RestartRun();
         if(!full) course.Cat.RespawnAt(CaveRoute.Entrance);
         if (catchOnly) {
@@ -307,7 +305,7 @@ public static class GoldenRiverReview
                     float direction=1;
                     float edge=CaveRoute.Origin+101.5f;
                     course.Cat.Motion.SetMove(direction*(edge-course.Cat.transform.position.x)>.02f?direction:0);
-                } else type.GetMethod("Command").Invoke(pilot,null);
+                } else if(full)whole.Command();else cave.Command();
                 course.Cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
                 course.Cat.transform.position=course.Cat.GetComponent<Rigidbody2D>().position;
                 // Update (the cave's visuals) runs before LateUpdate (the camera), as in play.
@@ -322,7 +320,7 @@ public static class GoldenRiverReview
                 }
                 bool complete = catchOnly ? tick > 150 && course.Cat.Grounded &&
                     Mathf.Abs(course.Cat.transform.position.y-(CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest,101.5f)+CaveRoute.VerticalOffset+.51f)) < .15f
-                    : (bool)type.GetProperty("Complete").GetValue(pilot);
+                    : full?whole.Complete:cave.Complete;
                 if(complete) {
                     Debug.Log("Scripted optional loop recording completed in "+(tick*Time.fixedDeltaTime).ToString("F2")+"s; not human-input evidence.");return;
                 }
@@ -334,9 +332,8 @@ public static class GoldenRiverReview
     static void CaptureFinaleMotion(MovementCourse course,Scene scene,Camera camera,CatCamera follow,
         SceneryRenderer scenery,MikaSpritePresentation presentation,string output)
     {
-        var pilotType=System.Array.Find(System.AppDomain.CurrentDomain.GetAssemblies(),a=>a.GetType("FinalePhysicsPilot")!=null)?.GetType("FinalePhysicsPilot");
-        if(pilotType==null) throw new System.InvalidOperationException("Editor test pilot assembly must be loaded for a scripted physics recording.");
-        var pilot=System.Activator.CreateInstance(pilotType,new object[]{course});
+        using var level=LevelTesting.Attach(course);
+        var pilot=new FinalePhysicsPilot(level);
         course.StartFinalePreview();
         var movers=course.GetComponentsInChildren<MovingSupport>();
         foreach(var mover in movers){mover.SendMessage("Start");mover.ResetPhase();}
@@ -346,7 +343,7 @@ public static class GoldenRiverReview
         try {
             for(int tick=0;tick<12500;tick++) {
                 foreach(var mover in movers)mover.SendMessage("FixedUpdate");
-                pilotType.GetMethod("Command").Invoke(pilot,null);
+                pilot.Command();
                 course.Cat.SendMessage("FixedUpdate");scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
                 course.Cat.transform.position=course.Cat.GetComponent<Rigidbody2D>().position;
                 course.SendMessage("Update");course.GetComponentInChildren<CaveEntryStudy>()?.AdvanceVisuals(Time.fixedDeltaTime);

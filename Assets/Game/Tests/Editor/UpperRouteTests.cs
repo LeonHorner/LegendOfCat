@@ -11,9 +11,6 @@ public sealed class UpperRouteTests
 {
     GameObject root;
     static Type Runtime(string name) => AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name)).First(t => t != null);
-    static object Get(object item, string name) => item.GetType().GetProperty(name).GetValue(item);
-    static void Call(object item, string name, params object[] args) => item.GetType().GetMethod(name,
-        System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(item, args);
     [UnityTest]
     public IEnumerator WholeLevelCompletesWithTheOptionalLoopAndBothMainCheckpoints() => WholeLevel(true);
     [UnityTest] public IEnumerator WholeLevelCanSkipTheCave() => WholeLevel(false);
@@ -21,24 +18,12 @@ public sealed class UpperRouteTests
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
-        root = new GameObject("Whole level optional integration"); root.SetActive(false);
-        var course = root.AddComponent(Runtime("MovementCourse"));
-        course.GetType().GetField("LevelOne").SetValue(course, true); root.SetActive(true);
-        var cat = (Component)Get(course, "Cat");
-        ((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled = false;
-        var movers = root.GetComponentsInChildren(Runtime("MovingSupport"));
-        foreach (var mover in movers) Call(mover, "Start");
-        var pilot = new UpperLevelPhysicsPilot(course,includeCave);
-        var oldMode = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
-        try {
-            Physics2D.SyncTransforms();
-            for (int tick = 0; tick < 25000 && !pilot.Complete; tick++) {
-                foreach (var mover in movers) Call(mover, "FixedUpdate");
-                pilot.Command(); Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); Call(course, "Update");
-            }
-            Assert.That(pilot.Complete, Is.True, "Whole level stopped at " + cat.transform.position);
-            Assert.That((int)Get(Get(course, "Run"), "Checkpoint"), Is.EqualTo(2));
-        } finally { Physics2D.simulationMode = oldMode; }
+        using (var level = LevelTesting.Load("golden-river")) {
+            var pilot = new UpperLevelPhysicsPilot(level, includeCave);
+            for (int tick = 0; tick < 25000 && !pilot.Complete; tick++) { pilot.Command(); level.Step(); }
+            Assert.That(pilot.Complete, Is.True, "Whole level stopped at " + level.Mika.Position);
+            Assert.That(level.Run.Checkpoint, Is.EqualTo(2));
+        }
         yield return new ExitPlayMode();
     }
 
@@ -53,42 +38,26 @@ public sealed class UpperRouteTests
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
-        var route = Runtime("CaveRoute");
-        var entrance = (Vector2)route.GetProperty("Entrance").GetValue(null);
-        float rejoin = ((Vector2)route.GetProperty("Rejoin").GetValue(null)).x;
         // One level for all nine runs: restarting the run resets the run, the checkpoints and the
         // lifts' phase between them, and each run gets a fresh pilot.
-        root = new GameObject("Shortcut timing"); root.SetActive(false);
-        var course = root.AddComponent(Runtime("MovementCourse"));
-        course.GetType().GetField("LevelOne").SetValue(course, true); root.SetActive(true);
-        var cat = (Component)Get(course, "Cat");
-        ((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled = false;
-        var movers = root.GetComponentsInChildren(Runtime("MovingSupport"));
-        foreach (var mover in movers) Call(mover, "Start");
-        float lift31 = ((Vector3[])course.GetType().GetField("AscentPlatforms").GetValue(null))[31].x;
-        float period = 0;
-        foreach (var mover in movers)
-            if (Mathf.Abs(mover.transform.localPosition.x - lift31) < 2) period = (float)mover.GetType().GetField("Period").GetValue(mover);
-        var body = cat.GetComponent<Rigidbody2D>();
-        var oldMode = Physics2D.simulationMode; Physics2D.simulationMode = SimulationMode2D.Script;
-        try {
-            void Step() { foreach (var mover in movers) Call(mover, "FixedUpdate"); Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); Call(course, "Update"); }
-            float Run(bool cave, float delay)
+        using (var level = LevelTesting.Load("golden-river")) {
+            var cave = level.Description.Segment("cave");
+            float period = level.Description.Platform("Ascent bank 31").Period;
+            float Run(bool throughCave, float delay)
             {
-                Call(course, "RestartRun");
-                Call(cat, "RespawnAt", entrance);
-                Physics2D.SyncTransforms();
-                var pilot = cave ? SpeedRunPilot.Cave(course) : SpeedRunPilot.Surface(course);
+                string route = throughCave ? "Cave" : "Surface";
+                level.RestartRun();
+                level.StartAt(cave.Entrance);
+                var pilot = throughCave ? SpeedRunPilot.Cave(level) : SpeedRunPilot.Surface(level);
                 // Mika waits at the entrance while the lifts move on, then the run starts.
-                for (int tick = 0; tick < Mathf.RoundToInt(delay / Time.fixedDeltaTime); tick++) Step();
+                for (int tick = 0; tick < Mathf.RoundToInt(delay / level.StepSeconds); tick++) level.Step();
                 for (int tick = 0; tick < 6000; tick++) {
-                    if (body.position.x >= rejoin && body.position.y > 4) return tick * Time.fixedDeltaTime;
-                    foreach (var mover in movers) Call(mover, "FixedUpdate");
+                    if (level.Mika.Position.x >= cave.Exit.x && level.Mika.Position.y > 4) return tick * level.StepSeconds;
                     pilot.Command();
-                    Call(cat, "FixedUpdate"); Physics2D.Simulate(Time.fixedDeltaTime); Call(course, "Update");
-                    Assert.That((int)Get(Get(course, "Run"), "Retries"), Is.Zero, (cave ? "Cave" : "Surface") + " run fell at " + body.position);
+                    level.Step();
+                    Assert.That(level.Run.Retries, Is.Zero, route + " run fell at " + level.Mika.Position);
                 }
-                Assert.Fail((cave ? "Cave" : "Surface") + " run stopped at " + body.position);
+                Assert.Fail(route + " run stopped at " + level.Mika.Position);
                 return 0;
             }
             float caveSeconds = Run(true, 0);
@@ -97,7 +66,7 @@ public sealed class UpperRouteTests
             float average = surface.Average();
             Debug.Log($"Entrance to rejoin at full speed: cave {caveSeconds:F2} s; surface {average:F2} s on average over the bank 31 lift's cycle ({surface.Min():F2} to {surface.Max():F2} s): {string.Join(", ", surface.Select(t => t.ToString("F2")))}.");
             Assert.That(caveSeconds, Is.LessThan(average - 1), "The cave must be clearly the faster route.");
-        } finally { Physics2D.simulationMode = oldMode; }
+        }
         yield return new ExitPlayMode();
     }
 

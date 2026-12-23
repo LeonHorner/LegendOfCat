@@ -405,7 +405,7 @@ public class MenuMovementIntegrationTests
                     int movingIndex = Array.FindIndex(platforms, p => Mathf.Abs(p.x - mover.transform.position.x) < 2 && Mathf.Abs(p.z - mover.transform.localScale.x) < 0.01f);
                     if (movingIndex >= 0) platforms[movingIndex] = new Vector3(mover.transform.position.x, mover.transform.position.y, mover.transform.localScale.x);
                 }
-                if ((int)run.GetType().GetProperty("Checkpoint").GetValue(run) == 2 && finalePilot == null) finalePilot = new FinalePhysicsPilot(course);
+                if ((int)run.GetType().GetProperty("Checkpoint").GetValue(run) == 2 && finalePilot == null) finalePilot = new FinalePhysicsPilot(LevelTesting.Attach(course));
                 bool grounded = (bool)cat.GetType().GetProperty("Grounded").GetValue(cat);
                 if (finalePilot != null) finalePilot.Command();
                 else {
