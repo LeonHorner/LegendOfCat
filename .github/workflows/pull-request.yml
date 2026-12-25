@@ -33,7 +33,7 @@ jobs:
       reused: ${{ steps.reuse.outputs.reused }}
     steps:
       - id: reuse
-        uses: LeonHorner/gantryline/reuse-checks@bfd4237b1bccebec44fcbf9d9d7e5d198d8404ab # replaced with v1.0.0 before the merge
+        uses: LeonHorner/gantryline/reuse-checks@d6a5c30b1441828fba43816c7614ec33706398b7 # v1.0.0
         with:
           jobs: |
             PR preflight
