@@ -167,7 +167,9 @@ These rules are the same in every project. Where the project's own rules in this
 
 - The pull request title is an English Conventional Commit that describes the complete change. It becomes the squash commit and the release note. Use `!` or a `BREAKING CHANGE:` footer only for a breaking change.
 - Update a branch by merging `main` into it. Never force-push, rewrite published history or discard the changes of others.
-- Never approve pull requests. Merge, start workflows, releases or deployments, and change repository settings only when explicitly asked.
+- Open pull requests and mark finished ones ready for review without asking, even though this starts the automatic checks.
+- Merge, start a workflow by hand, release, deploy or change repository settings only when explicitly asked.
+- Never submit an approving review. That is up to a person.
 
 ### Workflows
 
