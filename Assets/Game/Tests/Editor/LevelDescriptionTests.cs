@@ -45,7 +45,8 @@ public sealed class LevelDescriptionTests
     public IEnumerator PlatformSurfacesMatchTheirColliders()
     {
         // The described top must be the solid top: solid just below it, free just above it.
-        foreach (var platform in level.Description.Segments.Where(segment => !segment.Optional).SelectMany(segment => segment.Platforms)) {
+        foreach (var platform in level.Description.Segments.Where(segment => !segment.Optional).SelectMany(segment => segment.Platforms))
+        {
             Assert.That(platform.Collider.OverlapPoint(platform.Top + Vector2.down * .1f), Is.True, platform + " must be solid below its top.");
             Assert.That(platform.Collider.OverlapPoint(platform.Top + Vector2.up * .1f), Is.False, platform + " must be free above its top.");
         }

@@ -19,7 +19,8 @@ public sealed class SceneryRendererTests
         var target = new RenderTexture(8, 8, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
         var pixels = new Texture2D(8, 8, TextureFormat.RGB24, false, true);
         var previous = RenderTexture.active;
-        try {
+        try
+        {
             material.SetFloat("_Cutout", 1);
             material.SetFloat("_Fog", 0);
             material.SetFloat("_Saturation", 1);
@@ -32,7 +33,9 @@ public sealed class SceneryRendererTests
             source.SetPixel(0, 0, new Color(1, 1, 1, 0.25f)); source.Apply();
             Assert.That(RenderLandmarkSample(source, material, target, pixels), Is.LessThan(0.01f),
                 "Reject the generator's translucent glow beyond the painted silhouettes.");
-        } finally {
+        }
+        finally
+        {
             RenderTexture.active = previous;
             target.Release();
             UnityEngine.Object.DestroyImmediate(source); UnityEngine.Object.DestroyImmediate(material);
@@ -62,14 +65,16 @@ public sealed class SceneryRendererTests
             "bg-landmark-willow-v1", "bg-landmark-fortress-v1", "bg-landmark-roof-gardens-v1",
             "bg-landmark-courtyard-v1", "bg-landmark-crown-keep-v1", "bg-landmark-watchtower-v1"
         };
-        foreach (string name in landmarks) {
+        foreach (string name in landmarks)
+        {
             var source = Resources.Load<Texture2D>("GoldenRiver/Scenery/" + name);
             Assert.That(source, Is.Not.Null, name);
             var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(UnityEditor.AssetDatabase.GetAssetPath(source));
             Assert.That(importer.mipmapEnabled, Is.False, name);
             Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp), name);
             var pixels = new Texture2D(2, 2);
-            try {
+            try
+            {
                 pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(source)));
                 var data = pixels.GetPixels32();
                 int solidBottomCount = 0;
@@ -77,26 +82,31 @@ public sealed class SceneryRendererTests
                 for (int x = 0; x < pixels.width; x++)
                     if (data[bottomRow + x].a >= 235) solidBottomCount++;
                 Assert.That(solidBottomCount, Is.GreaterThan(pixels.width / 2), "Solid wide mountain base at bottom: " + name);
-                for (int y = (int)(pixels.height * 0.45f); y < pixels.height; y++) {
+                for (int y = (int)(pixels.height * 0.45f); y < pixels.height; y++)
+                {
                     Assert.That(data[y * pixels.width].a, Is.LessThan(128), "Clear left sky flank: " + name);
                     Assert.That(data[y * pixels.width + pixels.width - 1].a, Is.LessThan(128), "Clear right sky flank: " + name);
                 }
-            } finally { UnityEngine.Object.DestroyImmediate(pixels); }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(pixels); }
         }
         foreach (var pair in new[] {
             ("bg-landmark-abbey-west-v1", "bg-landmark-abbey-east-v1"),
             ("bg-landmark-citadel-west-v1", "bg-landmark-citadel-east-v1")
-        }) {
+        })
+        {
             var west = Resources.Load<Texture2D>("GoldenRiver/Scenery/" + pair.Item1);
             var east = Resources.Load<Texture2D>("GoldenRiver/Scenery/" + pair.Item2);
             Assert.That(west, Is.Not.Null, pair.Item1);
             Assert.That(east, Is.Not.Null, pair.Item2);
-            foreach (var half in new[] { (pair.Item1, west, true), (pair.Item2, east, false) }) {
+            foreach (var half in new[] { (pair.Item1, west, true), (pair.Item2, east, false) })
+            {
                 var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(UnityEditor.AssetDatabase.GetAssetPath(half.Item2));
                 Assert.That(importer.mipmapEnabled, Is.False, half.Item1);
                 Assert.That(importer.wrapMode, Is.EqualTo(TextureWrapMode.Clamp), half.Item1);
                 var pixels = new Texture2D(2, 2);
-                try {
+                try
+                {
                     pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(half.Item2)));
                     var data = pixels.GetPixels32();
                     int solidBottomCount = 0;
@@ -107,7 +117,8 @@ public sealed class SceneryRendererTests
                     int outerCol = half.Item3 ? 0 : pixels.width - 1;
                     for (int y = (int)(pixels.height * 0.45f); y < pixels.height; y++)
                         Assert.That(data[y * pixels.width + outerCol].a, Is.LessThan(128), "Clear outer sky flank: " + half.Item1);
-                } finally { UnityEngine.Object.DestroyImmediate(pixels); }
+                }
+                finally { UnityEngine.Object.DestroyImmediate(pixels); }
             }
         }
         AssertContinuousSkyline("GoldenRiver/Scenery/bg-near-valley-", 9);
@@ -117,17 +128,21 @@ public sealed class SceneryRendererTests
     static void AssertContinuousSkyline(string prefix, int tileCount)
     {
         int prevSky = -1;
-        for (int i = 0; i < tileCount; i++) {
+        for (int i = 0; i < tileCount; i++)
+        {
             var tex = Resources.Load<Texture2D>($"{prefix}{i:00}");
             Assert.That(tex, Is.Not.Null, $"{prefix}{i:00}");
             var pixels = new Texture2D(2, 2);
-            try {
+            try
+            {
                 pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(tex)));
                 var data = pixels.GetPixels32();
                 int w = pixels.width, h = pixels.height;
-                for (int x = 0; x < w; x++) {
+                for (int x = 0; x < w; x++)
+                {
                     int skyFromTop = h;
-                    for (int y = h - 1; y >= 0; y--) {
+                    for (int y = h - 1; y >= 0; y--)
+                    {
                         if (data[y * w + x].a >= 128) { skyFromTop = h - 1 - y; break; }
                     }
                     if (prevSky >= 0)
@@ -135,7 +150,8 @@ public sealed class SceneryRendererTests
                             $"Vertical skyline cliff at {prefix}{i:00} x={x} ({prevSky} -> {skyFromTop})");
                     prevSky = skyFromTop;
                 }
-            } finally { UnityEngine.Object.DestroyImmediate(pixels); }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(pixels); }
         }
     }
 
@@ -155,7 +171,8 @@ public sealed class SceneryRendererTests
             Assert.That(Resources.Load<Texture2D>("BackgroundStudy/" + name), Is.Null);
         var active = Resources.LoadAll<Texture2D>("BackgroundStudy");
         Assert.That(active, Has.Length.EqualTo(9));
-        foreach (var texture in active) {
+        foreach (var texture in active)
+        {
             var importer = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(UnityEditor.AssetDatabase.GetAssetPath(texture));
             Assert.That(importer.mipmapEnabled, Is.False, "Preserve reviewed alpha edges until coverage/minification is evaluated: " + texture.name);
         }
@@ -165,20 +182,27 @@ public sealed class SceneryRendererTests
     Type Study => AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("SceneryRenderer")).First(t => t != null);
     float Call(string method, params object[] args) => (float)Study.GetMethod(method).Invoke(null, args);
 
-    [TestCase(0f)] [TestCase(0.08f)] [TestCase(0.28f)] [TestCase(0.55f)] [TestCase(1f)] [TestCase(1.1f)]
+    [TestCase(0f)]
+    [TestCase(0.08f)]
+    [TestCase(0.28f)]
+    [TestCase(0.55f)]
+    [TestCase(1f)]
+    [TestCase(1.1f)]
     public void MirroredTilesCoverViewAcrossNegativeAndPositiveWraps(float speed)
     {
         // Both the sky and cutout tile families cover the fixed 16:9 viewport.
         foreach (float width in new[] { 16f, 40f, 48f, 64f })
-        for (int step = -2000; step <= 2000; step++) {
-            float camera = step * 0.5f;
-            float center = Call("Offset", camera, speed) + Call("TileCenter", camera, speed, width);
-            Assert.That(center - width * 1.5f, Is.LessThan(camera - 10));
-            Assert.That(center + width * 1.5f, Is.GreaterThan(camera + 10));
-        }
+            for (int step = -2000; step <= 2000; step++)
+            {
+                float camera = step * 0.5f;
+                float center = Call("Offset", camera, speed) + Call("TileCenter", camera, speed, width);
+                Assert.That(center - width * 1.5f, Is.LessThan(camera - 10));
+                Assert.That(center + width * 1.5f, Is.GreaterThan(camera + 10));
+            }
     }
 
-    [Test] public void ReversalAndTeleportPreserveAbsoluteRegistration()
+    [Test]
+    public void ReversalAndTeleportPreserveAbsoluteRegistration()
     {
         float initial = Call("Offset", 17f, 0.28f);
         Call("Offset", 240f, 0.28f); Call("Offset", -240f, 0.28f);
@@ -189,23 +213,27 @@ public sealed class SceneryRendererTests
     }
     float InitialFor(float speed) => Call("Offset", 17f, speed);
 
-    [TestCase("distant-canopy-v3")] [TestCase("recessed-valley-v4")]
+    [TestCase("distant-canopy-v3")]
+    [TestCase("recessed-valley-v4")]
     public void DistantPaintingKeepsTransparentHeadroomAboveCompleteSilhouettes(string name)
     {
         var source = Resources.Load<Texture2D>("BackgroundStudy/" + name);
         Assert.That(source, Is.Not.Null);
         var pixels = new Texture2D(2, 2);
-        try {
+        try
+        {
             pixels.LoadImage(System.IO.File.ReadAllBytes(UnityEditor.AssetDatabase.GetAssetPath(source)));
             var data = pixels.GetPixels32();
             for (int y = pixels.height - pixels.height / 20; y < pixels.height; y++)
                 for (int x = 0; x < pixels.width; x++)
                     Assert.That(data[y * pixels.width + x].a, Is.LessThan(26),
                         "No tree crown or tower may be cut by the top edge of the distant painting.");
-        } finally { UnityEngine.Object.DestroyImmediate(pixels); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(pixels); }
     }
 
-    [UnityTest] public IEnumerator SelectedParallaxAndWaterPreserveTerrainAndContact()
+    [UnityTest]
+    public IEnumerator SelectedParallaxAndWaterPreserveTerrainAndContact()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
@@ -238,9 +266,11 @@ public sealed class SceneryRendererTests
         var presentation = cat.GetComponentsInChildren<Component>().First(c => c.GetType().Name == "MikaSpritePresentation");
         cat.GetComponent<Rigidbody2D>().interpolation = RigidbodyInterpolation2D.None;
         var physics = scene.GetPhysicsScene2D();
-        void Tick(int count) {
+        void Tick(int count)
+        {
             Physics2D.SyncTransforms();
-            for (int step = 0; step < count; step++) {
+            for (int step = 0; step < count; step++)
+            {
                 cat.SendMessage("FixedUpdate"); physics.Simulate(Time.fixedDeltaTime);
                 study.SendMessage("FixedUpdate");
                 presentation.GetType().GetMethod("RenderPose").Invoke(presentation, new object[] { Time.fixedDeltaTime });
@@ -278,7 +308,8 @@ public sealed class SceneryRendererTests
                 || r.sharedMaterial.mainTexture.name == "near-cutout")), Is.False,
             "The rejected connected river and clipped near-tree layers must stay unloaded.");
         Assert.That(terrain.Count(r => r.name == "Painted grounded cliff"), Is.GreaterThan(terrain.Length / 2));
-        for (int i = 0; i < terrain.Length; i++) {
+        for (int i = 0; i < terrain.Length; i++)
+        {
             bool floating = terrain[i].name == "Painted floating rock";
             var mesh = terrain[i].GetComponent<MeshFilter>().sharedMesh;
             Assert.That(mesh.vertices[2].y, Is.EqualTo(colliders[i].bounds.max.y).Within(0.001f),
@@ -296,7 +327,8 @@ public sealed class SceneryRendererTests
             Assert.That(mesh.uv.Max(uv => uv.y), Is.EqualTo(1), "Use one complete module without repeated UVs.");
             if (terrain[i].name == "Painted grounded cliff")
                 Assert.That(terrain[i].bounds.min.y, Is.LessThan(-3.2f), "Grounded rocks must extend below the river overlap.");
-            if (i > 0) {
+            if (i > 0)
+            {
                 Assert.That(colliders[i].bounds.min.x - colliders[i - 1].bounds.max.x, Is.InRange(1f, 4f));
                 Assert.That(colliders[i].bounds.max.y - colliders[i - 1].bounds.max.y, Is.LessThanOrEqualTo(1f));
             }
@@ -304,9 +336,11 @@ public sealed class SceneryRendererTests
         var positions = colliders.Select(c => c.transform.position).ToArray();
         {
             // Foreground water stays registered to the world; the independent valley may parallax behind it.
-            foreach (float anchor in new[] { -24.123f, -0.123f, 23.877f, 48.123f }) {
+            foreach (float anchor in new[] { -24.123f, -0.123f, 23.877f, 48.123f })
+            {
                 Vector2? registered = null;
-                foreach (float camera in new[] { anchor - 6, anchor + 6, anchor - 2, anchor - 6 }) {
+                foreach (float camera in new[] { anchor - 6, anchor + 6, anchor - 2, anchor - 6 })
+                {
                     Study.GetMethod("ApplyView").Invoke(study, new object[] { camera, camera > anchor ? 3f : 1f });
                     var panel = frontWater.First(r => r.bounds.min.x <= anchor && r.bounds.max.x >= anchor);
                     var uv = (Vector2)panel.transform.InverseTransformPoint(new Vector3(anchor, -3, panel.transform.position.z));
@@ -325,7 +359,8 @@ public sealed class SceneryRendererTests
             Assert.That(Mathf.Abs(after - before), Is.EqualTo((1 - 0.14f) / 40).Within(0.00001f),
                 "The selected subtle valley factor must stay fixed at 0.14.");
             for (int i = 0; i < positions.Length; i++) Assert.That(colliders[i].transform.position, Is.EqualTo(positions[i]));
-            foreach (float y in new[] { 1f, 3f }) {
+            foreach (float y in new[] { 1f, 3f })
+            {
                 Study.GetMethod("ApplyView").Invoke(study, new object[] { 17f, y });
                 var sky = root.GetComponentsInChildren<MeshRenderer>().First(r => r.transform.parent.name == "Painted depth 0");
                 Assert.That(sky.bounds.min.y, Is.LessThan(y - 5.5f));
@@ -335,7 +370,8 @@ public sealed class SceneryRendererTests
         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             AssertAnimatedWater(study, view);
         foreach (var size in new[] { new Vector2Int(1280, 720), new Vector2Int(640, 360),
-            new Vector2Int(1024, 768), new Vector2Int(2560, 1080) }) {
+            new Vector2Int(1024, 768), new Vector2Int(2560, 1080) })
+        {
             Study.GetMethod("ApplyViewport").Invoke(study, new object[] { size.x, size.y });
             Assert.That(view.aspect, Is.EqualTo(16f / 9f).Within(0.00001));
             Assert.That(size.x * view.rect.width / (size.y * view.rect.height), Is.EqualTo(16f / 9f).Within(0.00001));
@@ -347,7 +383,8 @@ public sealed class SceneryRendererTests
         Tick(30);
         Assert.That(cat.transform.position.y, Is.InRange(0.4f, 0.6f), "Existing motor must settle onto world-space starting ground.");
         var runMotion = cat.GetType().GetField("Motion").GetValue(cat);
-        foreach (float direction in new[] { 1f, -1f }) {
+        foreach (float direction in new[] { 1f, -1f })
+        {
             cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { new Vector2(0, 0.48f) });
             Tick(30);
             Study.GetMethod("SetWaterTime").Invoke(study, new object[] { 4f });
@@ -357,7 +394,8 @@ public sealed class SceneryRendererTests
             Assert.That(Mathf.Abs(cat.GetComponent<Rigidbody2D>().linearVelocity.x), Is.GreaterThan(6));
             runMotion.GetType().GetMethod("SetMove").Invoke(runMotion, new object[] { 0f });
             Tick(30);
-            if (calm != null) {
+            if (calm != null)
+            {
                 var stopped = Snapshot(view);
                 int differences = 0;
                 for (int pixel = 0; pixel < 640 * 70; pixel++)
@@ -385,7 +423,8 @@ public sealed class SceneryRendererTests
         var motion = cat.GetType().GetField("Motion").GetValue(cat);
         motion.GetType().GetMethod("PressJump").Invoke(motion, null);
         float highest = cat.transform.position.y;
-        for (int frame = 0; frame < 25; frame++) {
+        for (int frame = 0; frame < 25; frame++)
+        {
             Tick(1);
             highest = Mathf.Max(highest, cat.transform.position.y);
             Assert.That(view.transform.position.y, Is.EqualTo(1).Within(0.01f), "Keep foreground water framed during jumps.");
@@ -396,7 +435,8 @@ public sealed class SceneryRendererTests
                 CaptureJump(view);
         }
         Assert.That(highest, Is.GreaterThan(3));
-        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) {
+        if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+        {
             // Runtime animation uses the pause-aware scenery clock, not global shader time.
             ((Behaviour)study).enabled = true;
             Study.GetMethod("ApplyView").Invoke(study, new object[] { 17f, 1f });
@@ -439,31 +479,36 @@ public sealed class SceneryRendererTests
                 maxExcludedAlpha = Mathf.Max(maxExcludedAlpha, authored[y * source.width + x].a);
         Assert.That(maxExcludedAlpha, Is.LessThanOrEqualTo(127), "Water crop must not cut authored waves, stones or their filtered edge.");
         source.wrapMode = TextureWrapMode.Clamp;
-        try {
-        for (int i = 0; i < before.Length; i++) {
-            int y = i / 640;
-            int difference = Mathf.Abs(before[i].r - after[i].r) + Mathf.Abs(before[i].g - after[i].g)
-                + Mathf.Abs(before[i].b - after[i].b);
-            if (y > 90) Assert.That(difference, Is.Zero, "Water animation must leave distant scenery and terrain unchanged.");
-            else {
-                if (y < 60) visibleChange += difference;
-                if (difference > 3) flowing++;
-                // Classify the original painting, not a warm reflection refracted from nearby water.
-                var point = view.ViewportToWorldPoint(new Vector3((i % 640 + 0.5f) / 640, (y + 0.5f) / 360, 8));
-                var panel = panels.First(r => r.bounds.min.x <= point.x && r.bounds.max.x >= point.x);
-                var local = panel.transform.InverseTransformPoint(point);
-                var original = source.GetPixelBilinear(local.x + 0.5f, local.y + 0.5f);
-                if (original.a > 0.99f && original.r > original.g + 0.05f && original.b < original.g) {
-                    warmStonePixels++;
-                    Assert.That(difference, Is.LessThanOrEqualTo(1), "Warm rocks and shoreline colors must not ripple.");
+        try
+        {
+            for (int i = 0; i < before.Length; i++)
+            {
+                int y = i / 640;
+                int difference = Mathf.Abs(before[i].r - after[i].r) + Mathf.Abs(before[i].g - after[i].g)
+                    + Mathf.Abs(before[i].b - after[i].b);
+                if (y > 90) Assert.That(difference, Is.Zero, "Water animation must leave distant scenery and terrain unchanged.");
+                else
+                {
+                    if (y < 60) visibleChange += difference;
+                    if (difference > 3) flowing++;
+                    // Classify the original painting, not a warm reflection refracted from nearby water.
+                    var point = view.ViewportToWorldPoint(new Vector3((i % 640 + 0.5f) / 640, (y + 0.5f) / 360, 8));
+                    var panel = panels.First(r => r.bounds.min.x <= point.x && r.bounds.max.x >= point.x);
+                    var local = panel.transform.InverseTransformPoint(point);
+                    var original = source.GetPixelBilinear(local.x + 0.5f, local.y + 0.5f);
+                    if (original.a > 0.99f && original.r > original.g + 0.05f && original.b < original.g)
+                    {
+                        warmStonePixels++;
+                        Assert.That(difference, Is.LessThanOrEqualTo(1), "Warm rocks and shoreline colors must not ripple.");
+                    }
                 }
             }
+            Assert.That(flowing, Is.GreaterThan(100), "The foreground water must visibly change with time at a fixed camera.");
+            Assert.That(visibleChange / (640f * 60), Is.GreaterThan(12),
+                "Flow over 0.4 seconds must exceed the old barely visible subpixel shimmer.");
+            Assert.That(warmStonePixels, Is.GreaterThan(20), "The fixed-color check needs visible rock/shore samples.");
         }
-        Assert.That(flowing, Is.GreaterThan(100), "The foreground water must visibly change with time at a fixed camera.");
-        Assert.That(visibleChange / (640f * 60), Is.GreaterThan(12),
-            "Flow over 0.4 seconds must exceed the old barely visible subpixel shimmer.");
-        Assert.That(warmStonePixels, Is.GreaterThan(20), "The fixed-color check needs visible rock/shore samples.");
-        } finally { UnityEngine.Object.DestroyImmediate(source); }
+        finally { UnityEngine.Object.DestroyImmediate(source); }
     }
 
     static Color32[] Snapshot(Camera view)
@@ -471,11 +516,14 @@ public sealed class SceneryRendererTests
         var target = new RenderTexture(640, 360, 24);
         var pixels = new Texture2D(640, 360, TextureFormat.RGB24, false);
         var previous = RenderTexture.active; var previousTarget = view.targetTexture; var previousRect = view.rect;
-        try {
+        try
+        {
             view.targetTexture = target; view.rect = new Rect(0, 0, 1, 1); view.Render();
             RenderTexture.active = target; pixels.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); pixels.Apply();
             return pixels.GetPixels32();
-        } finally {
+        }
+        finally
+        {
             RenderTexture.active = previous; view.targetTexture = previousTarget; view.rect = previousRect;
             target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(pixels);
         }
@@ -501,12 +549,15 @@ public sealed class SceneryRendererTests
         var target = new RenderTexture(1280, 720, 24);
         var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
         var previous = RenderTexture.active; var previousTarget = view.targetTexture; var previousRect = view.rect;
-        try {
+        try
+        {
             view.targetTexture = target; view.rect = new Rect(0, 0, 1, 1); view.Render();
             RenderTexture.active = target; pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); pixels.Apply();
             System.IO.Directory.CreateDirectory("Temp/Evidence");
             System.IO.File.WriteAllBytes("Temp/Evidence/" + filename, pixels.EncodeToPNG());
-        } finally {
+        }
+        finally
+        {
             RenderTexture.active = previous; view.targetTexture = previousTarget; view.rect = previousRect;
             target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(pixels);
         }

@@ -44,7 +44,8 @@ public static class ReleaseHistory
         var schema = data["schemaVersion"];
         if (schema == null || schema.Type != JTokenType.Integer || schema.Value<long>() != 0)
             throw new InvalidDataException("Unsupported bundled release-notes format.");
-        string Field(string name) {
+        string Field(string name)
+        {
             var token = data[name];
             if (token == null || token.Type != JTokenType.String) throw new InvalidDataException(name + " must be a string.");
             return token.Value<string>();
@@ -87,13 +88,15 @@ public static class ReleaseHistory
 
     static VersionedJsonFile OpenCache(string path) => new VersionedJsonFile(path, CacheSchemaVersion,
         () => new JObject { ["fetchedAt"] = 0, ["releases"] = new JArray() },
-        data => {
+        data =>
+        {
             var fetched = data["fetchedAt"];
             if (fetched == null || fetched.Type != JTokenType.Integer || fetched.Value<long>() < 0)
                 throw new InvalidDataException("fetchedAt must be a non-negative Unix time in seconds.");
             if (!(data["releases"] is JArray releases) || releases.Count > MaxReleases)
                 throw new InvalidDataException("releases must be a bounded array.");
-            foreach (var item in releases) {
+            foreach (var item in releases)
+            {
                 var entry = item as JObject;
                 if (entry == null || entry["version"]?.Type != JTokenType.String ||
                     entry["notes"]?.Type != JTokenType.String || entry["url"]?.Type != JTokenType.String ||
@@ -102,21 +105,27 @@ public static class ReleaseHistory
             }
         });
 
-    static StarterScreen.Release ToRelease(JObject entry) => new StarterScreen.Release {
-        version = entry.Value<string>("version"), notes = entry.Value<string>("notes"), url = entry.Value<string>("url")
+    static StarterScreen.Release ToRelease(JObject entry) => new StarterScreen.Release
+    {
+        version = entry.Value<string>("version"),
+        notes = entry.Value<string>("notes"),
+        url = entry.Value<string>("url")
     };
 
     // An absent, unreadable, invalid or newer cache yields no entries; the file itself is left untouched.
     public static StarterScreen.Release[] LoadCache(string path, out long fetchedAt)
     {
         fetchedAt = 0;
-        try {
+        try
+        {
             if (!File.Exists(path)) return new StarterScreen.Release[0];
             var file = OpenCache(path);
             if (!file.CanWrite) return new StarterScreen.Release[0];
             fetchedAt = file.Data.Value<long>("fetchedAt");
             return Valid(((JArray)file.Data["releases"]).Select(item => ToRelease((JObject)item)));
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             fetchedAt = 0;
             return new StarterScreen.Release[0];
         }
@@ -129,21 +138,28 @@ public static class ReleaseHistory
     {
         var valid = Valid(releases);
         if (valid.Length == 0 || fetchedAt < 0) return false;
-        try {
+        try
+        {
             var file = OpenCache(path);
-            if (!file.CanWrite) {
+            if (!file.CanWrite)
+            {
                 if (file.NewerFormat || !File.Exists(path)) return false;
                 File.Move(path, path + ".invalid." + Guid.NewGuid().ToString("N") + ".bak");
                 file = OpenCache(path);
                 if (!file.CanWrite) return false;
             }
             file.Data["fetchedAt"] = fetchedAt;
-            file.Data["releases"] = new JArray(valid.Select(release => new JObject {
-                ["version"] = release.version, ["notes"] = release.notes, ["url"] = release.url
+            file.Data["releases"] = new JArray(valid.Select(release => new JObject
+            {
+                ["version"] = release.version,
+                ["notes"] = release.notes,
+                ["url"] = release.url
             }));
             file.Save();
             return true;
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             return false;
         }
     }
@@ -170,12 +186,14 @@ public static class ReleaseHistory
         markdown = markdown.Substring(0, Math.Min(markdown.Length, MaxCharacters));
         var blocks = new List<Block>();
         bool downloads = false, fenced = false;
-        foreach (var raw in markdown.Replace("\r", "").Split('\n')) {
+        foreach (var raw in markdown.Replace("\r", "").Split('\n'))
+        {
             string line = raw.Trim();
             int level = 0;
             while (level < line.Length && line[level] == '#') level++;
             bool heading = level > 0 && level <= 6 && level < line.Length && line[level] == ' ';
-            if (heading) {
+            if (heading)
+            {
                 string title = Inline(line.Substring(level).Trim().TrimEnd('#').TrimEnd());
                 if (title == "Download LegendOfCat") { downloads = true; continue; }
                 // semantic-release starts the following changelog with a level-one version heading.
@@ -183,7 +201,8 @@ public static class ReleaseHistory
                 line = title;
             }
             if (downloads) continue;
-            if (line.StartsWith("```", StringComparison.Ordinal) || line.StartsWith("~~~", StringComparison.Ordinal)) {
+            if (line.StartsWith("```", StringComparison.Ordinal) || line.StartsWith("~~~", StringComparison.Ordinal))
+            {
                 fenced = !fenced; continue;
             }
             if (fenced || line.Length == 0 || line.StartsWith("<!--", StringComparison.Ordinal) ||
@@ -193,10 +212,12 @@ public static class ReleaseHistory
             while (line.StartsWith(">", StringComparison.Ordinal)) line = line.Substring(1).TrimStart();
             bool list = line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal) || line.StartsWith("+ ", StringComparison.Ordinal);
             if (list) line = line.Substring(2);
-            else {
+            else
+            {
                 int n = 0;
                 while (n < line.Length && char.IsDigit(line[n])) n++;
-                if (n > 0 && n + 1 < line.Length && (line[n] == '.' || line[n] == ')') && line[n + 1] == ' ') {
+                if (n > 0 && n + 1 < line.Length && (line[n] == '.' || line[n] == ')') && line[n + 1] == ' ')
+                {
                     list = true; line = line.Substring(n + 2);
                 }
             }
@@ -226,47 +247,59 @@ public static class ReleaseHistory
     public static string Inline(string text)
     {
         var output = new StringBuilder();
-        for (int i = 0; i < text.Length; i++) {
+        for (int i = 0; i < text.Length; i++)
+        {
             char c = text[i];
             if (c == '\\' && i + 1 < text.Length) { output.Append(text[++i]); continue; }
             if (c == '!' && i + 1 < text.Length && text[i + 1] == '[') continue;
-            if (c == '[') {
+            if (c == '[')
+            {
                 int close = text.IndexOf(']', i + 1);
-                if (close >= 0) {
+                if (close >= 0)
+                {
                     string label = text.Substring(i + 1, close - i - 1);
                     if (!IsHash(label) && !IsIssueReference(label)) output.Append(label.Replace("*", "").Replace("`", "").Replace("_", ""));
                     i = close;
-                    if (i + 1 < text.Length && text[i + 1] == '(') {
+                    if (i + 1 < text.Length && text[i + 1] == '(')
+                    {
                         int depth = 1; i += 2;
-                        while (i < text.Length && depth > 0) {
+                        while (i < text.Length && depth > 0)
+                        {
                             if (text[i] == '(') depth++;
                             if (text[i] == ')') depth--;
                             if (depth > 0) i++;
                         }
-                    } else if (i + 1 < text.Length && text[i + 1] == '[') {
+                    }
+                    else if (i + 1 < text.Length && text[i + 1] == '[')
+                    {
                         int end = text.IndexOf(']', i + 2);
                         if (end >= 0) i = end;
                     }
                     continue;
                 }
             }
-            if (c == '<') {
+            if (c == '<')
+            {
                 int close = text.IndexOf('>', i + 1);
                 if (close >= 0) { i = close; continue; }
             }
             if ((i + 8 <= text.Length && string.Compare(text, i, "https://", 0, 8, StringComparison.OrdinalIgnoreCase) == 0) ||
-                (i + 7 <= text.Length && string.Compare(text, i, "http://", 0, 7, StringComparison.OrdinalIgnoreCase) == 0)) {
+                (i + 7 <= text.Length && string.Compare(text, i, "http://", 0, 7, StringComparison.OrdinalIgnoreCase) == 0))
+            {
                 while (i + 1 < text.Length && !char.IsWhiteSpace(text[i + 1])) i++;
                 continue;
             }
-            if (c == '(') {
+            if (c == '(')
+            {
                 int close = text.IndexOf(')', i + 1);
                 if (close >= 0 && IsHash(text.Substring(i + 1, close - i - 1))) { i = close; continue; }
             }
-            if (Uri.IsHexDigit(c) && (i == 0 || !char.IsLetterOrDigit(text[i - 1]))) {
+            if (Uri.IsHexDigit(c) && (i == 0 || !char.IsLetterOrDigit(text[i - 1])))
+            {
                 int end = i;
                 while (end < text.Length && Uri.IsHexDigit(text[end])) end++;
-                if ((end == text.Length || !char.IsLetterOrDigit(text[end])) && IsHash(text.Substring(i, end - i))) {
+                if ((end == text.Length || !char.IsLetterOrDigit(text[end])) && IsHash(text.Substring(i, end - i)))
+                {
                     i = end - 1; continue;
                 }
             }

@@ -13,9 +13,12 @@ internal static class UpdateWorkflow
         ArgumentNullException.ThrowIfNull(checkForUpdates);
         ArgumentNullException.ThrowIfNull(historyUnavailable);
 
-        try {
+        try
+        {
             await loadOptionalHistory();
-        } catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException) {
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
+        {
             // Even a logging failure must not turn optional history into a
             // prerequisite for the actual update check.
             try { await historyUnavailable(error); } catch (Exception) { }

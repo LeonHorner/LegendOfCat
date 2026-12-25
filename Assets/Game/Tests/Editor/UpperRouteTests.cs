@@ -18,7 +18,8 @@ public sealed class UpperRouteTests
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
-        using (var level = LevelTesting.Load("golden-river")) {
+        using (var level = LevelTesting.Load("golden-river"))
+        {
             var pilot = new UpperLevelPhysicsPilot(level, includeCave);
             for (int tick = 0; tick < 25000 && !pilot.Complete; tick++) { pilot.Command(); level.Step(); }
             Assert.That(pilot.Complete, Is.True, "Whole level stopped at " + level.Mika.Position);
@@ -40,7 +41,8 @@ public sealed class UpperRouteTests
         yield return new EnterPlayMode();
         // One level for all nine runs: restarting the run resets the run, the checkpoints and the
         // lifts' phase between them, and each run gets a fresh pilot.
-        using (var level = LevelTesting.Load("golden-river")) {
+        using (var level = LevelTesting.Load("golden-river"))
+        {
             var cave = level.Description.Segment("cave");
             float period = level.Description.Platform("Ascent bank 31").Period;
             float Run(bool throughCave, float delay)
@@ -51,7 +53,8 @@ public sealed class UpperRouteTests
                 var pilot = throughCave ? SpeedRunPilot.Cave(level) : SpeedRunPilot.Surface(level);
                 // Mika waits at the entrance while the lifts move on, then the run starts.
                 for (int tick = 0; tick < Mathf.RoundToInt(delay / level.StepSeconds); tick++) level.Step();
-                for (int tick = 0; tick < 6000; tick++) {
+                for (int tick = 0; tick < 6000; tick++)
+                {
                     if (level.Mika.Position.x >= cave.Exit.x && level.Mika.Position.y > 4) return tick * level.StepSeconds;
                     pilot.Command();
                     level.Step();
@@ -73,23 +76,23 @@ public sealed class UpperRouteTests
     [UnityTest]
     public IEnumerator ConnectedCaveSupportsTraversalCatchReverseWaterAndLifecycle()
     {
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         yield return new EnterPlayMode();
-        Runtime("IntegratedCaveReview").GetMethod("Verify").Invoke(null,null);
+        Runtime("IntegratedCaveReview").GetMethod("Verify").Invoke(null, null);
         yield return new ExitPlayMode();
     }
     [UnityTest]
     public IEnumerator ShoreReplacementsAreUniqueAndWaterMaskEndsInsideSolidRock()
     {
-        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);yield return new EnterPlayMode();
-        root=new GameObject("Permanent shore registration");root.SetActive(false);
-        var course=root.AddComponent(Runtime("MovementCourse"));course.GetType().GetField("LevelOne").SetValue(course,true);root.SetActive(true);
-        Runtime("IntegratedCaveReview").GetMethod("VerifyShoreRegistration").Invoke(null,new object[]{course});
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); yield return new EnterPlayMode();
+        root = new GameObject("Permanent shore registration"); root.SetActive(false);
+        var course = root.AddComponent(Runtime("MovementCourse")); course.GetType().GetField("LevelOne").SetValue(course, true); root.SetActive(true);
+        Runtime("IntegratedCaveReview").GetMethod("VerifyShoreRegistration").Invoke(null, new object[] { course });
         yield return new ExitPlayMode();
     }
     [UnityTearDown]
     public IEnumerator Cleanup()
     {
-        if(Application.isPlaying){if(root)UnityEngine.Object.Destroy(root);yield return null;yield return new ExitPlayMode();}
+        if (Application.isPlaying) { if (root) UnityEngine.Object.Destroy(root); yield return null; yield return new ExitPlayMode(); }
     }
 }

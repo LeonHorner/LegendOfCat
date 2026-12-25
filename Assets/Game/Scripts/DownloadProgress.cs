@@ -16,7 +16,8 @@ public sealed class DownloadProgress
     public void Reset(IEnumerable<KeyValuePair<string, long>> packages)
     {
         sizes.Clear(); received.Clear(); TotalBytes = DownloadedBytes = 0;
-        foreach (var package in packages) {
+        foreach (var package in packages)
+        {
             if (package.Value <= 0 || sizes.ContainsKey(package.Key)) continue;
             sizes.Add(package.Key, package.Value);
             received.Add(package.Key, 0);

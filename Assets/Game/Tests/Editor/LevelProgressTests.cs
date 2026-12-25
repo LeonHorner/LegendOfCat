@@ -39,7 +39,8 @@ public sealed class LevelProgressTests
         var checkpoints = (IReadOnlyList<Vector2>)Read(course, "ProgressCheckpoints");
         Assert.That(Read(hud, "CheckpointCount"), Is.EqualTo(checkpoints.Count), id);
         var root = ((Component)course).transform;
-        for (int i = 1; i <= checkpoints.Count; i++) {
+        for (int i = 1; i <= checkpoints.Count; i++)
+        {
             string path = id == "golden-river" ? $"Checkpoint waystone {i}/Engraved paw" : $"Safe checkpoint {i}";
             var world = root.Find(path)?.GetComponent<SpriteRenderer>();
             Assert.That(world, Is.Not.Null, $"{id} checkpoint {i} has no world artwork.");
@@ -56,7 +57,8 @@ public sealed class LevelProgressTests
         Assert.That(Read(hud, "Visible"), Is.False, id);
 
         var run = Read(course, "Run");
-        if (checkpoints.Count > 0) {
+        if (checkpoints.Count > 0)
+        {
             var spawn = checkpoints[0];
             Call(hud, "MarkCheckpointReached", 1);
             Call(run, "TryActivateCheckpoint", 1, spawn, true);
@@ -68,7 +70,8 @@ public sealed class LevelProgressTests
             Call(hud, "UpdatePosition", spawn + Vector2.up * 2, false);
             Call(course, "RetryCheckpoint");
             Assert.That(Read(hud, "Fraction"), Is.EqualTo(atCheckpoint), id);
-            if (checkpoints.Count > 1) {
+            if (checkpoints.Count > 1)
+            {
                 Assert.That(Call(hud, "GetCheckpointState", 2, 1).ToString(), Is.EqualTo("Unreached"), id);
                 Call(hud, "MarkCheckpointReached", 2);
                 Call(run, "TryActivateCheckpoint", 2, checkpoints[1], true);
@@ -166,7 +169,8 @@ public sealed class LevelProgressTests
     public void MenuPreferenceDefaultsOnAndPersistsOff()
     {
         var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
-        try {
+        try
+        {
             string path = Path.Combine(dir.FullName, "menu-settings.json");
             var open = RuntimeType("MenuSettings").GetMethod("Open");
             object Open() => open.Invoke(null, new object[] { path });
@@ -182,7 +186,9 @@ public sealed class LevelProgressTests
                 new object[] { "showLevelProgress" });
             Call(file, "Save");
             Assert.That(ReadPreference(Open()).ToString(), Is.EqualTo("False").IgnoreCase);
-        } finally {
+        }
+        finally
+        {
             dir.Delete(true);
         }
     }

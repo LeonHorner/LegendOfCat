@@ -48,7 +48,8 @@ public class MikaPresentationIntegrationTests
     void Render() => presentation.GetType().GetMethod("RenderPose").Invoke(presentation, new object[] { Time.fixedDeltaTime });
     void Tick(int count = 1)
     {
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++)
+        {
             controller.SendMessage("FixedUpdate");
             physics.Simulate(Time.fixedDeltaTime);
             // Manual playback must use the current rigidbody pose rather than render interpolation.
@@ -110,12 +111,14 @@ public class MikaPresentationIntegrationTests
     [UnityTest]
     public IEnumerator TransformedCoursesKeepPaintedContactsShoreWaterAndCameraAligned()
     {
-        foreach (float scale in new[] { 0.75f, 1.5f }) {
+        foreach (float scale in new[] { 0.75f, 1.5f })
+        {
             var placement = new GameObject("Transformed course placement");
             placement.transform.position = new Vector3(scale < 1 ? -240 : 240, 7, 0);
             placement.transform.localScale = Vector3.one * scale;
             var placed = UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Tests/Editor/Fixtures/MovementCourse.prefab"), placement.transform, false);
-            try {
+            try
+            {
                 var component = placed.GetComponent(Runtime("MovementCourse"));
                 var cat = (Component)Read(component, "Cat");
                 ((Behaviour)cat.GetComponent(Runtime("CatInput"))).enabled = false;
@@ -123,7 +126,8 @@ public class MikaPresentationIntegrationTests
                 var scenery = placed.GetComponentInChildren(Runtime("SceneryRenderer"));
                 var camera = (Camera)Read(scenery, "View");
                 var platforms = (Vector3[])Runtime("MovementCourse").GetField("Platforms").GetValue(null);
-                void AssertContacts() {
+                void AssertContacts()
+                {
                     Physics2D.SyncTransforms();
                     var colliders = placed.GetComponentsInChildren<BoxCollider2D>()
                         .Where(c => c.name == "Standable platform").OrderBy(c => c.transform.localPosition.x).ToArray();
@@ -134,7 +138,8 @@ public class MikaPresentationIntegrationTests
                     Assert.That(paint.GetFloat("_CourseOriginY"), Is.EqualTo(placed.transform.position.y).Within(0.001f));
                     Assert.That(paint.GetFloat("_CourseScale"), Is.EqualTo(placed.transform.lossyScale.y).Within(0.001f));
                     Assert.That(painted.Length, Is.EqualTo(colliders.Length));
-                    for (int i = 0; i < painted.Length; i++) {
+                    for (int i = 0; i < painted.Length; i++)
+                    {
                         var left = painted[i].transform.TransformPoint(painted[i].sharedMesh.vertices[2]);
                         var right = painted[i].transform.TransformPoint(painted[i].sharedMesh.vertices[3]);
                         Assert.That(left.y, Is.EqualTo(colliders[i].bounds.max.y).Within(0.001f));
@@ -144,22 +149,26 @@ public class MikaPresentationIntegrationTests
                     var feet = placed.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Painted shore footing").ToArray();
                     var indices = new[] { 0, 2, 6, 10, 13 };
                     Assert.That(feet.Length, Is.EqualTo(indices.Length));
-                    for (int i = 0; i < feet.Length; i++) {
+                    for (int i = 0; i < feet.Length; i++)
+                    {
                         int index = indices[i], side = index == 0 || index == 10 ? -1 : 1;
                         var p = platforms[index];
                         var expected = placed.transform.TransformPoint(new Vector3(p.x + side * (p.z * 0.5f + 1.25f), -2.65f, 3));
                         Assert.That(Vector3.Distance(feet[i].transform.position, expected), Is.LessThan(0.001f));
                     }
                 }
-                void TickPlaced() {
+                void TickPlaced()
+                {
                     Physics2D.SyncTransforms();
                     for (int i = 0; i < 35; i++) { cat.SendMessage("FixedUpdate"); physics.Simulate(Time.fixedDeltaTime); }
                 }
-                void ViewAt(float localX) {
+                void ViewAt(float localX)
+                {
                     var point = placed.transform.TransformPoint(new Vector3(localX, 1));
                     scenery.GetType().GetMethod("ApplyView").Invoke(scenery, new object[] { point.x, point.y });
                 }
-                Vector2 WaterUv(Vector3 anchor) {
+                Vector2 WaterUv(Vector3 anchor)
+                {
                     var panel = placed.GetComponentsInChildren<MeshRenderer>().First(r => r.name.StartsWith("Foreground water tile")
                         && r.bounds.min.x <= anchor.x && r.bounds.max.x >= anchor.x);
                     var local = panel.transform.InverseTransformPoint(anchor);
@@ -191,7 +200,8 @@ public class MikaPresentationIntegrationTests
                 placement.transform.localScale *= 1.2f;
                 ViewAt(19);
                 AssertContacts();
-            } finally { UnityEngine.Object.Destroy(placement); }
+            }
+            finally { UnityEngine.Object.Destroy(placement); }
             yield return null;
         }
     }
@@ -202,7 +212,8 @@ public class MikaPresentationIntegrationTests
         var component = course.GetComponent(Runtime("MovementCourse"));
         var run = Read(component, "Run");
         var checkpoints = new[] { new Vector2(9, 0.52f), new Vector2(34, 1.52f), new Vector2(65, 1.52f) };
-        void AtCheckpoint(int index) {
+        void AtCheckpoint(int index)
+        {
             var world = (Vector2)course.transform.TransformPoint(checkpoints[index]);
             controller.GetType().GetMethod("RespawnAt").Invoke(controller, new object[] { world });
             Physics2D.SyncTransforms(); Tick(25);
@@ -210,7 +221,8 @@ public class MikaPresentationIntegrationTests
             component.SendMessage("Update");
         }
         void Action(string name) => component.GetType().GetMethod(name).Invoke(component, null);
-        void AssertSpawn(Vector2 local) {
+        void AssertSpawn(Vector2 local)
+        {
             var expected = (Vector2)course.transform.TransformPoint(local);
             Assert.That(Vector2.Distance(body.position, expected), Is.LessThan(0.001f));
             Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
@@ -287,7 +299,8 @@ public class MikaPresentationIntegrationTests
         foreach (var spawnPoint in new[] {
             new Vector2(9, 0.52f), new Vector2(34, 1.52f),
             new Vector2(65, 1.52f), new Vector2(83, 0.52f)
-        }) {
+        })
+        {
             controller.GetType().GetMethod("RespawnAt").Invoke(controller, new object[] { spawnPoint });
             Physics2D.SyncTransforms(); Tick(15);
             Assert.That(Grounded, Is.True);
@@ -337,7 +350,8 @@ public class MikaPresentationIntegrationTests
     {
         var platforms = (Vector3[])Runtime("MovementCourse").GetField("Platforms").GetValue(null);
         Assert.That(platforms, Has.Length.EqualTo(14));
-        for (int i = 0; i < platforms.Length - 1; i++) {
+        for (int i = 0; i < platforms.Length - 1; i++)
+        {
             var from = platforms[i];
             var to = platforms[i + 1];
             var start = new Vector2(from.x + from.z * 0.5f - 1.5f, from.y + 1.23f);
@@ -346,9 +360,11 @@ public class MikaPresentationIntegrationTests
             Input("SetMove", 1f); Tick(8);
             Input("PressJump"); Tick();
             bool landed = false;
-            for (int step = 0; step < 65; step++) {
+            for (int step = 0; step < 65; step++)
+            {
                 Tick();
-                if (Grounded && body.position.x >= to.x - to.z * 0.5f && body.position.x <= to.x + to.z * 0.5f) {
+                if (Grounded && body.position.x >= to.x - to.z * 0.5f && body.position.x <= to.x + to.z * 0.5f)
+                {
                     landed = true; break;
                 }
             }
@@ -371,7 +387,8 @@ public class MikaPresentationIntegrationTests
         Assert.That(presentation.transform.position.y, Is.EqualTo(0).Within(0.012f));
         var poses = new HashSet<int>();
         Input("SetMove", 1f);
-        for (int i = 0; i < 27; i++) {
+        for (int i = 0; i < 27; i++)
+        {
             Tick(); poses.Add(Frame);
             Assert.That(VisibleSupportY(RunSupportPixels[Frame - 4]), Is.EqualTo(0).Within(0.012f),
                 $"Visible supporting paw in run frame {Frame} must meet the flat course surface.");
@@ -415,7 +432,8 @@ public class MikaPresentationIntegrationTests
         Assert.That(Grounded, Is.False);
         Assert.That(Frame, Is.EqualTo(10));
         bool apex = false, descent = false, landed = false;
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 90; i++)
+        {
             Tick();
             if (!Grounded && Frame == 16) apex = true;
             if (!Grounded && Frame == 11) descent = true;
@@ -460,7 +478,8 @@ public class MikaPresentationIntegrationTests
         Assert.That(Mathf.Abs(Correction), Is.LessThanOrEqualTo(0.0401f));
         Input("SetMove", 1f);
         bool fell = false;
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 20; i++)
+        {
             float before = Correction;
             Tick();
             Assert.That(Mathf.Abs(Correction - before), Is.LessThanOrEqualTo(0.0081f), "Contact correction must not pop when support changes.");
@@ -474,7 +493,8 @@ public class MikaPresentationIntegrationTests
         body.position = new Vector2(-12, 1.1f); body.linearVelocity = Vector2.zero;
         Physics2D.SyncTransforms();
         bool slopeContact = false;
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < 45; i++)
+        {
             float before = Correction; Tick();
             slopeContact |= Grounded;
             Assert.That(Mathf.Abs(Correction), Is.LessThanOrEqualTo(0.0401f), "A remote slope corner must not sink the entire sprite.");

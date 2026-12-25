@@ -57,7 +57,8 @@ public sealed class MikaAnimation
         else if (Current == Pose.Landing && elapsed < (moving ? 0.04f : LandingDuration)) next = Pose.Landing;
         else next = moving ? Pose.Run : Pose.Idle;
 
-        if (next != Current || turned && grounded || landed) {
+        if (next != Current || turned && grounded || landed)
+        {
             Current = next;
             elapsed = 0;
         }
@@ -66,11 +67,13 @@ public sealed class MikaAnimation
         if (grounded && moving) distance = Mathf.Repeat(distance + Mathf.Abs(travelled), StrideLength);
         // A complete-character tucked pose bridges ascent and descent at the apex.
         // Entering a fall from a ledge must not invent a jump apex.
-        if (apexPose) {
+        if (apexPose)
+        {
             Frame = 16;
             return;
         }
-        switch (Current) {
+        switch (Current)
+        {
             case Pose.Run: Frame = 4 + Mathf.Min(3, (int)(distance / StrideLength * 4)); break;
             case Pose.Turn: Frame = elapsed < 0.05f ? 8 : 9; break;
             case Pose.Jump: Frame = velocity.y > 6 ? 10 : 17; break;

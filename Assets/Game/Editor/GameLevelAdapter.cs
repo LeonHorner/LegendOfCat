@@ -23,7 +23,8 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
     {
         bool left = false, right = false;
         int count = shape.GetContacts(contacts);
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++)
+        {
             if (contacts[i].normal.x > .7f) left = true;
             if (contacts[i].normal.x < -.7f) right = true;
         }
@@ -46,7 +47,8 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             previousMode = Physics2D.simulationMode;
             Physics2D.simulationMode = SimulationMode2D.Script;
             root = new GameObject("Test ground");
-            foreach (var solid in solids) {
+            foreach (var solid in solids)
+            {
                 var block = new GameObject("Solid");
                 block.transform.SetParent(root.transform, false);
                 block.transform.position = solid.center;
@@ -163,8 +165,10 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             course.HasReachedExit ? RunPhase.Finished : cat.Recovering ? RunPhase.Recovering : RunPhase.Running,
             course.Run.Paused, course.Run.Checkpoint, course.Run.Retries, course.Run.ElapsedSeconds);
 
-        public Rect CameraView {
-            get {
+        public Rect CameraView
+        {
+            get
+            {
                 float height = 2 * course.View.orthographicSize, width = height * 16 / 9;
                 Vector2 center = course.View.transform.position;
                 Vector2 min = ToLevel(center - new Vector2(width, height) / 2), max = ToLevel(center + new Vector2(width, height) / 2);
@@ -206,17 +210,20 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             var objects = course.transform.Cast<Transform>()
                 .Where(child => child.name == "Standable platform" || child.name == "Native shore contact registration").ToArray();
             var result = new List<LevelPlatform>();
-            for (int i = 0; i < MovementCourse.CompletePlatforms.Length; i++) {
+            for (int i = 0; i < MovementCourse.CompletePlatforms.Length; i++)
+            {
                 var block = MovementCourse.CompletePlatforms[i];
                 int ascent = i - MovementCourse.LevelOnePlatforms.Length, finale = ascent - MovementCourse.AscentPlatforms.Length;
                 string name = finale >= 0 ? "Finale bank " + finale : ascent >= 0 ? "Ascent bank " + ascent : "Introduction bank " + i;
                 var collider = objects[i].GetComponents<Collider2D>().FirstOrDefault(shape => shape.enabled) ?? CaveTerrain;
                 var support = objects[i].GetComponent<MovingSupport>();
                 var fixedTop = new Vector2(block.x, block.y + .75f);
-                if (support) {
+                if (support)
+                {
                     var mover = support.transform;
                     result.Add(new LevelPlatform(name, () => (Vector2)mover.localPosition + Vector2.up * .75f, block.z, collider, support.Period));
-                } else result.Add(new LevelPlatform(name, () => fixedTop, block.z, collider));
+                }
+                else result.Add(new LevelPlatform(name, () => fixedTop, block.z, collider));
             }
             return result;
         }

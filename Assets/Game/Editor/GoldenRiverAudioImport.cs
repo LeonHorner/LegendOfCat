@@ -17,7 +17,8 @@ public static class GoldenRiverAudioImport
     public static void Prepare()
     {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-        foreach (var name in Names) {
+        foreach (var name in Names)
+        {
             string path = Folder + name + ".wav";
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (!importer) throw new BuildFailedException("Missing selected level sound: " + path);

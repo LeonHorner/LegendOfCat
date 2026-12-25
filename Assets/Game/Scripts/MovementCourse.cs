@@ -86,9 +86,11 @@ public sealed class MovementCourse : MonoBehaviour
             new[] { 0f, 0.8f, 1.4f, 0.5f, 0f }
         };
         float[] gaps = { 1.8f, 2f, 1.6f, 2.2f, 1.8f };
-        for (int group = 0; group < 15; group++) {
+        for (int group = 0; group < 15; group++)
+        {
             float baseline = group < 3 ? 0 : (group - 2) * 1.05f;
-            for (int step = 0; step < 5; step++) {
+            for (int step = 0; step < 5; step++)
+            {
                 float width = widths[group][step];
                 float height = baseline + heights[group][step];
                 if (group == 1) height -= 1.2f;
@@ -103,7 +105,8 @@ public sealed class MovementCourse : MonoBehaviour
         float[][] extraHeights = { new[] { 0f, 1.1f, 2.2f, 1.4f, 2.7f, 1.7f, 3f, 1.6f },
             new[] { .5f, -.8f, -2f, -.9f, .2f, 1.4f, .3f, 1.5f, .6f, 0f } };
         for (int beat = 0; beat < extraWidths.Length; beat++)
-            for (int step = 0; step < extraWidths[beat].Length; step++) {
+            for (int step = 0; step < extraWidths[beat].Length; step++)
+            {
                 float width = extraWidths[beat][step];
                 edge += step % 2 == 0 ? 1.8f : 2.1f;
                 result.Add(new Vector3(edge + width / 2, 11.85f + extraHeights[beat][step], width));
@@ -114,7 +117,7 @@ public sealed class MovementCourse : MonoBehaviour
     }
     static Vector3[] FullRoute()
     {
-        FinaleRoute.Initialize(AscentPlatforms[AscentPlatforms.Length-1].x+8);
+        FinaleRoute.Initialize(AscentPlatforms[AscentPlatforms.Length - 1].x + 8);
         var result = new Vector3[LevelOnePlatforms.Length + AscentPlatforms.Length + FinaleRoute.Platforms.Length];
         LevelOnePlatforms.CopyTo(result, 0);
         AscentPlatforms.CopyTo(result, LevelOnePlatforms.Length);
@@ -208,52 +211,58 @@ public sealed class MovementCourse : MonoBehaviour
         texture.SetPixel(0, 0, Color.white); texture.Apply();
         square = Sprite.Create(texture, new Rect(0, 0, 1, 1), Vector2.one * 0.5f, 1);
         var platformObjects = new System.Collections.Generic.List<GameObject>();
-        var platforms=ActivePlatforms;
-        var supportIndices=new System.Collections.Generic.Dictionary<MovingSupport,int>();
-        int finaleStart=LevelOnePlatforms.Length+AscentPlatforms.Length;
-        for(int platformIndex=0;platformIndex<platforms.Length;platformIndex++) {
-            var p=platforms[platformIndex];
-            if(LevelOne&&platformIndex>=LevelOnePlatforms.Length&&CaveRoute.ReplacesAscent(platformIndex-LevelOnePlatforms.Length)) {
-                var registration=new GameObject("Native shore contact registration");registration.transform.SetParent(transform,false);registration.transform.localPosition=p;platformObjects.Add(registration);continue;
+        var platforms = ActivePlatforms;
+        var supportIndices = new System.Collections.Generic.Dictionary<MovingSupport, int>();
+        int finaleStart = LevelOnePlatforms.Length + AscentPlatforms.Length;
+        for (int platformIndex = 0; platformIndex < platforms.Length; platformIndex++)
+        {
+            var p = platforms[platformIndex];
+            if (LevelOne && platformIndex >= LevelOnePlatforms.Length && CaveRoute.ReplacesAscent(platformIndex - LevelOnePlatforms.Length))
+            {
+                var registration = new GameObject("Native shore contact registration"); registration.transform.SetParent(transform, false); registration.transform.localPosition = p; platformObjects.Add(registration); continue;
             }
             var platform = Block("Standable platform", new Vector2(p.x, p.y), new Vector2(p.z, 1.5f), new Color(0.22f, 0.28f, 0.28f));
             platformObjects.Add(platform);
             var collider = platform.AddComponent<BoxCollider2D>();
-            int ascentIndex=LevelOne && platformIndex>=LevelOnePlatforms.Length && platformIndex<finaleStart?platformIndex-LevelOnePlatforms.Length:-1;
-            if (LevelOne && ascentIndex >= 0) {
+            int ascentIndex = LevelOne && platformIndex >= LevelOnePlatforms.Length && platformIndex < finaleStart ? platformIndex - LevelOnePlatforms.Length : -1;
+            if (LevelOne && ascentIndex >= 0)
+            {
                 float thickness = p.z >= 10 ? 1.5f : p.z / (p.z <= 4.5f ? 0.96f : 0.9f) /
                     (p.z <= 4.5f ? 2 : 3) * (p.z <= 4.5f ? 0.46f : 0.42f);
                 collider.size = new Vector2(1, thickness / 1.5f);
                 collider.offset = new Vector2(0, (0.75f - thickness / 2) / 1.5f);
-                if (ascentIndex == 31 || ascentIndex == 51) {
+                if (ascentIndex == 31 || ascentIndex == 51)
+                {
                     var support = platform.AddComponent<MovingSupport>();
                     support.Axis = Vector2.up;
                     // Bank 31's slow lift sits low: bank 32 is within a jump only near the top of its
                     // cycle, so the surface costs a wait that the cave shortcut does not.
                     support.Amplitude = ascentIndex == 31 ? 1.2f : 0.7f;
                     support.Period = ascentIndex == 31 ? 8 : 5;
-                    supports.Add(support); supportIndices.Add(support,platformIndex);
+                    supports.Add(support); supportIndices.Add(support, platformIndex);
                 }
             }
-            int finaleIndex=LevelOne && platformIndex>=finaleStart?platformIndex-finaleStart:-1;
-            if(LevelOne && finaleIndex>=0 && FinaleRoute.Definitions[finaleIndex].Material==FinaleRoute.Form.Garden && p.z>=14) {
-                float height=p.y+.75f+8;
-                collider.size=new Vector2(1,height/1.5f);
-                collider.offset=new Vector2(0,(.75f-height/2)/1.5f);
+            int finaleIndex = LevelOne && platformIndex >= finaleStart ? platformIndex - finaleStart : -1;
+            if (LevelOne && finaleIndex >= 0 && FinaleRoute.Definitions[finaleIndex].Material == FinaleRoute.Form.Garden && p.z >= 14)
+            {
+                float height = p.y + .75f + 8;
+                collider.size = new Vector2(1, height / 1.5f);
+                collider.offset = new Vector2(0, (.75f - height / 2) / 1.5f);
             }
-            if (LevelOne && (finaleIndex == FinaleRoute.LiftIndex || finaleIndex == FinaleRoute.DiagonalIndex)) {
+            if (LevelOne && (finaleIndex == FinaleRoute.LiftIndex || finaleIndex == FinaleRoute.DiagonalIndex))
+            {
                 var support = platform.AddComponent<MovingSupport>();
-                support.Axis = finaleIndex == FinaleRoute.LiftIndex ? Vector2.up : new Vector2(1,.75f);
+                support.Axis = finaleIndex == FinaleRoute.LiftIndex ? Vector2.up : new Vector2(1, .75f);
                 support.Amplitude = finaleIndex == FinaleRoute.LiftIndex ? .7f : 1;
-                supports.Add(support); supportIndices.Add(support,platformIndex);
+                supports.Add(support); supportIndices.Add(support, platformIndex);
             }
             platform.GetComponent<SpriteRenderer>().enabled = false;
         }
         var player = new GameObject("Mika prototype");
         player.transform.SetParent(transform, false);
         player.transform.localPosition = new Vector3(-3, 0.48f);
-        catBody=player.AddComponent<Rigidbody2D>();
-        catShape=player.AddComponent<BoxCollider2D>(); catShape.size=new Vector2(.9f,CatHeight);
+        catBody = player.AddComponent<Rigidbody2D>();
+        catShape = player.AddComponent<BoxCollider2D>(); catShape.size = new Vector2(.9f, CatHeight);
         Cat = player.AddComponent<CatController>();
         Cat.fallReference = transform;
         // Session spawn coordinates belong to this course, not its current world placement.
@@ -271,22 +280,24 @@ public sealed class MovementCourse : MonoBehaviour
         visual = new GameObject("Temporary quadruped silhouette").transform;
         visual.SetParent(player.transform, false);
         var original = Resources.Load<GameObject>("MikaOriginal");
-        if (original) {
+        if (original)
+        {
             if (Application.isPlaying) Destroy(visual.gameObject);
             else DestroyImmediate(visual.gameObject);
             visual = Instantiate(original, player.transform).transform;
             visual.GetComponent<MikaSpritePresentation>().controller = Cat;
             originalMika = true;
         }
-        if (!originalMika) {
-        Part("Body", new Vector2(-0.04f, 0.03f), new Vector2(0.94f, 0.4f), new Color(0.95f, 0.53f, 0.2f));
-        Part("Chest", new Vector2(0.3f, 0), new Vector2(0.22f, 0.38f), new Color(1, 0.86f, 0.62f));
-        Part("Head", new Vector2(0.4f, 0.25f), new Vector2(0.35f, 0.32f), new Color(0.95f, 0.53f, 0.2f));
-        Part("Ear", new Vector2(0.32f, 0.46f), new Vector2(0.13f, 0.18f), new Color(0.95f, 0.53f, 0.2f));
-        Part("Eye", new Vector2(0.5f, 0.29f), new Vector2(0.045f, 0.055f), new Color(0.1f, 0.12f, 0.12f));
-        var tail = Part("Tail", new Vector2(-0.65f, 0.18f), new Vector2(0.45f, 0.12f), new Color(0.8f, 0.36f, 0.12f));
-        tail.localRotation = Quaternion.Euler(0, 0, -30);
-        for (int i = 0; i < 4; i++) feet[i] = Part("Leg", new Vector2(-0.32f + i * 0.2f, -0.27f), new Vector2(0.1f, 0.32f), new Color(1, 0.79f, 0.5f));
+        if (!originalMika)
+        {
+            Part("Body", new Vector2(-0.04f, 0.03f), new Vector2(0.94f, 0.4f), new Color(0.95f, 0.53f, 0.2f));
+            Part("Chest", new Vector2(0.3f, 0), new Vector2(0.22f, 0.38f), new Color(1, 0.86f, 0.62f));
+            Part("Head", new Vector2(0.4f, 0.25f), new Vector2(0.35f, 0.32f), new Color(0.95f, 0.53f, 0.2f));
+            Part("Ear", new Vector2(0.32f, 0.46f), new Vector2(0.13f, 0.18f), new Color(0.95f, 0.53f, 0.2f));
+            Part("Eye", new Vector2(0.5f, 0.29f), new Vector2(0.045f, 0.055f), new Color(0.1f, 0.12f, 0.12f));
+            var tail = Part("Tail", new Vector2(-0.65f, 0.18f), new Vector2(0.45f, 0.12f), new Color(0.8f, 0.36f, 0.12f));
+            tail.localRotation = Quaternion.Euler(0, 0, -30);
+            for (int i = 0; i < 4; i++) feet[i] = Part("Leg", new Vector2(-0.32f + i * 0.2f, -0.27f), new Vector2(0.1f, 0.32f), new Color(1, 0.79f, 0.5f));
         }
         courseCamera = new GameObject("Course camera").AddComponent<Camera>();
         courseCamera.transform.SetParent(transform, false);
@@ -316,7 +327,8 @@ public sealed class MovementCourse : MonoBehaviour
         var scenery = new GameObject("Golden River scenery");
         scenery.transform.SetParent(transform, false);
         sceneryRenderer = scenery.AddComponent<SceneryRenderer>();
-        if (LevelOne) {
+        if (LevelOne)
+        {
             sceneryRenderer.FloatingPlatforms = LevelOneFloatingPlatforms;
             sceneryRenderer.RootPlatforms = LevelOneRootPlatforms;
             sceneryRenderer.RouteLandmarks = true;
@@ -325,14 +337,17 @@ public sealed class MovementCourse : MonoBehaviour
         Cat.gameObject.AddComponent<WaterRecovery>().Initialize(Cat, courseCamera, transform, RetryCheckpoint);
         if (LevelOne)
             for (int i = 0; i < platformObjects.Count; i++)
-                if (sceneryRenderer.FloatingAt(i)&&!CaveRoute.ReplacesAscent(i-LevelOnePlatforms.Length)) SceneryRenderer.MatchFloatingCollider(platformObjects[i], sceneryRenderer.TerrainVisuals[i]);
-        foreach (var support in supports) {
+                if (sceneryRenderer.FloatingAt(i) && !CaveRoute.ReplacesAscent(i - LevelOnePlatforms.Length)) SceneryRenderer.MatchFloatingCollider(platformObjects[i], sceneryRenderer.TerrainVisuals[i]);
+        foreach (var support in supports)
+        {
             support.Cat = Cat;
             support.Visual = sceneryRenderer.TerrainVisuals[supportIndices[support]];
         }
-        if (LevelOne) {
+        if (LevelOne)
+        {
             follow.ascent = true;
-            for (int i = 0; i < 75; i += 5) {
+            for (int i = 0; i < 75; i += 5)
+            {
                 if (i == 30) continue; // The low bank 31 lift leaves no room for a catch shelf below it.
                 if (i == 10) continue; // Native shore ledges replace this catch at the cave entrance.
                 if (i == 35) continue; // The permanent exit cliff and outer stairs supply this landing.
@@ -355,43 +370,49 @@ public sealed class MovementCourse : MonoBehaviour
             sceneryRenderer.AddRecoveryTerrain(new Vector3(lateCatch.x, lateCatch.y - .5f, lateCatch.z));
             SceneryRenderer.MatchFloatingCollider(lateFloor, sceneryRenderer.TerrainVisuals[sceneryRenderer.TerrainVisuals.Count - 1]);
         }
-        if (LevelOne) {
-            for (int i=0;i<FinaleRoute.Recoveries.Count;i++) {
-                var recovery=FinaleRoute.Recoveries[i];
-                var p=recovery.Floor.Geometry;
-                var floor = Block("Finale recovery " + i, p, new Vector2(p.z,1.5f), Color.gray);
-                floor.GetComponent<SpriteRenderer>().enabled=false;
+        if (LevelOne)
+        {
+            for (int i = 0; i < FinaleRoute.Recoveries.Count; i++)
+            {
+                var recovery = FinaleRoute.Recoveries[i];
+                var p = recovery.Floor.Geometry;
+                var floor = Block("Finale recovery " + i, p, new Vector2(p.z, 1.5f), Color.gray);
+                floor.GetComponent<SpriteRenderer>().enabled = false;
                 floor.AddComponent<BoxCollider2D>();
-                var floorVisual=sceneryRenderer.AddRecoveryTerrain(p);
-                SceneryRenderer.MatchFloatingCollider(floor,floorVisual);
+                var floorVisual = sceneryRenderer.AddRecoveryTerrain(p);
+                SceneryRenderer.MatchFloatingCollider(floor, floorVisual);
                 sceneryRenderer.GroundRecovery(floorVisual);
-                if(recovery.SupportPlatformIndex>=0)
-                    platformObjects[finaleStart+recovery.SupportPlatformIndex].GetComponent<MovingSupport>().RecoveryFloor=floor.GetComponent<PolygonCollider2D>();
+                if (recovery.SupportPlatformIndex >= 0)
+                    platformObjects[finaleStart + recovery.SupportPlatformIndex].GetComponent<MovingSupport>().RecoveryFloor = floor.GetComponent<PolygonCollider2D>();
             }
-            foreach(int index in FinaleRoute.ObstacleBanks) {
-                var bank=FinaleRoute.Platforms[index];
-                var p=new Vector3(bank.x+1.7f,bank.y+.82f,3);
-                var rubble=Block("Solid fallen masonry",p,new Vector2(p.z,1.5f),Color.gray);
-                rubble.GetComponent<SpriteRenderer>().enabled=false;
+            foreach (int index in FinaleRoute.ObstacleBanks)
+            {
+                var bank = FinaleRoute.Platforms[index];
+                var p = new Vector3(bank.x + 1.7f, bank.y + .82f, 3);
+                var rubble = Block("Solid fallen masonry", p, new Vector2(p.z, 1.5f), Color.gray);
+                rubble.GetComponent<SpriteRenderer>().enabled = false;
                 rubble.AddComponent<BoxCollider2D>();
-                var rubbleVisual=sceneryRenderer.AddFinaleObstacle(p);
-                SceneryRenderer.MatchFloatingCollider(rubble,rubbleVisual);
-                sceneryRenderer.GroundFinaleObstacle(sceneryRenderer.TerrainVisuals[finaleStart+index]);
+                var rubbleVisual = sceneryRenderer.AddFinaleObstacle(p);
+                SceneryRenderer.MatchFloatingCollider(rubble, rubbleVisual);
+                sceneryRenderer.GroundFinaleObstacle(sceneryRenderer.TerrainVisuals[finaleStart + index]);
             }
             // The terminal cliff is visible beyond the gate; scenery continues past its edge.
 
         }
-        if (LevelOne) {
-            var caveRoot=new GameObject("Integrated river cave");caveRoot.SetActive(false);caveRoot.transform.SetParent(transform,false);
-            caveRoot.transform.localPosition=new Vector3(CaveRoute.Origin,CaveRoute.VerticalOffset,0);
-            var cave=caveRoot.AddComponent<CaveEntryStudy>();caveRoot.SetActive(true);
-            cave.AttachToLevel(Cat,courseCamera,follow,sceneryRenderer);
-            var frameLog=gameObject.AddComponent<FrameTimeLog>();frameLog.Cat=Cat.transform;frameLog.Paused=()=>Run.Paused;
-            frameLog.InCave=coursePoint=>{var caveLocal=CaveRoute.ToLocal(coursePoint);return caveLocal.x>3&&caveLocal.x<236&&caveLocal.y< -1&&CaveRoute.IsDry(coursePoint);};
+        if (LevelOne)
+        {
+            var caveRoot = new GameObject("Integrated river cave"); caveRoot.SetActive(false); caveRoot.transform.SetParent(transform, false);
+            caveRoot.transform.localPosition = new Vector3(CaveRoute.Origin, CaveRoute.VerticalOffset, 0);
+            var cave = caveRoot.AddComponent<CaveEntryStudy>(); caveRoot.SetActive(true);
+            cave.AttachToLevel(Cat, courseCamera, follow, sceneryRenderer);
+            var frameLog = gameObject.AddComponent<FrameTimeLog>(); frameLog.Cat = Cat.transform; frameLog.Paused = () => Run.Paused;
+            frameLog.InCave = coursePoint => { var caveLocal = CaveRoute.ToLocal(coursePoint); return caveLocal.x > 3 && caveLocal.x < 236 && caveLocal.y < -1 && CaveRoute.IsDry(coursePoint); };
         }
-        for (int i = 0; i < ActiveCheckpoints.Length; i++) {
+        for (int i = 0; i < ActiveCheckpoints.Length; i++)
+        {
             var point = ActiveCheckpoints[i];
-            if (LevelOne) {
+            if (LevelOne)
+            {
                 int bankIndex = i == 0 ? LevelOnePlatforms.Length - 1 : LevelOnePlatforms.Length + OverlookIndex;
                 var marker = CheckpointMarker.Create(transform, point, i + 1, Run, sceneryRenderer.TerrainVisuals[bankIndex]);
                 checkpointMarkers.Add(marker);
@@ -453,12 +474,14 @@ public sealed class MovementCourse : MonoBehaviour
         Progress.UpdatePosition(position, atExit);
         if (!HasReachedExit)
             foreach (var pickup in curiosityPickups)
-                if (pickup.Touches(catShape) && Curiosities.TryCollect(pickup.Definition.Id, Run.Checkpoint)) {
+                if (pickup.Touches(catShape) && Curiosities.TryCollect(pickup.Definition.Id, Run.Checkpoint))
+                {
                     pickup.SetState(CuriosityPickup.PickupState.FoundThisRun);
                     CuriosityFound?.Invoke(pickup.Definition);
                 }
         if (!LevelOne && !Cat.Grounded) return;
-        for (int i = 0; i < ActiveCheckpoints.Length; i++) {
+        for (int i = 0; i < ActiveCheckpoints.Length; i++)
+        {
             Vector2 point = ActiveCheckpoints[i];
             // Marker/spawn follow the course transform when reused in another scene.
             // Touching the stone activates it; the saved spawn remains fixed on safe ground.
@@ -472,21 +495,25 @@ public sealed class MovementCourse : MonoBehaviour
                 ascentStarted = Run.ElapsedSeconds;
             }
         }
-        if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0,AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
-        if (HasReachedExit && LevelOne) {
+        if (LevelOne && Run.Checkpoint == 2 && ascentFinished < 0) { ascentFinished = Mathf.Max(0, AscentSeconds); finaleStarted = Run.ElapsedSeconds; }
+        if (HasReachedExit && LevelOne)
+        {
             if (FinishPresentationElapsed < FinishPresentationDuration)
                 FinishPresentationElapsed = Mathf.Min(FinishPresentationDuration, FinishPresentationElapsed + seconds);
             sceneryRenderer?.SetFinishPresentation(true, FinishPresentationElapsed);
             return;
         }
-        if (atExit && !HasReachedExit) {
+        if (atExit && !HasReachedExit)
+        {
             HasReachedExit = true;
             FinishPresentationElapsed = 0;
             finaleFinished = FinaleSeconds;
             Run.Complete();
-            if (LevelOne) {
+            if (LevelOne)
+            {
                 Completion = new LevelCompletion("golden-river", Run.ElapsedSeconds, Run.Retries);
-                if (Mathf.Abs(position.x - LevelOneGateCenter.x) <= 1.5f) {
+                if (Mathf.Abs(position.x - LevelOneGateCenter.x) <= 1.5f)
+                {
                     var gateWorld = transform.TransformPoint(LevelOneGateCenter);
                     catBody.position = new Vector2(gateWorld.x, catBody.position.y);
                     Cat.transform.position = new Vector3(gateWorld.x, Cat.transform.position.y, Cat.transform.position.z);
@@ -501,11 +528,12 @@ public sealed class MovementCourse : MonoBehaviour
         }
     }
 
-    public void StartFinalePreview() {
+    public void StartFinalePreview()
+    {
         StartAscentPreview();
         Run.TryActivateCheckpoint(2, LevelOneCheckpointSpawns[1], true);
         Progress.MarkCheckpointReached(2);
-        ascentFinished=0; finaleStarted=Run.ElapsedSeconds; finaleFinished=-1;
+        ascentFinished = 0; finaleStarted = Run.ElapsedSeconds; finaleFinished = -1;
         RespawnWithProgress(LevelOneCheckpointSpawns[1]);
     }
     // Leaves the run as if Mika had walked there: earlier checkpoints reached, later ones
@@ -519,10 +547,12 @@ public sealed class MovementCourse : MonoBehaviour
         // Pending curiosities found at or after the target checkpoint are offered again, as on a retry.
         Curiosities.Retry(checkpoint);
         RefreshCuriosities();
-        if (LevelOne) {
+        if (LevelOne)
+        {
             float now = Run.ElapsedSeconds;
             if (checkpoint == 0) { IntroductionSeconds = -1; ascentStarted = ascentFinished = -1; finaleStarted = finaleFinished = -1; }
-            if (checkpoint >= 1) {
+            if (checkpoint >= 1)
+            {
                 if (IntroductionSeconds < 0) IntroductionSeconds = now;
                 ascentStarted = now; ascentFinished = -1; finaleStarted = finaleFinished = -1;
             }
@@ -560,8 +590,8 @@ public sealed class MovementCourse : MonoBehaviour
         ascentStarted = Run.ElapsedSeconds;
         RespawnWithProgress(spawn, true);
     }
-    public void RetryCheckpoint() { Curiosities.Retry(Run.Checkpoint); RefreshCuriosities(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted=Run.ElapsedSeconds; finaleFinished=-1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
-    public void RestartRun() { Curiosities.Restart(); RefreshCuriosities(); finaleStarted=finaleFinished=-1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
+    public void RetryCheckpoint() { Curiosities.Retry(Run.Checkpoint); RefreshCuriosities(); if (LevelOne && Run.Checkpoint == 2) { finaleStarted = Run.ElapsedSeconds; finaleFinished = -1; } if (LevelOne && Run.Checkpoint == 1) ascentStarted = Run.ElapsedSeconds; foreach (var support in supports) support.ResetPhase(); HasReachedExit = false; RespawnWithProgress(Run.Retry(), LevelOne && Run.Checkpoint == 1 && Run.Spawn != LevelOneCheckpointSpawns[0]); }
+    public void RestartRun() { Curiosities.Restart(); RefreshCuriosities(); finaleStarted = finaleFinished = -1; ascentStarted = ascentFinished = -1; foreach (var support in supports) support.ResetPhase(); IntroductionSeconds = -1; HasReachedExit = false; RespawnWithProgress(Run.Restart()); }
     // The menu supplies the permanently collected curiosities before play starts.
     public void LoadCuriosities(IEnumerable<string> permanent)
     {
@@ -578,7 +608,8 @@ public sealed class MovementCourse : MonoBehaviour
 
     void RefreshCuriosities()
     {
-        foreach (var pickup in curiosityPickups) {
+        foreach (var pickup in curiosityPickups)
+        {
             string id = pickup.Definition.Id;
             pickup.SetState(Curiosities.IsPermanent(id) ? CuriosityPickup.PickupState.Saved :
                 Curiosities.IsCollected(id) ? CuriosityPickup.PickupState.FoundThisRun : CuriosityPickup.PickupState.Available);
@@ -604,7 +635,8 @@ public sealed class MovementCourse : MonoBehaviour
 
     void LateUpdate()
     {
-        if (courseCamera != null) {
+        if (courseCamera != null)
+        {
             courseCamera.rect = MenuLayout.Letterbox16By9(Screen.width, Screen.height);
             courseCamera.aspect = 16f / 9f;
         }
@@ -616,7 +648,8 @@ public sealed class MovementCourse : MonoBehaviour
         stride += Mathf.Abs(velocity.x) * Time.deltaTime * 2;
         if (previousPose == "Fall" && Cat.Grounded) landing = 0.1f;
         landing = Mathf.Max(0, landing - Time.deltaTime);
-        for (int i = 0; i < feet.Length; i++) {
+        for (int i = 0; i < feet.Length; i++)
+        {
             float angle = Cat.Grounded ? Mathf.Sin(stride * 6 + i * Mathf.PI) * Mathf.Min(Mathf.Abs(velocity.x) * 5, 28)
                 : (velocity.y > 0 ? -25 : 20);
             feet[i].localRotation = Quaternion.Euler(0, 0, angle);

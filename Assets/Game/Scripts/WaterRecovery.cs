@@ -102,7 +102,8 @@ public sealed class WaterRecovery : MonoBehaviour
         entry = new Vector3(body.position.x, course.TransformPoint(new Vector3(0, SurfaceY)).y, 0);
         cat.SetRecovering(true);
         PrepareEffects();
-        if (impactBody) {
+        if (impactBody)
+        {
             impactBody.sprite = originalRenderer.sprite;
             impactBody.flipX = originalRenderer.flipX;
             impactPosition = originalRenderer.transform.position;
@@ -139,14 +140,16 @@ public sealed class WaterRecovery : MonoBehaviour
         reaction.transform.SetParent(effects.transform, false);
         submerge = new Material(Resources.Load<Shader>("WaterRecovery/Submerge"));
         reaction.sharedMaterial = submerge; reaction.sortingOrder = 4;
-        if (originalRenderer) {
+        if (originalRenderer)
+        {
             impactBody = new GameObject("Original fall through impact").AddComponent<SpriteRenderer>();
             impactBody.transform.SetParent(effects.transform, false);
             impactBody.sharedMaterial = submerge; impactBody.sortingOrder = 4;
         }
         PrepareShark();
         var splashTexture = Resources.Load<Texture2D>("WaterRecovery/shark-splash-frames");
-        if (splashTexture) {
+        if (splashTexture)
+        {
             splashFrames = new Sprite[3];
             float widthPerFrame = splashTexture.width / 3f;
             for (int i = 0; i < splashFrames.Length; i++)
@@ -165,7 +168,8 @@ public sealed class WaterRecovery : MonoBehaviour
         for (int i = 0; i < droplets.Length; i++) droplets[i] = Line("Splash droplet", 2, false);
         splash = Line("Breaking shoulder splash", 33, false);
         neckFoam = Line("Water washing over neck", 25, false);
-        if (shark) {
+        if (shark)
+        {
             bubbles = new LineRenderer[22];
             for (int i = 0; i < bubbles.Length; i++) bubbles[i] = Line("Shark bubble", 17, false);
         }
@@ -207,7 +211,8 @@ public sealed class WaterRecovery : MonoBehaviour
         breachHeight = 3.1f * texture.height / (texture.width / 3f);
         var colors = new Color32[breachVertices.Length];
         var triangles = new int[BreachColumns * 6];
-        for (int i = 0; i <= BreachColumns; i++) {
+        for (int i = 0; i <= BreachColumns; i++)
+        {
             float u = Mathf.Lerp(0.001f, 0.999f, i / (float)BreachColumns) / 3f;
             breachUVs[2 * i] = new Vector2(u, 0);
             breachUVs[2 * i + 1] = new Vector2(u, 1);
@@ -245,7 +250,8 @@ public sealed class WaterRecovery : MonoBehaviour
     {
         if (!Active || cat.Paused) return;
         Elapsed += Mathf.Max(0, seconds);
-        if (!respawned && Elapsed >= RetryTime) {
+        if (!respawned && Elapsed >= RetryTime)
+        {
             internalRespawn = true;
             try { retry(); } finally { internalRespawn = false; }
             respawned = true;
@@ -288,7 +294,8 @@ public sealed class WaterRecovery : MonoBehaviour
         reaction.sprite = drawings[frame];
         reaction.enabled = (!impactBody || Elapsed >= 0.14f)
             && !(HasSharkEncounter && Elapsed >= SharkBiteTime);
-        if (impactBody) {
+        if (impactBody)
+        {
             impactBody.enabled = Elapsed < 0.14f;
             impactBody.transform.position = impactPosition + foregroundShift - Vector3.up * (Elapsed * 2.3f) * scale;
         }
@@ -315,7 +322,8 @@ public sealed class WaterRecovery : MonoBehaviour
         neckFoam.enabled = wash > 0 && reaction.enabled;
         neckFoam.startWidth = neckFoam.endWidth = 0.028f * scale;
         neckFoam.startColor = neckFoam.endColor = new Color(0.74f, 0.90f, 0.86f, wash * 0.7f);
-        for (int p = 0; p < 25; p++) {
+        for (int p = 0; p < 25; p++)
+        {
             float angle = p * Mathf.PI / 24;
             float x = facing * 0.30f + Mathf.Cos(angle) * 0.29f;
             float y = -Mathf.Sin(angle) * 0.035f + Mathf.Sin(x * 19 + Elapsed * 5) * 0.01f;
@@ -334,7 +342,8 @@ public sealed class WaterRecovery : MonoBehaviour
         splash.enabled = !sharkSplash && splashTime < crestTime;
         splash.startWidth = splash.endWidth = (0.035f + breakAmount * 0.11f) * scale;
         splash.startColor = splash.endColor = new Color(0.8f, 0.94f, 0.91f, 1 - Mathf.Clamp01(splashTime / crestTime));
-        for (int p = 0; p < 33; p++) {
+        for (int p = 0; p < 33; p++)
+        {
             float x = (p / 32f - 0.5f) * (0.9f + splashTime * 1.2f);
             float envelope = Mathf.Sin(p / 32f * Mathf.PI);
             float wave = Mathf.Abs(Mathf.Sin(p * 1.7f));
@@ -343,18 +352,21 @@ public sealed class WaterRecovery : MonoBehaviour
         }
         float rippleTime = sharkSplash ? splashTime : Elapsed;
         float alpha = 1 - Mathf.Clamp01(rippleTime / (sharkSplash ? 0.85f : 1.75f));
-        for (int r = 0; r < rings.Length; r++) {
+        for (int r = 0; r < rings.Length; r++)
+        {
             float radius = (0.25f + rippleTime * (0.7f + r * 0.25f)) * scale * (sharkSplash ? 2.2f : 1f);
             rings[r].enabled = !sharkSplash;
             rings[r].startWidth = rings[r].endWidth = 0.022f * scale;
             rings[r].startColor = rings[r].endColor = new Color(0.82f, 0.93f, 0.88f, alpha * 0.8f);
-            for (int p = 0; p < 49; p++) {
+            for (int p = 0; p < 49; p++)
+            {
                 float angle = p * Mathf.PI * 2 / 48;
                 rings[r].SetPosition(p, splashOrigin + new Vector3(Mathf.Cos(angle) * radius,
                     Mathf.Sin(angle) * radius * 0.12f, -0.1f));
             }
         }
-        for (int i = 0; i < droplets.Length; i++) {
+        for (int i = 0; i < droplets.Length; i++)
+        {
             int count = sharkSplash ? droplets.Length : 12;
             float t = Mathf.Min(splashTime, 0.85f);
             float vx = (2f * i / (count - 1) - 1) * (sharkSplash ? 4.2f : 2.09f);
@@ -398,7 +410,8 @@ public sealed class WaterRecovery : MonoBehaviour
     {
         if (bubbles == null) return;
         float age = Elapsed - SharkSubmergeTime;
-        for (int i = 0; i < bubbles.Length; i++) {
+        for (int i = 0; i < bubbles.Length; i++)
+        {
             var bubble = bubbles[i];
             float lifetime = 0.35f + (i % 6) * 0.055f;
             float progress = Mathf.Repeat(age - i * 0.039f, lifetime) / lifetime;
@@ -412,7 +425,8 @@ public sealed class WaterRecovery : MonoBehaviour
             float alpha = Mathf.Sin(progress * Mathf.PI) * (0.5f + 0.45f * rumble);
             bubble.startWidth = bubble.endWidth = 0.010f * scale;
             bubble.startColor = bubble.endColor = new Color(0.83f, 0.97f, 0.95f, alpha);
-            for (int p = 0; p < 17; p++) {
+            for (int p = 0; p < 17; p++)
+            {
                 float angle = p / 16f * 2 * Mathf.PI;
                 bubble.SetPosition(p, origin + new Vector3(x + Mathf.Cos(angle) * radius,
                     y + Mathf.Sin(angle) * radius, -0.1f) * scale);
@@ -469,7 +483,8 @@ public sealed class WaterRecovery : MonoBehaviour
         float curvature = -70f * Mathf.Deg2Rad * arch / 3.1f;
         bool curved = Mathf.Abs(curvature) > 0.0001f;
         int jaw = diving || travel < 0.54f ? 0 : travel < 0.72f ? 1 : 2;
-        for (int i = 0; i <= BreachColumns; i++) {
+        for (int i = 0; i <= BreachColumns; i++)
+        {
             float u = i / (float)BreachColumns;
             float localX = (u - 0.91f) * 3.1f;
             float turn = localX * curvature;
@@ -477,7 +492,8 @@ public sealed class WaterRecovery : MonoBehaviour
             float cos = Mathf.Cos(turn);
             float centerX = curved ? sin / curvature : localX;
             float centerY = curved ? (1 - cos) / curvature : 0;
-            for (int row = 0; row < 2; row++) {
+            for (int row = 0; row < 2; row++)
+            {
                 float localY = (row - 0.43f) * breachHeight;
                 int index = 2 * i + row;
                 breachVertices[index] = new Vector3(

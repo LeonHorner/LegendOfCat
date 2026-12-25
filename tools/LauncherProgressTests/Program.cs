@@ -20,7 +20,8 @@ var b = new VelopackAsset { FileName = "b-delta.nupkg", Size = 300 };
 type.GetMethod("Configure")!.Invoke(downloader, new object[] { new UpdateInfo(full, false, null, new[] { a, b }) });
 var root = Path.Combine(Path.GetTempPath(), "LegendOfCat-progress-" + Guid.NewGuid());
 Directory.CreateDirectory(root);
-try {
+try
+{
     await Task.WhenAll(Download(a), Download(b));
     Check(snapshots[^1].Received == 500 && snapshots[^1].Total == 500, "Concurrent Delta payloads must aggregate.");
     type.GetMethod("ReportOverall")!.Invoke(downloader, new object[] { 70 });
@@ -35,7 +36,8 @@ try {
     type.GetMethod("ReportOverall")!.Invoke(downloader, new object[] { 0 });
     Check(snapshots[^1] == (0, 0L, 0L), "New update attempts must clear stale byte metadata.");
     Console.WriteLine("Launcher download byte integration checks passed (chunked responses, concurrent Deltas, full fallback, retries and reset).");
-} finally { Directory.Delete(root, true); }
+}
+finally { Directory.Delete(root, true); }
 await BetaUpdateTests.Run();
 
 async Task Download(VelopackAsset asset, bool partial = false)
@@ -81,7 +83,8 @@ static class BetaUpdateTests
         await Offers("0.10.0-beta.1", beta: false, null, "Turning beta updates off must not downgrade.");
 
         // Any number of betas may follow a stable release, also across several pages of the GitHub list.
-        foreach (var count in new[] { 9, 10, 40, 100, 250 }) {
+        foreach (var count in new[] { 9, 10, 40, 100, 250 })
+        {
             FakeGitHub.Release[] releases = [.. Betas("0.10.0", count), Repository[1], Repository[4]];
             await Offers("0.8.0", beta: false, "0.9.0", $"{count} betas must not hide the stable version.", releases);
             await Offers("0.8.0", beta: true, $"0.10.0-beta.{count}", $"The newest of {count} betas must be offered.", releases);
@@ -115,13 +118,15 @@ static class BetaUpdateTests
         [.. Enumerable.Range(1, count).Reverse().Select(number => new FakeGitHub.Release($"{version}-beta.{number}", HasDelta: true))];
 
     static async Task Offers(string installed, bool beta, string? expected, string message, FakeGitHub.Release[]? releases = null) =>
-        await WithManager(installed, beta, releases ?? Repository, async (manager, _) => {
+        await WithManager(installed, beta, releases ?? Repository, async (manager, _) =>
+        {
             var found = (await manager.CheckForUpdatesAsync())?.TargetFullRelease.Version.ToString();
             Check(found == expected, $"{message} Installed {installed}, beta {beta}: expected {expected ?? "none"}, found {found ?? "none"}.");
         });
 
     static async Task UsesDeltas(string installed, bool beta, FakeGitHub.Release[] releases, params string[] versions) =>
-        await WithManager(installed, beta, releases, async (manager, github) => {
+        await WithManager(installed, beta, releases, async (manager, github) =>
+        {
             var update = await manager.CheckForUpdatesAsync();
             await manager.DownloadUpdatesAsync(update!);
             var found = github.Packages.Where(file => file.EndsWith("-delta.nupkg")).Order().ToArray();
@@ -130,7 +135,8 @@ static class BetaUpdateTests
         });
 
     static async Task ReadsFeeds(string installed, bool beta, FakeGitHub.Release[] releases, int expected) =>
-        await WithManager(installed, beta, releases, async (manager, github) => {
+        await WithManager(installed, beta, releases, async (manager, github) =>
+        {
             await manager.CheckForUpdatesAsync();
             Check(github.Feeds == expected, $"Installed {installed}, beta {beta}, {releases.Length} releases: expected {expected} feeds, read {github.Feeds}.");
         });
@@ -138,7 +144,8 @@ static class BetaUpdateTests
     static async Task WithManager(string installed, bool beta, FakeGitHub.Release[] releases, Func<UpdateManager, FakeGitHub, Task> test)
     {
         var directory = Directory.CreateTempSubdirectory("LegendOfCat-beta-");
-        try {
+        try
+        {
             var github = new FakeGitHub(releases);
             var local = FakeGitHub.Asset(installed, "Full");
             await File.WriteAllBytesAsync(Path.Combine(directory.FullName, local.FileName), FakeGitHub.Content(local.FileName));
@@ -150,7 +157,8 @@ static class BetaUpdateTests
             var create = typeof(DownloadProgress).Assembly.GetType("UpdateService")!
                 .GetMethod("CreateManager", BindingFlags.Static | BindingFlags.NonPublic)!;
             await test((UpdateManager)create.Invoke(null, [beta, github, locator])!, github);
-        } finally { directory.Delete(true); }
+        }
+        finally { directory.Delete(true); }
     }
 
     static void Check(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
@@ -167,10 +175,15 @@ sealed class FakeGitHub(FakeGitHub.Release[] releases) : IFileDownloader
     public static VelopackAsset Asset(string version, string type)
     {
         var file = $"LeonHorner.LegendOfCat-{version}-{type.ToLowerInvariant()}.nupkg";
-        return new VelopackAsset {
-            PackageId = "LeonHorner.LegendOfCat", Version = SemanticVersion.Parse(version), FileName = file,
-            Type = Enum.Parse<VelopackAssetType>(type), Size = Content(file).Length,
-            SHA1 = Convert.ToHexString(SHA1.HashData(Content(file))), SHA256 = Convert.ToHexString(SHA256.HashData(Content(file)))
+        return new VelopackAsset
+        {
+            PackageId = "LeonHorner.LegendOfCat",
+            Version = SemanticVersion.Parse(version),
+            FileName = file,
+            Type = Enum.Parse<VelopackAssetType>(type),
+            Size = Content(file).Length,
+            SHA1 = Convert.ToHexString(SHA1.HashData(Content(file))),
+            SHA256 = Convert.ToHexString(SHA256.HashData(Content(file)))
         };
     }
     static IEnumerable<VelopackAsset> Assets(Release release) =>
@@ -181,7 +194,8 @@ sealed class FakeGitHub(FakeGitHub.Release[] releases) : IFileDownloader
     {
         var query = new Uri(url).Query.TrimStart('?').Split('&').Select(part => part.Split('=')).ToDictionary(part => part[0], part => int.Parse(part[1]));
         int size = Math.Min(query.GetValueOrDefault("per_page", 30), 100), page = query.GetValueOrDefault("page", 1);
-        return Task.FromResult(JsonSerializer.Serialize(releases.Select((release, index) => new {
+        return Task.FromResult(JsonSerializer.Serialize(releases.Select((release, index) => new
+        {
             name = "v" + release.Version,
             tag_name = "v" + release.Version,
             prerelease = release.Version.Contains("-beta."),
@@ -195,9 +209,18 @@ sealed class FakeGitHub(FakeGitHub.Release[] releases) : IFileDownloader
     {
         var release = releases.Single(release => url == $"https://unused.invalid/{release.Version}/releases.win.json");
         Feeds++;
-        return Task.FromResult(JsonSerializer.SerializeToUtf8Bytes(new {
-            Assets = Assets(release).Select(asset => new { asset.PackageId, Version = asset.Version.ToString(),
-                Type = asset.Type.ToString(), asset.FileName, asset.SHA1, asset.SHA256, asset.Size })
+        return Task.FromResult(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Assets = Assets(release).Select(asset => new
+            {
+                asset.PackageId,
+                Version = asset.Version.ToString(),
+                Type = asset.Type.ToString(),
+                asset.FileName,
+                asset.SHA1,
+                asset.SHA256,
+                asset.Size
+            })
         }));
     }
 

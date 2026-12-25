@@ -30,9 +30,13 @@ public sealed partial class StarterScreen
     void DrawCuriosityNotice()
     {
         if (Event.current.type != EventType.Repaint || Time.unscaledTime >= curiosityNoticeUntil || curiosityNotice.Length == 0) return;
-        if (curiosityNoticeStyle == null) {
-            curiosityNoticeStyle = new GUIStyle(GUI.skin.label) {
-                fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+        if (curiosityNoticeStyle == null)
+        {
+            curiosityNoticeStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 18,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
                 padding = new RectOffset(16, 16, 8, 8)
             };
             curiosityNoticeStyle.normal.textColor = Ink;
@@ -59,7 +63,8 @@ public sealed partial class StarterScreen
     void OpenCuriosities()
     {
         curiositiesNewOnOpen.Clear();
-        if (campaign != null) {
+        if (campaign != null)
+        {
             foreach (var level in CuriosityCatalog.Levels)
                 foreach (var curiosity in level.Curiosities)
                     if (campaign.IsCuriosityNew(level.Id, curiosity.Id)) curiositiesNewOnOpen.Add(level.Id + "/" + curiosity.Id);
@@ -77,11 +82,13 @@ public sealed partial class StarterScreen
     {
         Label("Curiosities", headingStyle);
         Label("Curious finds along the way. A curiosity is kept once you finish the level where you found it.");
-        foreach (var level in CuriosityCatalog.Levels) {
+        foreach (var level in CuriosityCatalog.Levels)
+        {
             var saved = campaign != null ? campaign.Curiosities(level.Id) : new string[0];
             GUILayout.Space(12);
             Label(level.Title + "  " + level.Curiosities.Count(k => saved.Contains(k.Id)) + "/" + level.Curiosities.Count, textStyle);
-            foreach (var curiosity in level.Curiosities) {
+            foreach (var curiosity in level.Curiosities)
+            {
                 bool collected = saved.Contains(curiosity.Id);
                 GUILayout.BeginHorizontal();
                 var icon = GUILayoutUtility.GetRect(44, 44, GUILayout.Width(44), GUILayout.Height(44));

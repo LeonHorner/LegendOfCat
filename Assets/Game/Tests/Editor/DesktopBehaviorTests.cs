@@ -26,7 +26,8 @@ public class DesktopBehaviorTests : InputTestFixture
         PhysicsMaterial2D material = null;
         void Lifecycle(Component target, string name, params object[] args) => target.GetType()
             .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
-        try {
+        try
+        {
             Lifecycle(controller, "Awake");
             material = host.GetComponent<BoxCollider2D>().sharedMaterial;
             // The real course/physics fixture separately establishes grounded contact.
@@ -47,7 +48,9 @@ public class DesktopBehaviorTests : InputTestFixture
             InputSystem.Update(); Lifecycle(controller, "FixedUpdate");
             Assert.That(body.linearVelocity.x, Is.Zero);
             Assert.That(body.linearVelocity.y, Is.LessThan(5));
-        } finally {
+        }
+        finally
+        {
             actions?.Dispose();
             host.GetComponent<BoxCollider2D>().sharedMaterial = null;
             controller.GetType().GetField("material", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(controller, null);
@@ -183,7 +186,8 @@ public class DesktopBehaviorTests : InputTestFixture
     public void FullscreenShortcutRequiresAnEnterEdgeAndDoesNotRepeat(Key alt, Key enter)
     {
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        try {
+        try
+        {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(alt));
             InputSystem.Update();
             Assert.That(Shortcut(keyboard), Is.False);
@@ -198,7 +202,8 @@ public class DesktopBehaviorTests : InputTestFixture
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(alt, enter));
             InputSystem.Update();
             Assert.That(Shortcut(keyboard), Is.True, "Release and repress permits the next toggle.");
-        } finally { InputSystem.RemoveDevice(keyboard); }
+        }
+        finally { InputSystem.RemoveDevice(keyboard); }
     }
 
     [TestCase(Key.Enter)]
@@ -206,14 +211,16 @@ public class DesktopBehaviorTests : InputTestFixture
     public void OrdinaryEnterAndAddingAltToHeldEnterDoNotToggle(Key enter)
     {
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        try {
+        try
+        {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(enter));
             InputSystem.Update();
             Assert.That(Shortcut(keyboard), Is.False);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(enter, Key.LeftAlt));
             InputSystem.Update();
             Assert.That(Shortcut(keyboard), Is.False);
-        } finally { InputSystem.RemoveDevice(keyboard); }
+        }
+        finally { InputSystem.RemoveDevice(keyboard); }
     }
 
     [Test]
@@ -233,7 +240,8 @@ public class DesktopBehaviorTests : InputTestFixture
             BindingFlags.Instance | BindingFlags.NonPublic).Invoke(input, args);
         var motion = controller.GetType().GetField("Motion").GetValue(controller);
         Vector2 Step(bool grounded, Vector2 velocity) => (Vector2)Call(motion, "Step", 0.02f, grounded, velocity);
-        void State(bool pressed) {
+        void State(bool pressed)
+        {
             if (gamepad) InputSystem.QueueStateEvent(pad, pressed
                 ? new GamepadState { leftStick = Vector2.right }.WithButton(GamepadButton.South)
                     .WithButton(GamepadButton.Select).WithButton(GamepadButton.Start)
@@ -243,7 +251,8 @@ public class DesktopBehaviorTests : InputTestFixture
             InputSystem.Update();
         }
         InputActionMap actions = null;
-        try {
+        try
+        {
             type.GetField("controller").SetValue(input, controller);
             Lifecycle("Awake");
             actions = (InputActionMap)type.GetProperty("Actions").GetValue(input);
@@ -282,7 +291,9 @@ public class DesktopBehaviorTests : InputTestFixture
             Lifecycle("OnDisable");
             Assert.That(actions.enabled, Is.False);
             Assert.That(Step(true, Vector2.zero).x, Is.Zero);
-        } finally {
+        }
+        finally
+        {
             actions?.Dispose();
             UnityEngine.Object.DestroyImmediate(host);
             InputSystem.RemoveDevice(pad);

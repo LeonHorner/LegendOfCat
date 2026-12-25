@@ -20,7 +20,8 @@ sealed class JumpArc
         float x = session.Mika.Position.x, sole = session.Mika.Sole;
         session.PressJump();
         if (!held) session.ReleaseJump();
-        do {
+        do
+        {
             session.Step();
             var point = new Vector2(session.Mika.Position.x - x, session.Mika.Sole - sole);
             arc.points.Add(point);

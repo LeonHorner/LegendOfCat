@@ -52,7 +52,8 @@ public sealed class LevelMetricsTests
             Assert.That(jumps.Any(jump => jump.Segment == segment.Name), Is.True, "No jump was checked in " + segment.Name + ".");
         // A lift only has to come within reach at some point of its cycle.
         float cycle = level.Description.Platforms.Max(platform => platform.Period);
-        for (float time = 0; time <= cycle; time += level.StepSeconds) {
+        for (float time = 0; time <= cycle; time += level.StepSeconds)
+        {
             foreach (var jump in jumps) if (time == 0 || jump.Moving) jump.Measure(arc);
             level.Step();
         }
@@ -90,7 +91,8 @@ public sealed class LevelMetricsTests
         {
             LevelPlatform previous = null;
             foreach (var segment in segments)
-                foreach (var platform in segment.Platforms) {
+                foreach (var platform in segment.Platforms)
+                {
                     if (previous != null && !Joined(previous, platform))
                         jumps.Add(new RouteJump { Segment = segment.Name, From = previous, To = platform });
                     previous = platform;
@@ -104,7 +106,8 @@ public sealed class LevelMetricsTests
     // Hops of an authored path, including those up a step of connected ground, that rise too high.
     static IEnumerable<string> HighHops(LevelSegment segment, float highest)
     {
-        for (int i = 1; i < segment.Waypoints.Count; i++) {
+        for (int i = 1; i < segment.Waypoints.Count; i++)
+        {
             float rise = segment.Waypoints[i].Ground.y - segment.Waypoints[i - 1].Ground.y;
             if (segment.Waypoints[i].Jump && rise > highest)
                 yield return segment.Name + ": the hop to " + segment.Waypoints[i].Ground + " rises " + rise.ToString("F2");

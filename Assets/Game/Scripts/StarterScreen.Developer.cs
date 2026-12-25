@@ -57,7 +57,8 @@ public sealed partial class StarterScreen
     // R and Backspace inside a run restart directly and keep the run's mode.
     void BeginRun(Action start)
     {
-        Action begin = () => {
+        Action begin = () =>
+        {
             start();
             developerRun = DeveloperMode.Enabled;
             developerPage = 0;
@@ -94,11 +95,13 @@ public sealed partial class StarterScreen
         if (!DeveloperMode.Unlocked) return;
         GUILayout.Space(12);
         Label("Developer", headingStyle);
-        if (DeveloperMode.Enabled) {
+        if (DeveloperMode.Enabled)
+        {
             Label("Developer mode is on for this run. It can only be turned off in the main menu settings.", smallStyle);
             return;
         }
-        if (Button("Turn on developer mode...", "developer-enable")) {
+        if (Button("Turn on developer mode...", "developer-enable"))
+        {
             confirmDeveloperInRun = true;
             gameplayMenuVisible = false;
         }
@@ -135,7 +138,8 @@ public sealed partial class StarterScreen
     {
         if (ActiveRun == null || !DeveloperMode.Enabled || pendingDeveloperStart != null) return;
         bool finished = RunFinished();
-        if (developerPage == target) {
+        if (developerPage == target)
+        {
             developerPage = 0;
             if (ActiveRun.Paused && !finished) PauseOrResumeRun();
             return;
@@ -165,9 +169,11 @@ public sealed partial class StarterScreen
         if (input != null && input.enabled == typing) input.enabled = !typing;
         var keyboard = Keyboard.current;
         var gamepad = Gamepad.current;
-        if (cat.Flying) {
+        if (cat.Flying)
+        {
             var direction = Vector2.zero;
-            if (keyboard != null) {
+            if (keyboard != null)
+            {
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) direction.x -= 1;
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) direction.x += 1;
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) direction.y -= 1;
@@ -247,7 +253,8 @@ public sealed partial class StarterScreen
     {
         Label("Developer", headingStyle);
         developerScroll = GUILayout.BeginScrollView(developerScroll);
-        foreach (var option in DeveloperMode.Options) {
+        foreach (var option in DeveloperMode.Options)
+        {
             string onOff = DeveloperMode.Get(option) ? "On" : "Off";
             if (Button(DeveloperMode.Label(option) + ": " + onOff + "  (" + DeveloperMode.Shortcut(option) + ")", "developer-" + option))
                 DeveloperMode.Toggle(option);
@@ -273,7 +280,8 @@ public sealed partial class StarterScreen
     JumpPoint TypedJumpPoint()
     {
         if (course == null) return null;
-        if (!TryParseCoordinate(jumpX, out float x) || !TryParseCoordinate(jumpY, out float y)) {
+        if (!TryParseCoordinate(jumpX, out float x) || !TryParseCoordinate(jumpY, out float y))
+        {
             jumpError = "Enter two numbers, for example 512.5 and 7.";
             return null;
         }
@@ -295,12 +303,14 @@ public sealed partial class StarterScreen
         Label("Mika arrives as if on foot: earlier checkpoints count as reached, later ones do not. The run timer keeps running.", smallStyle);
         developerScroll = GUILayout.BeginScrollView(developerScroll);
         string group = null;
-        foreach (var point in JumpTargets) {
+        foreach (var point in JumpTargets)
+        {
             if (point.Group != group) { group = point.Group; GUILayout.Space(6); Label(group, textStyle); }
             string detail = point.Checkpoint == 0 ? "no checkpoint reached" : "checkpoint " + point.Checkpoint + " active";
             if (Button(point.Name + "  -  " + detail, "jump-" + point)) target = point;
         }
-        if (course != null) {
+        if (course != null)
+        {
             GUILayout.Space(6);
             Label(JumpPointCatalog.Custom, textStyle);
             Label("Coordinates are course-local, as shown by the position overlay (F7). Mika is placed with her center at that point.", smallStyle);
@@ -320,7 +330,8 @@ public sealed partial class StarterScreen
             if (Button($"Remember current position (x {current.x:0.##}, y {current.y:0.##})", "jump-remember")) RememberCurrentPosition();
             if (rememberedPoint != null && Button("Jump to " + rememberedPoint.Name, "jump-remembered")) target = rememberedPoint;
         }
-        if (Event.current.type == EventType.Repaint) {
+        if (Event.current.type == EventType.Repaint)
+        {
             string focused = GUI.GetNameOfFocusedControl();
             editingCoordinates = focused == "jump-x" || focused == "jump-y";
         }
@@ -331,8 +342,11 @@ public sealed partial class StarterScreen
     void PrepareDeveloperStyles()
     {
         if (developerBadgeStyle != null) return;
-        developerBadgeStyle = new GUIStyle(GUI.skin.label) {
-            fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+        developerBadgeStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 15,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
             padding = new RectOffset(10, 10, 4, 4)
         };
         developerBadgeStyle.normal.textColor = Color.white;
@@ -349,7 +363,8 @@ public sealed partial class StarterScreen
         var size = developerBadgeStyle.CalcSize(content);
         var region = MenuLayout.ContentRegion(Screen.width, Screen.height, Screen.safeArea);
         float right = region.xMax - 12, top = region.y + 10;
-        if (inRun) {
+        if (inRun)
+        {
             var viewport = MenuLayout.Letterbox16By9(Screen.width, Screen.height);
             right = Mathf.Min(region.xMax, viewport.xMax * Screen.width) - 12;
             // Below the run timer.
@@ -369,19 +384,22 @@ public sealed partial class StarterScreen
         if (view == null || root == null || cat == null) return;
         PrepareDeveloperStyles();
         var legend = new List<KeyValuePair<Color, string>>();
-        if (DeveloperMode.ShowColliders) {
+        if (DeveloperMode.ShowColliders)
+        {
             DrawColliders(view, root);
             legend.Add(new KeyValuePair<Color, string>(SolidColliderColor, "Solid platform or wall"));
             legend.Add(new KeyValuePair<Color, string>(SupportColliderColor, "Moving support"));
             legend.Add(new KeyValuePair<Color, string>(ZoneColliderColor, "Checkpoint or trigger zone"));
             legend.Add(new KeyValuePair<Color, string>(CatColliderColor, "Mika's collider"));
-            if (course != null) {
+            if (course != null)
+            {
                 float water = root.TransformPoint(new Vector3(0, WaterRecovery.SurfaceY)).y;
                 HorizontalLine(view, water, WaterColor, 2);
                 legend.Add(new KeyValuePair<Color, string>(WaterColor, "Water surface"));
             }
         }
-        if (DeveloperMode.ShowCameraBounds && course != null && course.CameraFollow != null) {
+        if (DeveloperMode.ShowCameraBounds && course != null && course.CameraFollow != null)
+        {
             DrawCameraBounds(view, root, course.CameraFollow, cat);
             legend.Add(new KeyValuePair<Color, string>(CameraLimitColor, "Camera left and right limit"));
             legend.Add(new KeyValuePair<Color, string>(DeadZoneColor, "Vertical dead zone"));
@@ -389,7 +407,8 @@ public sealed partial class StarterScreen
         }
         var viewport = view.pixelRect;
         float top = Screen.height - viewport.yMax;
-        if (DeveloperMode.ShowPosition) {
+        if (DeveloperMode.ShowPosition)
+        {
             Vector2 local = root.InverseTransformPoint(cat.transform.position);
             string text = $"x {local.x:0.00}   y {local.y:0.00}" +
                 (ActiveRun != null ? $"   checkpoint {ActiveRun.Checkpoint}" : "") +
@@ -400,11 +419,13 @@ public sealed partial class StarterScreen
             GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0, 0, 0, .6f), 0, 4);
             GUI.Label(rect, content, developerInfoStyle);
         }
-        if (legend.Count > 0) {
+        if (legend.Count > 0)
+        {
             float lineHeight = 20, width = 250;
             var box = new Rect(viewport.x + 10, top + viewport.height - 10 - legend.Count * lineHeight - 8, width, legend.Count * lineHeight + 8);
             GUI.DrawTexture(box, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0, 0, 0, .6f), 0, 4);
-            for (int i = 0; i < legend.Count; i++) {
+            for (int i = 0; i < legend.Count; i++)
+            {
                 var line = new Rect(box.x + 6, box.y + 4 + i * lineHeight, width - 12, lineHeight);
                 GUI.DrawTexture(new Rect(line.x, line.y + 6, 18, 8), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, legend[i].Key, 0, 0);
                 GUI.Label(new Rect(line.x + 22, line.y - 2, line.width - 22, lineHeight + 4), legend[i].Value, developerInfoStyle);
@@ -414,14 +435,16 @@ public sealed partial class StarterScreen
 
     void DrawColliders(Camera view, Transform root)
     {
-        if (overlayRoot != root || Time.unscaledTime >= overlayCollidersAt) {
+        if (overlayRoot != root || Time.unscaledTime >= overlayCollidersAt)
+        {
             overlayRoot = root;
             overlayColliders = root.GetComponentsInChildren<Collider2D>();
             overlayCollidersAt = Time.unscaledTime + 1;
         }
         var screen = new Rect(0, 0, Screen.width, Screen.height);
         var outline = new List<Vector2>();
-        foreach (var collider in overlayColliders) {
+        foreach (var collider in overlayColliders)
+        {
             if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy) continue;
             var bounds = collider.bounds;
             var min = ToGui(view, bounds.min);
@@ -431,8 +454,10 @@ public sealed partial class StarterScreen
                 collider.isTrigger ? ZoneColliderColor :
                 collider.GetComponent<MovingSupport>() ? SupportColliderColor : SolidColliderColor;
             outline.Clear();
-            if (collider is PolygonCollider2D polygon) {
-                for (int path = 0; path < polygon.pathCount; path++) {
+            if (collider is PolygonCollider2D polygon)
+            {
+                for (int path = 0; path < polygon.pathCount; path++)
+                {
                     outline.Clear();
                     foreach (var point in polygon.GetPath(path))
                         outline.Add(ToGui(view, polygon.transform.TransformPoint(point + polygon.offset)));
@@ -440,11 +465,14 @@ public sealed partial class StarterScreen
                 }
                 continue;
             }
-            if (collider is BoxCollider2D box) {
+            if (collider is BoxCollider2D box)
+            {
                 Vector2 half = box.size / 2;
                 foreach (var corner in new[] { new Vector2(-half.x, -half.y), new Vector2(half.x, -half.y), new Vector2(half.x, half.y), new Vector2(-half.x, half.y) })
                     outline.Add(ToGui(view, box.transform.TransformPoint(box.offset + corner)));
-            } else {
+            }
+            else
+            {
                 outline.Add(ToGui(view, new Vector3(bounds.min.x, bounds.min.y)));
                 outline.Add(ToGui(view, new Vector3(bounds.max.x, bounds.min.y)));
                 outline.Add(ToGui(view, new Vector3(bounds.max.x, bounds.max.y)));
@@ -458,24 +486,28 @@ public sealed partial class StarterScreen
     {
         var viewport = view.pixelRect;
         float top = Screen.height - viewport.yMax, bottom = Screen.height - viewport.y;
-        foreach (float boundary in new[] { follow.leftBoundary, follow.rightBoundary }) {
+        foreach (float boundary in new[] { follow.leftBoundary, follow.rightBoundary })
+        {
             float x = ToGui(view, root.TransformPoint(new Vector3(boundary, 0))).x;
             if (x >= viewport.x && x <= viewport.xMax) Fill(new Rect(x - 1.5f, top, 3, viewport.height), CameraLimitColor);
         }
         float fixedEnd = follow.ascent ? CatCamera.FixedHeightEndX : follow.rightBoundary;
         float fixedLeft = Mathf.Max(viewport.x, ToGui(view, root.TransformPoint(new Vector3(follow.leftBoundary, 0))).x);
         float fixedRight = Mathf.Min(viewport.xMax, ToGui(view, root.TransformPoint(new Vector3(fixedEnd, 0))).x);
-        if (follow.fixedHeight && fixedRight > fixedLeft) {
+        if (follow.fixedHeight && fixedRight > fixedLeft)
+        {
             Fill(new Rect(fixedLeft, top, fixedRight - fixedLeft, 8), FixedHeightColor);
             Fill(new Rect(fixedLeft, bottom - 8, fixedRight - fixedLeft, 8), FixedHeightColor);
             if (follow.ascent && fixedRight < viewport.xMax) Fill(new Rect(fixedRight - 1, top, 2, viewport.height), FixedHeightColor);
         }
         float catX = root.InverseTransformPoint(cat.transform.position).x;
-        if (follow.ascent && catX >= CatCamera.FixedHeightEndX) {
+        if (follow.ascent && catX >= CatCamera.FixedHeightEndX)
+        {
             float upper = ToGui(view, root.TransformPoint(new Vector3(0, follow.TrackedHeight + CatCamera.UpperEdge))).y;
             float lower = ToGui(view, root.TransformPoint(new Vector3(0, follow.TrackedHeight + CatCamera.LowerEdge))).y;
             var band = Rect.MinMaxRect(viewport.x, Mathf.Max(top, upper), viewport.xMax, Mathf.Min(bottom, lower));
-            if (band.height > 0) {
+            if (band.height > 0)
+            {
                 Fill(band, new Color(DeadZoneColor.r, DeadZoneColor.g, DeadZoneColor.b, .12f));
                 Fill(new Rect(band.x, band.y - 1, band.width, 2), DeadZoneColor);
                 Fill(new Rect(band.x, band.yMax - 1, band.width, 2), DeadZoneColor);

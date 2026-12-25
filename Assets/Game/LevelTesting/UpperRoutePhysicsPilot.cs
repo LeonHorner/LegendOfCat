@@ -20,7 +20,8 @@ public sealed class UpperRoutePhysicsPilot
         if (Complete) { level.Move(0); return; }
         var mika = level.Mika;
         var target = route[Next].Ground + Vector2.up * .46f;
-        if (mika.Grounded && Mathf.Abs(mika.Position.x - target.x) < .3f && Mathf.Abs(mika.Position.y - target.y) < .25f) {
+        if (mika.Grounded && Mathf.Abs(mika.Position.x - target.x) < .3f && Mathf.Abs(mika.Position.y - target.y) < .25f)
+        {
             level.Move(0);
             if (++settle >= 8) { Next++; settle = 0; launched = false; }
             return;

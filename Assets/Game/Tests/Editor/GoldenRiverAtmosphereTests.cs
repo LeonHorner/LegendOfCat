@@ -23,7 +23,8 @@ public class GoldenRiverAtmosphereTests
     static object Field(object item, string name) => item.GetType().GetField(name, Methods).GetValue(item);
     static float Energy()
     {
-        using (var samples = new NativeArray<float>(AudioRenderer.GetSampleCountForCaptureFrame() * 2, Allocator.Temp)) {
+        using (var samples = new NativeArray<float>(AudioRenderer.GetSampleCountForCaptureFrame() * 2, Allocator.Temp))
+        {
             Assert.That(AudioRenderer.Render(samples), Is.True);
             return samples.Sum(x => x * x);
         }
@@ -35,12 +36,15 @@ public class GoldenRiverAtmosphereTests
         var previous = RenderTexture.active;
         var previousTarget = view.targetTexture;
         var previousRect = view.rect;
-        try {
+        try
+        {
             view.targetTexture = target; view.rect = new Rect(0, 0, 1, 1); view.Render();
             RenderTexture.active = target;
             pixels.ReadPixels(new Rect(0, 0, 320, 180), 0, 0); pixels.Apply();
             return pixels.GetPixels32();
-        } finally {
+        }
+        finally
+        {
             RenderTexture.active = previous; view.targetTexture = previousTarget; view.rect = previousRect;
             target.Release(); UnityEngine.Object.DestroyImmediate(target); UnityEngine.Object.DestroyImmediate(pixels);
         }
@@ -63,7 +67,8 @@ public class GoldenRiverAtmosphereTests
     {
         var host = new GameObject("Menu back regression");
         var menu = host.AddComponent(Runtime("StarterScreen"));
-        try {
+        try
+        {
             menu.GetType().GetField("page", Methods).SetValue(menu, page);
             menu.GetType().GetField("state", Methods).SetValue(menu, "downloading");
             Assert.That(Call(menu, "BackFromMenu"), Is.True);
@@ -71,7 +76,8 @@ public class GoldenRiverAtmosphereTests
             Assert.That(Field(menu, "state"), Is.EqualTo("downloading"), "Back must not cancel an update download.");
             while ((bool)Call(menu, "BackFromMenu")) { }
             Assert.That(Field(menu, "page"), Is.EqualTo("menu"));
-        } finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(host); }
     }
 
     [Test]
@@ -79,7 +85,8 @@ public class GoldenRiverAtmosphereTests
     {
         var host = new GameObject("Update notice back regression");
         var menu = host.AddComponent(Runtime("StarterScreen"));
-        try {
+        try
+        {
             menu.GetType().GetField("page", Methods).SetValue(menu, "settings");
             menu.GetType().GetField("popup", Methods).SetValue(menu, true);
             Assert.That(Call(menu, "BackFromMenu"), Is.True);
@@ -88,7 +95,8 @@ public class GoldenRiverAtmosphereTests
             Assert.That(Call(menu, "BackFromMenu"), Is.True);
             Assert.That(Field(menu, "page"), Is.EqualTo("menu"));
             Assert.That(Call(menu, "BackFromMenu"), Is.False, "Escape at the main menu must not quit.");
-        } finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(host); }
     }
 
     [Test]
@@ -100,7 +108,8 @@ public class GoldenRiverAtmosphereTests
         var host = new GameObject("Volume slider regression");
         var menu = host.AddComponent(Runtime("StarterScreen"));
         float previousVolume = AudioListener.volume;
-        try {
+        try
+        {
             File.WriteAllText(path, "{\"schemaVersion\":0,\"masterVolume\":0.7,\"unknown\":42}");
             var settings = Runtime("MenuSettings").GetMethod("Open").Invoke(null, new object[] { path });
             menu.GetType().GetField("settingsFile", Methods).SetValue(menu, settings);
@@ -119,7 +128,9 @@ public class GoldenRiverAtmosphereTests
             Assert.That(AudioListener.volume, Is.EqualTo(1));
             Call(menu, "SaveVolumePreference");
             Assert.That((float)JObject.Parse(File.ReadAllText(path))["masterVolume"], Is.EqualTo(1));
-        } finally {
+        }
+        finally
+        {
             AudioListener.volume = previousVolume;
             UnityEngine.Object.DestroyImmediate(host);
             Directory.Delete(directory, true);
@@ -133,7 +144,8 @@ public class GoldenRiverAtmosphereTests
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "settings.json");
         object Open() => Runtime("MenuSettings").GetMethod("Open").Invoke(null, new object[] { path });
-        try {
+        try
+        {
             File.WriteAllText(path, "{\"schemaVersion\":0,\"lastOfferedVersion\":\"0.2.0\",\"unknown\":42}");
             var settings = Open();
             var data = (JObject)Read(settings, "Data");
@@ -147,13 +159,15 @@ public class GoldenRiverAtmosphereTests
             foreach (string contents in new[] {
                 "{\"schemaVersion\":0,\"masterVolume\":1.2}",
                 "{\"schemaVersion\":0,\"masterVolume\":\"quiet\"}",
-                "{\"schemaVersion\":99,\"masterVolume\":0}" }) {
+                "{\"schemaVersion\":99,\"masterVolume\":0}" })
+            {
                 File.WriteAllText(path, contents);
                 settings = Open();
                 Assert.That(Read(settings, "CanWrite"), Is.False);
                 Assert.That(File.ReadAllText(path), Is.EqualTo(contents));
             }
-        } finally { Directory.Delete(directory, true); }
+        }
+        finally { Directory.Delete(directory, true); }
     }
 
     [UnityTest]
@@ -176,7 +190,8 @@ public class GoldenRiverAtmosphereTests
             Call(course, "RestartRun");
             wind.clip = birds.clip = null;
             var heard = new System.Text.StringBuilder();
-            for (int second = 0; second < 300; second++) {
+            for (int second = 0; second < 300; second++)
+            {
                 Call(audio, "AdvanceAmbience", 1f);
                 heard.Append(wind.clip ? wind.clip.name : "-").Append(' ').Append(birds.clip ? birds.clip.name : "-").Append('\n');
             }
@@ -223,7 +238,8 @@ public class GoldenRiverAtmosphereTests
         float volume = AudioListener.volume;
         var mode = Physics2D.simulationMode;
         bool recording = false;
-        try {
+        try
+        {
             AudioListener.volume = 1;
             Time.captureFramerate = 50;
             Physics2D.simulationMode = SimulationMode2D.Script;
@@ -289,7 +305,8 @@ public class GoldenRiverAtmosphereTests
             Call(audio, "AdvanceAmbience", .2f);
             Assert.That(wind.clip, Is.Not.SameAs(firstGust));
             Assert.That(wind.isPlaying, Is.True);
-            for (int i = 0; i < 20; i++) {
+            for (int i = 0; i < 20; i++)
+            {
                 var previous = wind.clip;
                 Call(audio, "AdvanceAmbience", previous.length);
                 Assert.That(wind.isPlaying, Is.False);
@@ -394,7 +411,9 @@ public class GoldenRiverAtmosphereTests
             course.gameObject.SetActive(false);
             Assert.That(new[] { river, wind, birds, landmark }.All(s => !s.isPlaying), Is.True);
             Assert.That(Energy(), Is.LessThan(.0001f), "Disabled level sources must leave no mixed sound.");
-        } finally {
+        }
+        finally
+        {
             if (recording) AudioRenderer.Stop();
             Time.captureFramerate = captureRate;
             AudioListener.volume = volume;
@@ -420,10 +439,12 @@ public class GoldenRiverAtmosphereTests
         var editorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         var keyboard = InputSystem.AddDevice<Keyboard>();
-        try {
+        try
+        {
             Call(menu, "OnApplicationFocus", false);
             Call(menu, "OnApplicationPause", true);
-            foreach (string mode in new[] { "course", "rangedArena", "stompArena" }) {
+            foreach (string mode in new[] { "course", "rangedArena", "stompArena" })
+            {
                 if (mode == "course") Call(menu, "OpenLevel", "golden-river");
                 else Call(menu, mode == "rangedArena" ? "OpenRangedArena" : "OpenStompArena");
                 var owner = (Component)Field(menu, mode);
@@ -461,7 +482,8 @@ public class GoldenRiverAtmosphereTests
                 Assert.That(pausePresses, Is.EqualTo(1), "One P press must perform once in " + mode);
                 Assert.That(Read(run, "Paused"), Is.False, mode);
                 Assert.That(cat.GetComponent<Rigidbody2D>().simulated, Is.True, mode);
-                foreach (bool paused in new[] { true, false, true }) {
+                foreach (bool paused in new[] { true, false, true })
+                {
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape)); InputSystem.Update();
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState()); InputSystem.Update();
                     Assert.That(Field(menu, mode), Is.SameAs(owner), "Escape must not leave " + mode);
@@ -483,7 +505,9 @@ public class GoldenRiverAtmosphereTests
                 Call(menu, "OnApplicationFocus", false);
                 yield return null;
             }
-        } finally {
+        }
+        finally
+        {
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = backgroundBehavior;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorBehavior;
@@ -509,10 +533,12 @@ public class GoldenRiverAtmosphereTests
         int captureRate = Time.captureFramerate;
         float volume = AudioListener.volume;
         bool recording = false;
-        try {
+        try
+        {
             Time.captureFramerate = 50; AudioListener.volume = 1;
             recording = AudioRenderer.Start(); Assert.That(recording, Is.True);
-            void Fall() {
+            void Fall()
+            {
                 Call(cat, "RespawnAt", (Vector2)course.transform.TransformPoint(new Vector2(5, -3.1f)));
                 Physics2D.SyncTransforms();
                 Assert.That(Call(recovery, "TryEnter"), Is.True);
@@ -544,7 +570,9 @@ public class GoldenRiverAtmosphereTests
             Fall(); Assert.That(splash.isPlaying, Is.True);
             Call(menu, "CloseCourse");
             Assert.That(splash.isPlaying, Is.False, "Menu return stops the splash synchronously.");
-        } finally {
+        }
+        finally
+        {
             if (recording) AudioRenderer.Stop();
             Time.captureFramerate = captureRate; AudioListener.volume = volume;
             if (Field(menu, "course") != null) Call(menu, "CloseCourse");
@@ -569,7 +597,8 @@ public class GoldenRiverAtmosphereTests
         var view = (Camera)Read(scenery, "View");
         var supports = course.GetComponentsInChildren(Runtime("MovingSupport"));
         int captureRate = Time.captureFramerate;
-        try {
+        try
+        {
             Time.captureFramerate = 50;
             Assert.That(supports.Length, Is.GreaterThan(0));
             Call(cat, "RespawnAt", new Vector2(415, .48f));
@@ -577,7 +606,8 @@ public class GoldenRiverAtmosphereTests
             var live = RenderCourse(view);
             for (int i = 0; i < 20; i++) yield return null;
             Assert.That(RenderCourse(view).SequenceEqual(live), Is.False, "The rendered environment must animate while playing.");
-            foreach (bool focusPause in new[] { true, false }) {
+            foreach (bool focusPause in new[] { true, false })
+            {
                 if (focusPause) Call(menu, "OnApplicationFocus", false);
                 else Call(course, "TogglePause");
                 Call(menu, "OnApplicationFocus", true);
@@ -601,7 +631,9 @@ public class GoldenRiverAtmosphereTests
             Call(course, "RetryCheckpoint");
             Assert.That(supports.All(s => s.GetComponent<Rigidbody2D>().simulated), Is.True,
                 "Retry from a background pause must not leave platforms disabled.");
-        } finally {
+        }
+        finally
+        {
             Time.captureFramerate = captureRate;
             Call(menu, "CloseCourse"); UnityEngine.Object.Destroy(host);
         }

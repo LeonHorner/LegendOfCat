@@ -9,7 +9,8 @@ public static class MovementLabArchive
     public static void Prepare()
     {
         const string source = "Assets/Game/Resources/MovementCourse.prefab";
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(source)) {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(source))
+        {
             string error = AssetDatabase.MoveAsset(source, FixturePath);
             if (!string.IsNullOrEmpty(error)) throw new InvalidOperationException(error);
             AssetDatabase.SaveAssets();

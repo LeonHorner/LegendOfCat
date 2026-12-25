@@ -74,9 +74,11 @@ public sealed class GoldenRiverAudio : MonoBehaviour
         if (river) river.Stop();
         if (wind) wind.Stop();
         if (birds) birds.Stop();
-        if (landmark) {
+        if (landmark)
+        {
             landmark.Stop();
-            if (finish && Application.isPlaying) {
+            if (finish && Application.isPlaying)
+            {
                 landmark.clip = finish;
                 landmark.volume = .72f;
                 landmark.Play();
@@ -87,8 +89,10 @@ public sealed class GoldenRiverAudio : MonoBehaviour
     {
         if (!course) return;
         bool paused = course.Run.Paused;
-        if (paused != wasPaused) {
-            foreach (var source in new[] { river, wind, birds, landmark }) {
+        if (paused != wasPaused)
+        {
+            foreach (var source in new[] { river, wind, birds, landmark })
+            {
                 if (!source) continue;
                 if (paused) source.Pause(); else source.UnPause();
             }
@@ -108,7 +112,8 @@ public sealed class GoldenRiverAudio : MonoBehaviour
         if (!course) return;
         SynchronizePause();
         if (course.Run.Paused || finished) return;
-        if (course.Run.Checkpoint > previousCheckpoint && checkpoint && Application.isPlaying) {
+        if (course.Run.Checkpoint > previousCheckpoint && checkpoint && Application.isPlaying)
+        {
             landmark.Stop(); landmark.clip = checkpoint; landmark.volume = .7f; landmark.Play();
         }
         previousCheckpoint = course.Run.Checkpoint;
@@ -123,9 +128,11 @@ public sealed class GoldenRiverAudio : MonoBehaviour
     }
     void AdvanceWind(float deltaSeconds)
     {
-        if (gustAge >= 0) {
+        if (gustAge >= 0)
+        {
             gustAge += deltaSeconds;
-            if (gustAge >= wind.clip.length) {
+            if (gustAge >= wind.clip.length)
+            {
                 wind.Stop(); gustAge = -1;
                 windWait = 10 + (float)Variation.NextDouble() * 14;
             }
@@ -144,9 +151,11 @@ public sealed class GoldenRiverAudio : MonoBehaviour
     void AdvanceBirds(float deltaSeconds)
     {
         if (birdClips == null || birdClips.Length == 0 || !birds) return;
-        if (birdAge >= 0) {
+        if (birdAge >= 0)
+        {
             birdAge += deltaSeconds;
-            if (birdAge >= birds.clip.length) {
+            if (birdAge >= birds.clip.length)
+            {
                 birds.Stop(); birdAge = -1;
                 birdWait = 10 + (float)Variation.NextDouble() * 10;
             }

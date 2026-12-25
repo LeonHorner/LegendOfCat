@@ -21,8 +21,9 @@ public sealed class RangedArena : MonoBehaviour
     {
         texture = new Texture2D(64, 64) { filterMode = FilterMode.Bilinear };
         var pixels = new Color[64 * 64];
-        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
-            pixels[y * 64 + x] = new Color(1, 1, 1, Mathf.Clamp01((31 - Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f))) * 2));
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+                pixels[y * 64 + x] = new Color(1, 1, 1, Mathf.Clamp01((31 - Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f))) * 2));
         texture.SetPixels(pixels); texture.Apply();
         disc = Sprite.Create(texture, new Rect(0, 0, 64, 64), Vector2.one * .5f, 64);
         square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one * .5f, 1);
@@ -47,7 +48,8 @@ public sealed class RangedArena : MonoBehaviour
         visual.GetComponent<MikaSpritePresentation>().controller = Cat;
         playerSprite = visual.GetComponent<SpriteRenderer>();
         charge = Part("Charged light orb", Vector2.zero, Vector2.one * .2f, new Color(1, .79f, .35f), true);
-        for (int i = 0; i < projectiles.Length; i++) {
+        for (int i = 0; i < projectiles.Length; i++)
+        {
             projectiles[i] = Part("Player projectile", Vector2.zero, Vector2.one, Color.white, true);
             projectiles[i].sortingOrder = 4;
         }
@@ -110,7 +112,8 @@ public sealed class RangedArena : MonoBehaviour
         feedback.transform.localPosition = Combat.LastContact;
         feedback.transform.localRotation = Quaternion.Euler(0, 0, Combat.BlockFlash > 0 ? 45 : 0);
         feedback.color = Combat.BlockFlash > 0 ? new Color(.65f, .7f, .75f) : Color.white;
-        for (int i = 0; i < projectiles.Length; i++) {
+        for (int i = 0; i < projectiles.Length; i++)
+        {
             var renderer = projectiles[i]; renderer.enabled = i < Combat.Projectiles.Count;
             if (!renderer.enabled) continue;
             var shot = Combat.Projectiles[i];
@@ -145,7 +148,8 @@ public sealed class RangedArena : MonoBehaviour
         Color previous = GUI.color;
         GUI.color = orb ? new Color(1, .8f, .35f) : new Color(.7f, .93f, 1);
         if (orb) GUI.DrawTexture(new Rect(slot.x + 4, slot.y, 12, 12), texture);
-        else {
+        else
+        {
             GUI.DrawTexture(new Rect(slot.x + 5, slot.y + 7, 10, 8), texture);
             GUI.DrawTexture(new Rect(slot.x + 1, slot.y + 3, 5, 6), texture);
             GUI.DrawTexture(new Rect(slot.x + 5, slot.y - 1, 5, 6), texture);
@@ -161,16 +165,19 @@ public sealed class RangedArena : MonoBehaviour
             : orb && Combat.Charging ? "  Charge " + Mathf.RoundToInt(100 * Combat.Charge) + "%" : "";
         GUI.Label(new Rect(slot.x + 26, slot.y - 1, slot.width - 26, 18), name + status, labelStyle);
         int capacity = orb ? RangedCombat.OrbCapacity : RangedCombat.PulseCapacity;
-        for (int i = 0; i < capacity; i++) {
+        for (int i = 0; i < capacity; i++)
+        {
             var dot = new Rect(slot.x + i * 14, slot.y + 20, 10, 10);
             GUI.color = new Color(1, .89f, .65f);
             GUI.DrawTexture(dot, texture);
-            if (i >= Combat.AmmoFor(weapon)) {
+            if (i >= Combat.AmmoFor(weapon))
+            {
                 GUI.color = new Color(.07f, .12f, .16f);
                 GUI.DrawTexture(new Rect(dot.x + 1.5f, dot.y + 1.5f, 7, 7), texture);
             }
         }
-        if (reloading) {
+        if (reloading)
+        {
             var track = new Rect(slot.x, slot.y + 33, slot.width - 4, 2);
             GUI.color = new Color(.35f, .43f, .49f); GUI.DrawTexture(track, Texture2D.whiteTexture);
             GUI.color = new Color(1, .89f, .65f);

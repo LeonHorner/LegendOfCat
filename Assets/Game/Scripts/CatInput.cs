@@ -48,7 +48,8 @@ public sealed class CatInput : MonoBehaviour
         lob.performed += c => LobPressed?.Invoke();
         lob.canceled += c => { if (!canceling) LobReleased?.Invoke(); };
         reload.performed += c => { if (UseCombatReload) ReloadPressed?.Invoke(); };
-        move.performed += c => {
+        move.performed += c =>
+        {
             float value = c.ReadValue<float>();
             controller.Motion.SetMove(value);
             if (Mathf.Abs(value) > .1f) FacingChanged?.Invoke(Mathf.Sign(value));

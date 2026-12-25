@@ -50,10 +50,12 @@ public static class MikaMovementReview
         var oldTarget = RenderTexture.active;
         float oldFixed = Time.fixedDeltaTime;
         var csv = new System.Text.StringBuilder("frame,phase,grounded,sprite,root_x,root_y,visual_y\n");
-        try {
+        try
+        {
             Time.fixedDeltaTime = 1f / 60;
             camera.targetTexture = target;
-            for (int frame = 0; frame < 360; frame++) {
+            for (int frame = 0; frame < 360; frame++)
+            {
                 // Idle, a four-pose run, reversal, a full jump/landing, then retry.
                 cat.Motion.SetMove(frame >= 30 && frame < 70 ? 1 : frame >= 70 && frame < 100 ? -1 : 0);
                 if (frame == 130) cat.Motion.PressJump();
@@ -78,7 +80,8 @@ public static class MikaMovementReview
             System.IO.File.WriteAllText($"{output}/playback.csv", csv.ToString());
             Debug.Log("Recorded 360 integrated Mika frames at 60 Hz: original course, controller, prefab and sprite presentation.");
         }
-        finally {
+        finally
+        {
             Time.fixedDeltaTime = oldFixed;
             camera.targetTexture = null; RenderTexture.active = oldTarget;
             target.Release(); Object.Destroy(target); Object.Destroy(pixels);

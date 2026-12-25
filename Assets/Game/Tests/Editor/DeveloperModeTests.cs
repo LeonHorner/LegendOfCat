@@ -38,7 +38,8 @@ public sealed class DeveloperModeTests
     public void TheSettingStaysHiddenUntilFiveVersionClicksUnlockIt()
     {
         Static("StartSession", false);
-        for (int click = 1; click < 5; click++) {
+        for (int click = 1; click < 5; click++)
+        {
             Assert.That(Static("RegisterVersionClick"), Is.False);
             Assert.That(ModeFlag("Unlocked"), Is.False, "click " + click);
         }
@@ -77,7 +78,8 @@ public sealed class DeveloperModeTests
         Assert.That(Static("Summary"), Is.EqualTo("DEV · invulnerable · fly"));
         Static("Toggle", Option("FlyCollision"));
         Assert.That(Static("Summary"), Does.Contain("fly without collision"));
-        foreach (var option in (Array)Mode.GetField("Options").GetValue(null)) {
+        foreach (var option in (Array)Mode.GetField("Options").GetValue(null))
+        {
             Assert.That(Static("Explanation", option), Is.Not.Empty, option.ToString());
             Assert.That(Static("Shortcut", option), Does.Match("^F[2-7]$"), option.ToString());
         }
@@ -149,7 +151,8 @@ public sealed class DeveloperModeTests
         var host = new GameObject("Developer jump test");
         var menu = (Behaviour)host.AddComponent(RuntimeType("StarterScreen"));
         menu.enabled = false;
-        try {
+        try
+        {
             Call(menu, "OpenLevel", "golden-river");
             var course = (Behaviour)Field(menu, "course");
             yield return null;
@@ -213,7 +216,9 @@ public sealed class DeveloperModeTests
             Assert.That(Read(run, "Checkpoint"), Is.EqualTo(0));
             Assert.That(State(1), Is.EqualTo("Unreached"));
             Assert.That(Read(run, "ElapsedSeconds"), Is.EqualTo(elapsed));
-        } finally {
+        }
+        finally
+        {
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);
             UnityEngine.Object.Destroy(host);
@@ -234,7 +239,8 @@ public sealed class DeveloperModeTests
         var host = new GameObject("Developer progress test");
         var menu = (Behaviour)host.AddComponent(RuntimeType("StarterScreen"));
         menu.enabled = false;
-        try {
+        try
+        {
             SetField(menu, "campaignProgressPath", path);
             Call(menu, "LoadCampaignProgress");
             // The run starts normally; developer mode is turned on in the middle of it.
@@ -253,7 +259,9 @@ public sealed class DeveloperModeTests
             Assert.That(Call(menu, "LevelSummary", "golden-river"), Is.Empty, "No completion or best time is recorded.");
             var summary = (string[])Call(menu, "CompletionSummary");
             Assert.That(summary.Last(), Is.EqualTo("Developer mode: this result was not saved."));
-        } finally {
+        }
+        finally
+        {
             Physics2D.simulationMode = mode;
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);

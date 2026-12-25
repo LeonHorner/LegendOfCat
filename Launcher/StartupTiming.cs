@@ -30,10 +30,16 @@ internal sealed class StartupTiming
     {
         if (!desktop || ci) return false;
         // Unrecognized tool modes opt out. Only ordinary player display overrides opt in.
-        for (int i = 0; i < args.Length; i++) {
-            switch (args[i].ToLowerInvariant()) {
-                case "-screen-width": case "-screen-height": case "-screen-fullscreen":
-                case "-monitor": case "-window-mode": case "-logfile":
+        for (int i = 0; i < args.Length; i++)
+        {
+            switch (args[i].ToLowerInvariant())
+            {
+                case "-screen-width":
+                case "-screen-height":
+                case "-screen-fullscreen":
+                case "-monitor":
+                case "-window-mode":
+                case "-logfile":
                     if (++i >= args.Length || args[i].StartsWith('-')) return false;
                     break;
                 case "-force-d3d11": case "-force-vulkan": case "-popupwindow": break;
