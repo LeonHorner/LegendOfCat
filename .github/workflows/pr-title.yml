@@ -15,4 +15,4 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - uses: LeonHorner/gantryline/pr-title@f6e1ee6ca02198ec7a6889657668b6debef10f02 # v1.2.0
+      - uses: LeonHorner/gantryline/pr-title@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
