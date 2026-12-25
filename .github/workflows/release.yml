@@ -49,7 +49,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: plan
-        uses: LeonHorner/gantryline/release-plan@f6e1ee6ca02198ec7a6889657668b6debef10f02 # v1.2.0
+        uses: LeonHorner/gantryline/release-plan@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
         with:
           channel: ${{ inputs.channel }}
           allow-minor: ${{ inputs.allow_minor }}
@@ -237,7 +237,7 @@ jobs:
           compression-level: 0 # installers and packages are compressed already
           retention-days: 7
       - name: Publish verified commit
-        uses: LeonHorner/gantryline/release-publish@f6e1ee6ca02198ec7a6889657668b6debef10f02 # v1.2.0
+        uses: LeonHorner/gantryline/release-publish@d7ef617a712e2f81de6468e6e137098bac4af1f7 # v1.3.0
         with:
           version: ${{ needs.plan.outputs.version }}
           files: ${{ steps.stage.outputs.files }}
