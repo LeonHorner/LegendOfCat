@@ -105,7 +105,7 @@ export function selectBetaPredecessor(releases, targetVersion) {
     .sort((a, b) => compareVersions(b.tag_name.slice(1), a.tag_name.slice(1)))[0] ?? null;
 }
 
-// The newest 100 releases always include the latest stable release and all of its betas.
+// A beta builds on the newest earlier release, which is always among the newest 100.
 function queryReleases() {
   return JSON.parse(github(['api', `repos/${REPOSITORY}/releases?per_page=100`]));
 }

@@ -80,6 +80,16 @@ static class BetaUpdateTests
         await Offers("0.9.0-beta.10", beta: true, "0.9.0", "The stable version follows its betas.", Repository[1..]);
         await Offers("0.10.0-beta.1", beta: false, null, "Turning beta updates off must not downgrade.");
 
+        // Any number of betas may follow a stable release, also across several pages of the GitHub list.
+        foreach (var count in new[] { 9, 10, 40, 100, 250 }) {
+            FakeGitHub.Release[] releases = [.. Betas("0.10.0", count), Repository[1], Repository[4]];
+            await Offers("0.8.0", beta: false, "0.9.0", $"{count} betas must not hide the stable version.", releases);
+            await Offers("0.8.0", beta: true, $"0.10.0-beta.{count}", $"The newest of {count} betas must be offered.", releases);
+            await Offers("0.10.0-beta.1", beta: false, null, "An installed beta stays until its stable version.", releases);
+        }
+        await Offers("0.8.0", beta: false, "0.9.0", "A release without an update feed must be skipped.",
+            [new("0.10.0", HasDelta: false, HasFeed: false), Repository[1], Repository[4]]);
+
         await UsesDeltas("0.8.0", beta: false, Repository, "0.9.0");
         await UsesDeltas("0.8.0", beta: true, Repository, "0.10.0-beta.1", "0.9.0");
         await UsesDeltas("0.8.0", beta: true, Repository[1..], "0.9.0");
@@ -89,8 +99,20 @@ static class BetaUpdateTests
         await UsesDeltas("0.9.0-beta.10", beta: false, Repository);
         await UsesDeltas("0.9.0-beta.10", beta: true, Repository);
         await UsesDeltas("0.8.0", beta: true, [Repository[2], new("0.9.0-beta.2", HasDelta: false), Repository[4]]);
-        Console.WriteLine("Launcher beta update checks passed (offers per channel, no downgrade, Delta chains).");
+
+        // Velopack applies at most ten Deltas. A longer chain needs only the newest version, so the check stays fast.
+        var ten = Betas("0.9.0", 10);
+        await UsesDeltas("0.8.0", beta: true, [.. ten, Repository[4]], [.. ten.Select(release => release.Version)]);
+        await UsesDeltas("0.8.0", beta: true, [.. Betas("0.9.0", 11), Repository[4]]);
+        await ReadsFeeds("0.8.0", beta: true, [.. ten, Repository[4]], 11);
+        await ReadsFeeds("0.8.0", beta: true, [.. Betas("0.9.0", 40), Repository[4]], 1);
+        await ReadsFeeds("0.8.0", beta: false, [.. Betas("0.10.0", 40), Repository[1], Repository[4]], 2);
+        Console.WriteLine("Launcher beta update checks passed (offers per channel, any number of betas, no downgrade, Delta chains).");
     }
+
+    // Newest first, as GitHub lists them.
+    static FakeGitHub.Release[] Betas(string version, int count) =>
+        [.. Enumerable.Range(1, count).Reverse().Select(number => new FakeGitHub.Release($"{version}-beta.{number}", HasDelta: true))];
 
     static async Task Offers(string installed, bool beta, string? expected, string message, FakeGitHub.Release[]? releases = null) =>
         await WithManager(installed, beta, releases ?? Repository, async (manager, _) => {
@@ -105,6 +127,12 @@ static class BetaUpdateTests
             var found = github.Packages.Where(file => file.EndsWith("-delta.nupkg")).Order().ToArray();
             var expected = versions.Select(version => FakeGitHub.Asset(version, "Delta").FileName).Order().ToArray();
             Check(found.SequenceEqual(expected), $"Installed {installed}, beta {beta}: expected Deltas [{string.Join(", ", expected)}], downloaded [{string.Join(", ", found)}].");
+        });
+
+    static async Task ReadsFeeds(string installed, bool beta, FakeGitHub.Release[] releases, int expected) =>
+        await WithManager(installed, beta, releases, async (manager, github) => {
+            await manager.CheckForUpdatesAsync();
+            Check(github.Feeds == expected, $"Installed {installed}, beta {beta}, {releases.Length} releases: expected {expected} feeds, read {github.Feeds}.");
         });
 
     static async Task WithManager(string installed, bool beta, FakeGitHub.Release[] releases, Func<UpdateManager, FakeGitHub, Task> test)
@@ -130,7 +158,8 @@ static class BetaUpdateTests
 
 sealed class FakeGitHub(FakeGitHub.Release[] releases) : IFileDownloader
 {
-    public sealed record Release(string Version, bool HasDelta);
+    public sealed record Release(string Version, bool HasDelta, bool HasFeed = true);
+    public int Feeds { get; private set; }
     public List<string> Packages { get; } = [];
 
     // Velopack skips Deltas that are larger than the full package.
@@ -147,18 +176,25 @@ sealed class FakeGitHub(FakeGitHub.Release[] releases) : IFileDownloader
     static IEnumerable<VelopackAsset> Assets(Release release) =>
         release.HasDelta ? [Asset(release.Version, "Full"), Asset(release.Version, "Delta")] : [Asset(release.Version, "Full")];
 
-    public Task<string> DownloadString(string url, IDictionary<string, string>? headers = null, double timeout = 30) =>
-        Task.FromResult(JsonSerializer.Serialize(releases.Select((release, index) => new {
+    // Pages the list like the GitHub API: 30 entries by default, at most 100.
+    public Task<string> DownloadString(string url, IDictionary<string, string>? headers = null, double timeout = 30)
+    {
+        var query = new Uri(url).Query.TrimStart('?').Split('&').Select(part => part.Split('=')).ToDictionary(part => part[0], part => int.Parse(part[1]));
+        int size = Math.Min(query.GetValueOrDefault("per_page", 30), 100), page = query.GetValueOrDefault("page", 1);
+        return Task.FromResult(JsonSerializer.Serialize(releases.Select((release, index) => new {
             name = "v" + release.Version,
+            tag_name = "v" + release.Version,
             prerelease = release.Version.Contains("-beta."),
             published_at = new DateTime(2026, 12, 23, 0, 0, 0, DateTimeKind.Utc).AddDays(-index),
-            assets = Assets(release).Select(asset => asset.FileName).Append("releases.win.json")
+            assets = Assets(release).Select(asset => asset.FileName).Concat(release.HasFeed ? ["releases.win.json"] : [])
                 .Select(file => new { name = file, browser_download_url = $"https://unused.invalid/{release.Version}/{file}" })
-        })));
+        }).Skip((page - 1) * size).Take(size)));
+    }
 
     public Task<byte[]> DownloadBytes(string url, IDictionary<string, string>? headers = null, double timeout = 30)
     {
         var release = releases.Single(release => url == $"https://unused.invalid/{release.Version}/releases.win.json");
+        Feeds++;
         return Task.FromResult(JsonSerializer.SerializeToUtf8Bytes(new {
             Assets = Assets(release).Select(asset => new { asset.PackageId, Version = asset.Version.ToString(),
                 Type = asset.Type.ToString(), asset.FileName, asset.SHA1, asset.SHA256, asset.Size })
