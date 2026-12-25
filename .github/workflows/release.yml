@@ -43,7 +43,7 @@ jobs:
             echo "::error::Configure UNITY_EMAIL and UNITY_PASSWORD for GameCI account activation before releasing."
             exit 1
           }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -58,7 +58,7 @@ jobs:
           ci-check: Main validation
       # The notes must be final before the build, because the game contains them.
       - name: Fetch planned release notes
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: artifacts/release-notes
@@ -67,7 +67,7 @@ jobs:
           VERSION: ${{ steps.plan.outputs.version }}
         run: node tools/bundled-release-notes.mjs plan artifacts/release-notes "$VERSION"
       - name: Keep the final release notes for bundling and publication
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: artifacts/release-notes
@@ -88,21 +88,21 @@ jobs:
             platform: linux
             player: LegendOfCat
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@v6
         with:
           path: Library
           key: unity-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}-${{ github.sha }}
           restore-keys: |
             unity-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}-
       - name: Fetch planned release notes
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: release-notes
-      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+      - uses: game-ci/unity-builder@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -113,7 +113,7 @@ jobs:
           versioning: Custom
           version: ${{ needs.plan.outputs.version }}
           customParameters: -releaseVersion ${{ needs.plan.outputs.version }} -releaseNotes release-notes/release-notes.json -releaseOutput build/${{ matrix.platform }}/Game/${{ matrix.player }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         with:
           name: player-${{ matrix.platform }}
           path: build/${{ matrix.platform }}/Game
@@ -139,22 +139,22 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: dotnet tool restore
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8
         with:
           name: player-${{ matrix.platform }}
           path: publish/Game
       - name: Fetch planned release notes
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: artifacts/release-notes
@@ -180,7 +180,7 @@ jobs:
           ./tools/smoke-test.ps1 -Executable 'publish/${{ matrix.executable }}' -LogPath 'artifacts/smoke/${{ matrix.platform }}.log' -VirtualDisplay:($IsLinux)
       - name: Preserve startup diagnostics
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-${{ matrix.platform }}
           path: artifacts/smoke
@@ -204,7 +204,7 @@ jobs:
         run: ./tools/check-package-icons.ps1 -PackageDirectory 'artifacts/releases/${{ matrix.platform }}'
       - name: Verify Delta reconstruction and release feed
         run: node tools/delta-release.mjs finalize ${{ matrix.platform }} ${{ needs.plan.outputs.version }} artifacts/releases/${{ matrix.platform }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.platform }}
           path: artifacts/releases
@@ -217,11 +217,11 @@ jobs:
       contents: write # create the tag and the GitHub Release
       actions: read # download the files of this run
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8
         with:
           pattern: package-*
           merge-multiple: true
@@ -229,7 +229,7 @@ jobs:
       - name: Stage clean player downloads and update packages
         id: stage
         run: node tools/release-assets.mjs artifacts/releases artifacts/published ${{ needs.plan.outputs.version }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7
         with:
           name: published
           path: artifacts/published

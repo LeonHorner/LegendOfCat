@@ -260,7 +260,7 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.deepEqual(prWorkflow.jobs.startup.strategy.matrix.include.map(({ os }) => os), ['windows-2022', 'ubuntu-22.04']);
   const scopeRulesCheckout = prWorkflow.jobs.preflight.steps.find(step => step.name === 'Read validation scope rules from main');
   assert.equal(scopeRulesCheckout.with.ref, '${{ steps.pr.outputs.base }}', 'Scope rules must come from main, not the PR');
-  assert.equal(prWorkflow.jobs.preflight.steps[0].id, 'pr');
+  assert.equal(prWorkflow.jobs.preflight.steps[0].uses, 'actions/github-script@v9');
   assert.match(prWorkflow.jobs.reuse.if, /head\.repo\.full_name == github\.repository/, 'Forks must not reach the Unity secrets');
 });
 
@@ -321,26 +321,30 @@ test('release checks and builds both platforms before publishing artifacts', () 
     step.name === 'Publish verified commit'));
 });
 
-test('workflows use only reviewed actions, each pinned to a commit', () => {
-  const reviewed = new Set([
-    'actions/checkout',
-    'actions/cache',
-    'actions/setup-node',
-    'actions/setup-dotnet',
-    'actions/upload-artifact',
-    'actions/download-artifact',
-    'actions/github-script',
-    'actions/dependency-review-action',
-    'game-ci/unity-builder',
-    'game-ci/unity-test-runner'
+test('all referenced GitHub and GameCI actions use reviewed Node.js 24-capable releases', () => {
+  const versions = new Map([
+    ['actions/checkout', 'v7'],
+    ['actions/cache', 'v6'],
+    ['actions/setup-node', 'v7'],
+    ['actions/setup-dotnet', 'v6'],
+    ['actions/upload-artifact', 'v7'],
+    ['actions/download-artifact', 'v8'],
+    ['actions/github-script', 'v9'],
+    ['game-ci/unity-builder', 'v6'],
+    ['game-ci/unity-test-runner', 'v4.4.0']
   ]);
   for (const workflow of allWorkflows) {
     for (const [jobName, job] of Object.entries(workflow.jobs)) {
       for (const step of job.steps) {
         if (!step.uses) continue;
-        const [action, commit] = step.uses.split('@');
-        assert.ok(action.startsWith('LeonHorner/gantryline/') || reviewed.has(action), `Unreviewed action ${step.uses} in ${jobName}`);
-        assert.match(commit, /^[0-9a-f]{40}$/, `${jobName}: ${action}`);
+        const action = step.uses.split('@')[0];
+        if (action.startsWith('LeonHorner/gantryline/')) {
+          // Gantryline updates these references itself, always to a released commit.
+          assert.match(step.uses, /@[0-9a-f]{40}$/, `${jobName}: ${action}`);
+          continue;
+        }
+        assert.ok(versions.has(action), `Unreviewed action ${step.uses} in ${jobName}`);
+        assert.equal(step.uses, `${action}@${versions.get(action)}`, `${jobName}: ${action}`);
       }
     }
   }
