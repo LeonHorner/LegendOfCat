@@ -132,6 +132,11 @@ only together with an intentional tuning change, in the same pull request and
 with the rationale. Never update a reference value or fixture to make a
 refactoring pass.
 
+`MovementMetricsTests` and `LevelMetricsTests` hold the reference values for
+movement feel, the camera delay and the reach of every jump. An intentional
+tuning change updates them in the same pull request, with the rationale in the
+comment next to the value and in the pull request text.
+
 ## Readability over reuse
 
 Tests are not protected by other tests, so they must be obvious. Prefer
@@ -168,6 +173,8 @@ using (var level = LevelTesting.Load("golden-river")) {   // in Play mode
 - `StartAt` starts at a position as if Mika had walked there. `PlaceMika` only
   sets her down and keeps the run and the lifts going. `Attach` plays a level
   that a menu already opened.
+- `LevelTesting.LoadGround` puts Mika alone on plain blocks. It works in Edit
+  mode and takes milliseconds; use it for movement that needs no level.
 - `LevelDescription` lists segments, platforms, checkpoints, the finish,
   hazards and curiosities in level coordinates. Every later level exposes the
   same description, so route and reachability tests work without

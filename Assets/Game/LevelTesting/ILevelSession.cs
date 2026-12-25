@@ -1,32 +1,38 @@
 using System;
 using UnityEngine;
 
-// One level played step by step: set the input, call Step, read the state. Nothing advances between
-// steps, so the same input always gives the same run. All positions are in level coordinates.
-public interface ILevelSession : IDisposable
+// Mika played step by step: set the input, call Step, read the state. Nothing advances between
+// steps, so the same input always gives the same run.
+public interface IMikaSession : IDisposable
 {
-    LevelDescription Description { get; }
-
     // Input. Move and the jump button hold until changed, like a real controller.
     void Move(float axis);
     void PressJump();
     void ReleaseJump();
+    // Puts Mika at rest at a position without changing the run or the moving platforms, for example
+    // to land on a lift at a chosen point of its cycle.
+    void PlaceMika(Vector2 position);
+
+    // Advances everything the session plays by one fixed step.
+    void Step();
+    float StepSeconds { get; }
+
+    MikaState Mika { get; }
+}
+
+// One whole level: its description, run state and camera. All positions are in level coordinates.
+public interface ILevelSession : IMikaSession
+{
+    LevelDescription Description { get; }
+
     void TogglePause();
     void RetryCheckpoint();
     void RestartRun();
     // Starts at a position as if Mika had walked there, with the checkpoints before it reached.
     void StartAt(Vector2 position);
-    // Puts Mika at rest at a position without changing the run or the moving platforms, for example
-    // to land on a lift at a chosen point of its cycle.
-    void PlaceMika(Vector2 position);
     // Replaces the source of every random gameplay outcome, such as the shark roll.
     void UseRandom(System.Random source);
 
-    // Advances input, physics, run state and camera by one fixed step.
-    void Step();
-    float StepSeconds { get; }
-
-    MikaState Mika { get; }
     RunState Run { get; }
     // The visible part of the level.
     Rect CameraView { get; }
