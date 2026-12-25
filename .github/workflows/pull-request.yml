@@ -3,6 +3,9 @@ on:
   pull_request:
     # Title and description edits do not restart this validation; pr-title.yml checks the title.
     types: [opened, reopened, ready_for_review, synchronize, converted_to_draft]
+  # main runs only what the merged PR has not already passed with exactly the same content.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -13,17 +16,40 @@ permissions:
   contents: read
   statuses: write
 concurrency:
-  group: pr-validation-${{ github.event.pull_request.number || inputs.pr_number }}
-  cancel-in-progress: true
+  group: pr-validation-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
+  reuse:
+    name: Reuse PR results
+    # Skip Draft pushes and untrusted forks; still invalidate when a ready PR becomes Draft.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || github.event.action == 'converted_to_draft'))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      reused: ${{ steps.reuse.outputs.reused }}
+    steps:
+      - id: reuse
+        uses: LeonHorner/gantryline/reuse-checks@d6a5c30b1441828fba43816c7614ec33706398b7 # v1.0.0
+        with:
+          jobs: |
+            PR preflight
+            Unity tests
+            Build
+            Startup smoke
+            Package
   preflight:
     name: PR preflight
-    # Skip Draft pushes and untrusted forks; still invalidate when a ready PR becomes Draft.
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || github.event.action == 'converted_to_draft'))
+    needs: reuse
+    if: needs.reuse.outputs.reused != 'true'
     runs-on: ubuntu-22.04
     outputs:
       number: ${{ steps.pr.outputs.number }}
       sha: ${{ steps.pr.outputs.sha }}
+      tested: ${{ steps.pr.outputs.tested }}
       base: ${{ steps.pr.outputs.base }}
       scope: ${{ steps.scope.outputs.scope }}
     steps:
@@ -34,6 +60,12 @@ jobs:
           PR_NUMBER: ${{ inputs.pr_number }}
         with:
           script: |
+            // main is tested as it is.
+            if (context.eventName === 'push') {
+              core.setOutput('tested', context.sha);
+              core.setOutput('base', context.payload.before);
+              return;
+            }
             // The same exact-head validation path handles manual and ready-PR events.
             const input = process.env.PR_NUMBER;
             const number = context.eventName === 'workflow_dispatch'
@@ -47,7 +79,6 @@ jobs:
             }
             core.setOutput('number', String(number));
             core.setOutput('sha', pr.head.sha);
-            core.setOutput('base', pr.base.sha);
             await github.rest.repos.createCommitStatus({
               ...context.repo, sha: pr.head.sha, state: 'pending', context: 'merge-ready',
               description: 'Validating the exact PR revision, Unity tests and both builds.',
@@ -56,16 +87,19 @@ jobs:
             if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main') {
               throw new Error('Use an open, ready PR targeting main; Draft PRs are not merge-ready.');
             }
-            const {data: comparison} = await github.rest.repos.compareCommitsWithBasehead({
-              ...context.repo, basehead: pr.base.sha + '...' + pr.head.sha
-            });
-            if (comparison.behind_by !== 0) {
-              throw new Error('Merge main into the feature branch before validation; never rebase published branches.');
+            // Test the result of the merge with main, so a branch may be behind main.
+            const tested = context.eventName === 'pull_request' ? context.sha : pr.merge_commit_sha;
+            if (pr.mergeable === false || !tested) throw new Error('Resolve the conflicts with main, then prepare merge again.');
+            const {data: merge} = await github.rest.git.getCommit({...context.repo, commit_sha: tested});
+            if (merge.parents[1]?.sha !== pr.head.sha) {
+              throw new Error('The PR changed; prepare merge again.');
             }
+            core.setOutput('tested', tested);
+            core.setOutput('base', merge.parents[0].sha);
       - name: Check CI workflow contracts
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.pr.outputs.sha }}
+          ref: ${{ steps.pr.outputs.tested }}
       # The scope rules come from main, so a PR cannot loosen the rules that judge it.
       - name: Read validation scope rules from main
         uses: actions/checkout@v7
@@ -81,11 +115,12 @@ jobs:
           SCOPE_RULES: ${{ github.workspace }}/base/tools/pr-scope.mjs
         with:
           script: |
+            // main always runs everything that it cannot reuse.
             // docs: documentation only; game: Unity tests, builds and startup; full: also packaging and updates.
             const { existsSync } = require('node:fs');
             const { pathToFileURL } = require('node:url');
             let scope = 'full';
-            if (existsSync(process.env.SCOPE_RULES)) {
+            if (context.eventName !== 'push' && existsSync(process.env.SCOPE_RULES)) {
               const { classify } = await import(pathToFileURL(process.env.SCOPE_RULES).href);
               const files = await github.paginate(github.rest.pulls.listFiles, {
                 ...context.repo, pull_number: Number(process.env.PR_NUMBER), per_page: 100
@@ -139,7 +174,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.preflight.outputs.sha }}
+          ref: ${{ needs.preflight.outputs.tested }}
       - uses: actions/cache@v6
         with:
           path: Library
@@ -181,7 +216,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.preflight.outputs.sha }}
+          ref: ${{ needs.preflight.outputs.tested }}
       - uses: actions/cache@v6
         with:
           path: Library
@@ -224,7 +259,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.preflight.outputs.sha }}
+          ref: ${{ needs.preflight.outputs.tested }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
@@ -280,7 +315,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.preflight.outputs.sha }}
+          ref: ${{ needs.preflight.outputs.tested }}
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
@@ -363,7 +398,6 @@ jobs:
         env:
           PR_NUMBER: ${{ needs.preflight.outputs.number }}
           CHECKED_SHA: ${{ needs.preflight.outputs.sha }}
-          CHECKED_BASE: ${{ needs.preflight.outputs.base }}
           SCOPE: ${{ needs.preflight.outputs.scope }}
           PREFLIGHT: ${{ needs.preflight.result }}
           TEST: ${{ needs.test.result }}
@@ -375,14 +409,7 @@ jobs:
             const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: Number(process.env.PR_NUMBER)});
             const unchanged = pr.state === 'open' && !pr.draft && pr.base.ref === 'main' &&
               pr.head.repo?.full_name === context.repo.owner + '/' + context.repo.repo &&
-              pr.head.sha === process.env.CHECKED_SHA && pr.base.sha === process.env.CHECKED_BASE;
-            let currentWithBase = false;
-            if (unchanged) {
-              const {data: comparison} = await github.rest.repos.compareCommitsWithBasehead({
-                ...context.repo, basehead: pr.base.sha + '...' + pr.head.sha
-              });
-              currentWithBase = comparison.behind_by === 0;
-            }
+              pr.head.sha === process.env.CHECKED_SHA;
             // The preflight scope decides which jobs are required; an unknown scope requires all of them.
             const scope = ['docs', 'game'].includes(process.env.SCOPE) ? process.env.SCOPE : 'full';
             const required = {
@@ -392,7 +419,7 @@ jobs:
             }[scope];
             const optional = ['TEST', 'BUILD', 'STARTUP', 'PACKAGE'].filter(name => !required.includes(name));
             // Failure or cancellation is never success. Jobs outside the scope may only be skipped or pass.
-            const passed = unchanged && currentWithBase &&
+            const passed = unchanged &&
               required.every(name => process.env[name] === 'success') &&
               optional.every(name => ['skipped', 'success'].includes(process.env[name]));
             const checked = { docs: 'documentation checks', game: 'Unity tests, builds and startup', full: 'tests, builds, startup, packages and updates' }[scope];
@@ -403,4 +430,19 @@ jobs:
               target_url: context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId
             });
             if (!passed) core.setFailed('Merge readiness was not granted.');
-
+  main:
+    name: Main validation
+    # Required jobs on main succeed, or are skipped because the merged PR already passed them.
+    if: always() && github.event_name == 'push'
+    needs: [reuse, preflight, test, build, startup, package]
+    runs-on: ubuntu-22.04
+    steps:
+      - env:
+          RESULTS: ${{ needs.reuse.outputs.reused == 'true' && needs.reuse.result || join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::A required job did not succeed: $RESULTS"
+              exit 1
+            fi
+          done
