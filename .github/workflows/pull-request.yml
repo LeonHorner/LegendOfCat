@@ -127,7 +127,7 @@ jobs:
       - name: Run CI workflow contract tests
         run: node --test tools/ci-workflow.test.mjs tools/pr-scope.test.mjs
       - name: Check agent skill pointers
-        run: node tools/sync-claude-skills.mjs --check
+        run: node .agents/sync-skills.mjs --check
       - name: Check bundled release notes
         run: node --test tools/bundled-release-notes.test.mjs
       - name: Check release download contracts
