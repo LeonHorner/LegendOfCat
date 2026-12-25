@@ -37,7 +37,6 @@ function mock(options = {}) {
     draft: false,
     title: 'ci: automate PR checks',
     mergeable: true,
-    merge_commit_sha: 'test-merge',
     base: { ref: 'main', sha: 'main-commit' },
     head: { sha: 'pr-commit', repo: { full_name: 'LeonHorner/LegendOfCat' } }
   });
@@ -71,9 +70,9 @@ function mock(options = {}) {
     },
     context: {
       repo: { owner: 'LeonHorner', repo: 'LegendOfCat' },
-      eventName: options.eventName ?? 'workflow_dispatch',
-      sha: options.eventName ? 'event-commit' : 'main-commit',
-      payload: { before: 'previous-main', pull_request: options.eventName === 'pull_request' ? pr : { number: pr.number } },
+      eventName: options.eventName ?? 'pull_request',
+      sha: options.eventName === 'push' ? 'pushed-commit' : 'test-merge',
+      payload: { before: 'previous-main', pull_request: options.eventName === 'push' ? undefined : pr },
       serverUrl: 'https://github.com',
       runId: 321
     },
@@ -84,7 +83,7 @@ function mock(options = {}) {
     },
     process: {
       env: {
-        PR_NUMBER: options.input ?? '32',
+        PR_NUMBER: '32',
         CHECKED_SHA: 'pr-commit',
         SCOPE: options.scope ?? 'full',
         SCOPE_RULES: options.rules ?? scopeRules,
@@ -105,14 +104,7 @@ test('preflight uses the exact PR head and marks it pending', async () => {
   });
   assert.equal(r.statuses.at(-1).state, 'pending');
   assert.equal(r.statuses.at(-1).sha, 'pr-commit');
-  assert.equal(r.statuses.at(-1).context, 'merge-ready');
-});
-
-test('automatic PR event reads the event PR number', async () => {
-  const r = mock({ eventName: 'pull_request', input: '' });
-  await runPreflight(r.github, r.context, r.core, r.process);
-  assert.equal(r.outputs.number, '32');
-  assert.equal(r.outputs.tested, 'event-commit', 'The merge commit of the event is tested.');
+  assert.equal(r.statuses.at(-1).context, 'ci');
 });
 
 test('a branch behind main is tested as its merge with main', async () => {
@@ -125,16 +117,8 @@ test('a branch behind main is tested as its merge with main', async () => {
 test('main is tested as it is, without a status for a PR', async () => {
   const r = mock({ eventName: 'push' });
   await runPreflight(r.github, r.context, r.core, r.process);
-  assert.deepEqual(r.outputs, { tested: 'event-commit', base: 'previous-main' });
+  assert.deepEqual(r.outputs, { tested: 'pushed-commit', base: 'previous-main' });
   assert.deepEqual(r.statuses, []);
-});
-
-test('manual preflight rejects invalid PR numbers before reading an issue', async () => {
-  for (const input of ['', '0', '-1', '01', 'abc', '1.5', '9007199254740992']) {
-    const r = mock({ input });
-    await assert.rejects(runPreflight(r.github, r.context, r.core, r.process), undefined, input);
-    assert.deepEqual(r.statuses, [], input);
-  }
 });
 
 test('preflight rejects closed PRs and unexpected target branches', async () => {
@@ -152,7 +136,6 @@ test('draft, conflicting, changed and external PRs are not approved in preflight
   for (const options of [
     { pr: { draft: true } },
     { pr: { mergeable: false } },
-    { pr: { merge_commit_sha: null } },
     { mergeParents: [{ sha: 'main-commit' }, { sha: 'older-pr-commit' }] },
     { pr: { head: { sha: 'pr-commit', repo: { full_name: 'external/LegendOfCat' } } } }
   ]) {
@@ -257,7 +240,7 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.deepEqual(prWorkflow.on.pull_request.types, [
     'opened', 'reopened', 'ready_for_review', 'synchronize', 'converted_to_draft'
   ]);
-  assert.equal(prWorkflow.on.workflow_dispatch.inputs.pr_number.required, true);
+  assert.deepEqual(Object.keys(prWorkflow.on).sort(), ['pull_request', 'push'], 'A manual run would leave a skipped main result.');
   assert.deepEqual(prWorkflow.on.push, { branches: ['main'] });
   assert.equal(prWorkflow.concurrency['cancel-in-progress'], "${{ github.event_name != 'push' }}");
   assert.equal(prWorkflow.jobs.preflight.needs, 'reuse');
@@ -278,10 +261,12 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   const scopeRulesCheckout = prWorkflow.jobs.preflight.steps.find(step => step.name === 'Read validation scope rules from main');
   assert.equal(scopeRulesCheckout.with.ref, '${{ steps.pr.outputs.base }}', 'Scope rules must come from main, not the PR');
   assert.equal(prWorkflow.jobs.preflight.steps[0].uses, 'actions/github-script@v9');
-  assert.deepEqual(prWorkflow.jobs.preflight.steps[0].env, {
-    PR_NUMBER: '${{ inputs.pr_number }}'
-  });
   assert.match(prWorkflow.jobs.reuse.if, /head\.repo\.full_name == github\.repository/, 'Forks must not reach the Unity secrets');
+});
+
+test('no job shares the name of the required status', () => {
+  const names = Object.entries(prWorkflow.jobs).map(([id, job]) => job.name ?? id);
+  assert.ok(!names.includes('ci'), 'A skipped job counts as passed and would admit forks without tests.');
 });
 
 test('release is manual and publishing is gated on required jobs', () => {

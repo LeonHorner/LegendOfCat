@@ -27,18 +27,18 @@ Agree on a small interface, an integration owner or dependency sequencing when c
 do not independently edit another feature's entry point or metadata. See AGENTS.md for the full rules.
 
 ## Prepare a merge
-Draft PRs do not trigger full CI. Ready-for-review PRs automatically run **Prepare merge** on opening, reopening, becoming ready and new commits. Title and description edits do not restart it; the separate **PR title** workflow checks the title within seconds and sets the `pr-title` status. A new run for the same PR cancels the older one, never another PR's run. There is no automatic merge.
+Draft PRs do not trigger full CI. Ready-for-review PRs automatically run **CI** on opening, reopening, becoming ready and new commits. Title and description edits do not restart it; the separate **PR title** workflow checks the title within seconds and sets the `pr-title` status. A new run for the same PR cancels the older one, never another PR's run. There is no automatic merge.
 
 1. Review newly merged PRs, merge current main normally into the feature branch, and preserve both features when resolving conflicts. Inspect the relevant end-to-end behavior and update PR integration/risk notes without rewriting published history.
 2. Finish documentation/self-review and mark the PR **Ready for review**. This triggers automatic validation; subsequent pushes and normal `main` merges trigger a fresh run. Draft work remains unvalidated.
-3. If the automatic workflow did not run, use **Actions > Prepare merge** and enter the PR number. CLI fallback: `gh workflow run pull-request.yml -f pr_number=123`. Do not start both unnecessarily. Agents ask before starting it.
+3. If the automatic workflow did not run, convert the PR to Draft and mark it ready again. If a job failed for a reason outside the PR, re-run the failed jobs from the PR's checks.
 4. Preflight checks the live PR and decides the validation scope from the changed files (see [CI validation](ci-validation.md#validation-scope)). Unity tests, the Windows/Linux player builds and the Windows/Linux startup smoke test run for every code change, all on the merge of the exact PR head with `main`. Installer and update packaging and the update tests run when packaging, the launcher, tools, workflows or settings change.
-5. After every required job passes, the final gate rechecks the PR revision and marks **merge-ready** on the exact head. Tests and logs remain as downloadable workflow artifacts. A changed PR, failed or skipped required job cannot grant readiness.
+5. After every required job passes, the final gate rechecks the PR revision and sets the status **ci** to success on the exact head. Tests and logs remain as downloadable workflow artifacts. A changed PR, failed or skipped required job cannot grant readiness.
 6. Merge only when explicitly authorized: `gh pr merge 123 --squash --delete-branch --match-head-commit <validated-sha>`.
 
 See [CI validation and measurements](ci-validation.md) for the trigger, safety and performance contracts.
 
-Main requires a PR, resolved conversations, the merge-ready and pr-title statuses and one approving review from a maintainer other than the PR author. A new commit dismisses earlier approvals.
+Main requires a PR, resolved conversations, the ci and pr-title statuses and one approving review from a maintainer other than the PR author. A new commit dismisses earlier approvals.
 Normal merge commits and rebase merges into main are disabled. Force-pushes and deletion of main are blocked. Repository administrators can bypass these rules.
 Agents must never force-push any branch. Feature branches may merge main normally to update their base.
 A requested issue implementation stops at a ready PR with final validation results; it does not imply permission to merge or release.
@@ -222,8 +222,8 @@ assertions as a substitute.
 The authoritative application icon is tools/icon.ico. Regenerate its lossless PNG
 variant with `node tools/application-icon.mjs`; do not edit the variant independently.
 BuildGame configures default/standalone icons before automated player builds, and
-Launcher.csproj embeds the original ICO. Both Prepare merge and Release package
-Windows installers/shortcuts and Linux AppImages using these icons. Prepare merge
+Launcher.csproj embeds the original ICO. Both CI and Release package
+Windows installers/shortcuts and Linux AppImages using these icons. CI
 packages are validation artifacts and never publish a release.
 
 
@@ -247,7 +247,7 @@ the pinned Velopack implementation. Progress messages are limited to four byte-o
 updates per second, plus existing percentage/transfer-boundary notifications.
 
 
-The native downloader integration checks run on Windows and Linux in Prepare merge:
+The native downloader integration checks run on Windows and Linux in CI:
 `dotnet run --project tools/LauncherProgressTests/LauncherProgressTests.csproj --configuration Release`.
 They drive the actual pinned downloader override with in-memory HTTP responses
 without Content-Length, concurrent Delta files, full fallback and repeated attempts;

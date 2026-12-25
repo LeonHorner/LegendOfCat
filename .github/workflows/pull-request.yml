@@ -1,4 +1,4 @@
-name: Prepare merge
+name: CI
 on:
   pull_request:
     # Title and description edits do not restart this validation; pr-title.yml checks the title.
@@ -6,23 +6,17 @@ on:
   # main runs only what the merged PR has not already passed with exactly the same content.
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      pr_number:
-        description: PR number to validate before squash merge
-        required: true
-        type: string
 permissions:
   contents: read
   statuses: write
 concurrency:
-  group: pr-validation-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  group: pr-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
   reuse:
     name: Reuse PR results
     # Skip Draft pushes and untrusted forks; still invalidate when a ready PR becomes Draft.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || github.event.action == 'converted_to_draft'))
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (!github.event.pull_request.draft || github.event.action == 'converted_to_draft'))
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     permissions:
@@ -56,8 +50,6 @@ jobs:
       - name: Resolve exact PR revision
         id: pr
         uses: actions/github-script@v9
-        env:
-          PR_NUMBER: ${{ inputs.pr_number }}
         with:
           script: |
             // main is tested as it is.
@@ -66,12 +58,7 @@ jobs:
               core.setOutput('base', context.payload.before);
               return;
             }
-            // The same exact-head validation path handles manual and ready-PR events.
-            const input = process.env.PR_NUMBER;
-            const number = context.eventName === 'workflow_dispatch'
-              ? (/^[1-9][0-9]*$/.test(input) ? Number(input) : NaN)
-              : context.payload.pull_request?.number;
-            if (!Number.isSafeInteger(number) || number < 1) throw new Error('A valid PR number is required.');
+            const number = context.payload.pull_request.number;
             const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: number});
             const repository = context.repo.owner + '/' + context.repo.repo;
             if (pr.head.repo?.full_name !== repository) {
@@ -80,19 +67,19 @@ jobs:
             core.setOutput('number', String(number));
             core.setOutput('sha', pr.head.sha);
             await github.rest.repos.createCommitStatus({
-              ...context.repo, sha: pr.head.sha, state: 'pending', context: 'merge-ready',
+              ...context.repo, sha: pr.head.sha, state: 'pending', context: 'ci',
               description: 'Validating the exact PR revision, Unity tests and both builds.',
               target_url: context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId
             });
             if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main') {
-              throw new Error('Use an open, ready PR targeting main; Draft PRs are not merge-ready.');
+              throw new Error('Use an open, ready PR targeting main; Draft PRs are not validated.');
             }
             // Test the result of the merge with main, so a branch may be behind main.
-            const tested = context.eventName === 'pull_request' ? context.sha : pr.merge_commit_sha;
-            if (pr.mergeable === false || !tested) throw new Error('Resolve the conflicts with main, then prepare merge again.');
+            const tested = context.sha;
+            if (pr.mergeable === false) throw new Error('Resolve the conflicts with main.');
             const {data: merge} = await github.rest.git.getCommit({...context.repo, commit_sha: tested});
             if (merge.parents[1]?.sha !== pr.head.sha) {
-              throw new Error('The PR changed; prepare merge again.');
+              throw new Error('The PR changed; the run of its newest commit decides.');
             }
             core.setOutput('tested', tested);
             core.setOutput('base', merge.parents[0].sha);
@@ -389,7 +376,8 @@ jobs:
           path: artifacts/releases
           retention-days: 1
   gate:
-    name: Record merge readiness
+    # Sets the required status `ci`. A job of that name would be skipped for Drafts and forks, and a skipped check counts as passed.
+    name: Record CI result
     if: always() && needs.preflight.outputs.sha != ''
     needs: [preflight, test, build, startup, package]
     runs-on: ubuntu-22.04
@@ -425,11 +413,11 @@ jobs:
             const checked = { docs: 'documentation checks', game: 'Unity tests, builds and startup', full: 'tests, builds, startup, packages and updates' }[scope];
             await github.rest.repos.createCommitStatus({
               ...context.repo, sha: process.env.CHECKED_SHA,
-              state: passed ? 'success' : 'failure', context: 'merge-ready',
-              description: passed ? 'Exact PR revision passed ' + checked + '.' : 'Validation failed or the PR changed; prepare merge again.',
+              state: passed ? 'success' : 'failure', context: 'ci',
+              description: passed ? 'Exact PR revision passed ' + checked + '.' : 'Validation failed or the PR changed.',
               target_url: context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId
             });
-            if (!passed) core.setFailed('Merge readiness was not granted.');
+            if (!passed) core.setFailed('The PR did not pass CI.');
   main:
     name: Main validation
     # Required jobs on main succeed, or are skipped because the merged PR already passed them.

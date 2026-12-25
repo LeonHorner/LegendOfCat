@@ -16,12 +16,12 @@ relationships for issue dependencies; do not duplicate dependency graphs in issu
 Describe documentation and asset-provenance updates.
 
 ## Final validation
-Do not run tests after every commit. Once the feature is complete, run Actions > Prepare merge with this PR number.
+Do not run tests after every commit. Once the feature is complete, mark the PR ready; CI then runs automatically.
 Record the workflow URL and validated head SHA. Never claim skipped or failed checks passed.
 New commits or a changed base require final validation again.
 
 ## Merge requirements
 - English Conventional Commit title describing the full feature.
 - Complete feature, updated documentation, and resolved conversations.
-- Successful merge-ready and pr-title statuses on the exact revision.
+- Successful ci and pr-title statuses on the exact revision.
 - Squash merge only after explicit authorization; never force-push.

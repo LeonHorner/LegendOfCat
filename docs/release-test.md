@@ -8,8 +8,8 @@ release merely to exercise the updater; use the next small, real fix for N+1.
 
 ## Preparation
 
-- Finish the feature PR, merge current main normally and mark the PR ready. Automatic `Prepare merge`
-  validation (manual `pull-request.yml`/`pr_number=<number>` fallback) checks the exact head SHA.
+- Finish the feature PR, merge current main normally and mark the PR ready. The automatic `CI`
+  validation checks the exact head SHA.
   Every Unity test and both player/helper builds must pass before an explicitly authorized squash merge.
 - Record the workflow URL, commit, tag, package names, OS version and installation location.
 - Reserve a Windows desktop and a Linux desktop or graphical VM. Docker payload smoke tests
@@ -47,7 +47,7 @@ release merely to exercise the updater; use the next small, real fix for N+1.
 
 ## Version N+1: installed update
 
-1. Deliver a small real visible fix through its own ready PR and exact-revision `Prepare merge`
+1. Deliver a small real visible fix through its own ready PR and exact-revision `CI`
    validation. After separately authorized merge and release, record the new tag as N+1.
 2. Start installed N while online. Verify one pop-up for N+1 with Update now and Later.
    If N is an older release with the original Velopack installer/AppImage names,
@@ -87,7 +87,7 @@ after its 60-second wait fails. The Windows path remains separate.
 1. `node --test tools/linux-update-supervisor.test.mjs` executes the real POSIX
    supervisor with genuine Linux child PIDs; it checks readiness, ordering,
    timeouts, errors and safe argv handling. It uses a fake native updater.
-2. The Linux native `package` job in `Prepare merge` builds local
+2. The Linux native `package` job in `CI` builds local
    `0.0.1`/`0.0.2` packages and, if the runner supports FUSE, mounts a real
    old AppImage, tears down the old mount while the supervisor is running,
    applies a real full update with the staged Velopack `UpdateNix`, and
