@@ -4,16 +4,21 @@ Maintainer documentation. Do not trigger or publish a release without an explici
 
 ## Release
 Configure GitHub Actions secrets `UNITY_EMAIL` and `UNITY_PASSWORD` for Unity Personal account activation in GameCI. No machine-bound `UNITY_LICENSE` file is required or passed to the workflows. GameCI uses account activation when only these credentials are provided. Ensure each CI job releases its temporary Unity activation normally; do not suppress activation or license return.
-Run **Actions > Release** manually on `main` only after explicit authorization. Each job checks out the dispatched commit. semantic-release calculates the version and release notes from Conventional Commits and tags reachable from the dispatched commit. A temporary local remote pins its main branch to that commit for planning and publication; the GitHub publisher uploads the staged assets. The `allow_minor` input defaults to true and `allow_major` defaults to false. Patch releases are always allowed; an unapproved minor or major fails before Unity tests and builds. Version input and automatic downgrades are not supported. Before publishing, the version and release commit are checked against the validated snapshot. Later merges to main do not change the release: builds, notes and the tag remain tied to the dispatched commit, and later commits remain eligible for a subsequent release. A narrow adapter atomically creates the version tag through GitHub and verifies its target before publication. An existing release or tag, changed version, failed verification or invalid approval stops the run. The adapter never overwrites an existing tag or release.
+Run **Actions > Release** manually on `main` only after explicit authorization. Only the repository owner can start it. Planning and publication are the shared [Gantryline](https://github.com/LeonHorner/gantryline) actions `release-plan` and `release-publish`; the builds, packages and their checks belong to this repository.
+
+- **Validation:** the release waits while **Main validation** is running on the dispatched commit and stops if it failed. The Unity tests therefore do not run again.
+- **Version:** it follows from Conventional Commits since the last stable tag. There is no version input and no downgrade. `allow_minor` defaults to true and `allow_major` to false. Patch releases are always allowed; an unapproved minor or major stops before the builds.
+- **Commit:** builds, notes and tag belong to the dispatched commit. Later merges to `main` do not change the release and stay eligible for the next one.
+- **Publication:** the tag and the GitHub Release are created only after both platforms are built, packaged and verified. An existing tag is never moved or reused.
 
 ### Release channels
 
-The `channel` input selects what the run publishes. Both channels use the same commit rules, minor/major approvals, tests, builds and verification.
+The `channel` input selects what the run publishes. Both channels use the same commit rules, minor/major approvals, builds and verification.
 
 - **`stable`** (default) publishes `vX.Y.Z` as the latest GitHub Release.
 - **`beta`** publishes the next stable version as a GitHub pre-release `vX.Y.Z-beta.N`. `N` counts up per base version. The pre-release is never "latest", so the README download links stay on the stable version.
 
-Beta tags do not change stable versioning: the next stable release keeps its calculated version, and its notes list all changes since the last stable release. A commit can be published as a beta only once. `tools/beta-release.mjs` derives the beta version and notes from the semantic-release dry run.
+Beta tags do not change stable versioning: the next stable release keeps its calculated version, and its notes list all changes since the last stable release. A commit can be published as a beta only once.
 
 Any number of betas can follow a stable release. Velopack's own GitHub source reads only the ten newest releases, so `Launcher/ReleaseSource.cs` replaces that query and reads the release list back to the installed version. Versions up to v0.8.0 still have the old query: when ten or more betas follow a stable release, those players do not find it and are offered the next stable release once it is published.
 
@@ -23,22 +28,22 @@ Decision (2026-12-23): players opt in to betas under **Settings > Versions & upd
 
 Breaking headers such as `feat!:`, `fix!:`, and `fix(api)!:` or exact uppercase footers `BREAKING CHANGE:` and `BREAKING-CHANGE:` calculate a major release. Lowercase or mixed-case footer text does not. Inspect an unexpected major before authorizing it. Docs/chore/test alone produce no release. Tags are the version source; no bot version commits are made.
 
-Unity EditMode tests and Windows/Linux builds run after planning. Packaging retains the launcher, smoke checks, installers, feeds and Delta verification. Publication waits for all required jobs. Linux startup uses Xvfb; this is not a graphical installation test.
+Windows/Linux builds run after planning. Packaging retains the launcher, smoke checks, installers, feeds and Delta verification. Publication waits for all jobs. Linux startup uses Xvfb; this is not a graphical installation test.
 
 ### Bundled release notes
 
 Each package contains the installed version's own release notes, so Versions & Updates shows them on a first launch without internet access.
 
-1. **Plan.** `npm run release:plan` fixes the changelog date (`RELEASE_DATE`, UTC, exposed as the `date` output), runs the semantic-release dry run on the dispatched commit and writes the generated notes to `artifacts/release-notes/release-notes.json`. The workflow keeps them as the `bundled-release-notes` artifact. The format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on empty notes or a version other than `X.Y.Z` and `X.Y.Z-beta.N`.
+1. **Plan.** `release-plan` writes the changelog to the artifact `release-notes`. `node tools/bundled-release-notes.mjs plan` puts the download links, and for a beta a note, above it and stores the complete text twice in the same artifact: as `release-notes.md` for GitHub and as `release-notes.json` for the game. The JSON format is `{ "schemaVersion": 0, "version": "1.2.3", "tag": "v1.2.3", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3", "notes": "<complete release body>" }`. Generation fails on empty notes or a version other than `X.Y.Z` and `X.Y.Z-beta.N`.
 2. **Build.** Unity receives `-releaseNotes release-notes/release-notes.json`. `BuildGame.Build` rejects notes for another version, tag or URL before building and afterwards writes them to `<Player>_Data/StreamingAssets/release-notes.json`, read-only installed content. Pull-request validation builds pass no notes and therefore ship none.
 3. **Package.** Before Velopack packaging, `node tools/bundled-release-notes.mjs verify` checks that each player contains exactly the planned notes for the planned version.
-4. **Publish.** The publish job passes `RELEASE_DATE` and `PLANNED_NOTES`. The `tools/bundled-release-notes.mjs` semantic-release step runs after note generation and before the tag or GitHub Release exist. If the regenerated notes differ from the bundled notes in any way, publication stops untagged; inspect before recovery. The GitHub Release body, download links and metadata are unchanged.
+4. **Publish.** `release-publish` uses `release-notes.md` from the artifact. The notes are not generated again, so GitHub and the game always show the same text.
 
-`tools/bundled-release-notes.test.mjs` and `tools/release-integration.test.mjs` cover the format, the package check and a real plan/publish cycle across a changed UTC day.
+`tools/bundled-release-notes.test.mjs` covers the format, the completed notes and the package check.
 
 ### Interrupted release recovery
 
-semantic-release treats an existing reachable version tag as a release boundary, even if publication failed. Do not blindly rerun or move/delete a tag. Inspect the original run, tag target, GitHub Release, uploaded assets and feeds, and preserve the original artifacts. Determine a manual recovery with explicit authorization; do not publish incomplete assets or overwrite a release. A rerun uses the original workflow commit, not later fixes. Builds remain unsigned until signing is configured.
+Before the last job nothing is published. Use **Re-run failed jobs** to repeat a failed build or package for the same commit and version. If the publication itself failed, first check whether the tag, a draft or the GitHub Release exists. Do not move or delete a tag and do not overwrite a release; decide on a manual recovery with explicit authorization. To include a later fix, start a new release. Builds remain unsigned until signing is configured.
 
 ## Public download assets
 
@@ -90,7 +95,7 @@ and a separate packaging job for each channel (`win`, `linux`).
    full and optional Delta. `tools/release-assets.mjs` independently verifies
    filenames, package ID, version, type, SHA-1, optional SHA-256 and byte size before publication.
    Output contains exactly the public player downloads and new packages/feeds.
-   Package verification and Unity tests/Windows/Linux builds must all pass
+   Package verification and the Windows/Linux builds must all pass
    before any release becomes visible.
 
 Decision (2026-12-23): when `vpk delta patch` rejects a Delta because its zstd window is
@@ -174,7 +179,6 @@ Follow [the first release test runbook](release-test.md) and record both platfor
 ## Setup status
 Unity Personal account credentials (`UNITY_EMAIL`, `UNITY_PASSWORD`) are configured. The old `UNITY_LICENSE` secret is unused and may be removed after successful account-only CI validation. The setup PR tracks final Windows/Linux validation.
 Ready PRs automatically trigger Prepare merge checks; Draft PRs skip them. Release remains separately and manually triggered.
-Release tooling audit reports transitive braces/micromatch and npm/ip-address advisories even with current direct dependencies. Recheck before the first release.
 
 ## Asset provenance
 

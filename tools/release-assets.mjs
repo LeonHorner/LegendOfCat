@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { assertFeedAsset, packageName } from './delta-release.mjs';
 import { fileURLToPath } from 'node:url';
@@ -83,5 +83,8 @@ export function prepareAssets(sourceDir, destinationDir, version) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const files = prepareAssets(process.argv[2] ?? 'artifacts/releases', process.argv[3] ?? 'artifacts/published', process.argv[4]);
+  // The Delta packages are optional, so the list differs between releases.
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, ['files<<END', ...files.map(name => 'published/' + name), 'END', ''].join('\n'));
   console.log('Verified release assets: ' + files.join(', '));
 }

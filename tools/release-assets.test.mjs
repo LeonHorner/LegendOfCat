@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DOWNLOADS, prepareAssets } from './release-assets.mjs';
 import { packageName } from './delta-release.mjs';
 import { downloadNotes } from './release-notes.mjs';
@@ -68,6 +70,19 @@ test('stages verified Delta packages without modifying feeds', () => {
     assert.ok(staged.includes(packageName(VERSION, 'win', 'delta')));
     assert.ok(staged.includes(packageName(VERSION, 'linux', 'delta')));
     assert.equal(staged.length, 9);
+  }, true);
+});
+
+test('the command line lists the staged files for the publication', () => {
+  fixture((source, destination) => {
+    const output = join(destination, '..', 'output');
+    execFileSync(process.execPath, [fileURLToPath(new URL('release-assets.mjs', import.meta.url)), source, destination, VERSION],
+      { env: { ...process.env, GITHUB_OUTPUT: output }, stdio: 'pipe' });
+    const [start, ...lines] = readFileSync(output, 'utf8').trimEnd().split('\n');
+    assert.equal(start, 'files<<END');
+    assert.equal(lines.pop(), 'END');
+    assert.deepEqual(new Set(lines), new Set(readdirSync(destination).map(name => 'published/' + name)));
+    assert.equal(lines.length, 9);
   }, true);
 });
 

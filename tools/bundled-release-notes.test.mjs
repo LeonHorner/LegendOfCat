@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
-  bundledReleaseNotes, prepare, readBundledReleaseNotes, validateBundledReleaseNotes,
+  bundledReleaseNotes, planReleaseNotes, readBundledReleaseNotes, validateBundledReleaseNotes,
   verifyPackagedReleaseNotes, writeBundledReleaseNotes
 } from './bundled-release-notes.mjs';
-import { releaseDate } from './release-changelog.mjs';
-import config from '../release.config.js';
 
 // Realistic semantic-release output: download links, version heading and BREAKING CHANGES.
 const NOTES = [
@@ -82,29 +80,27 @@ test('the command-line verifier fails for a mismatched package', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('publication refuses missing or different planned notes and skips dry runs', () => {
+test('planning puts the downloads above the changelog, with the same text for the game and GitHub', () => {
+  const changelog = '## 1.1.0-beta.2\n\n### Features\n\n* add a lantern\n';
+  for (const [version, beta] of [['1.1.0-beta.2', true], ['1.1.0', false]]) {
+    const dir = scratch();
+    try {
+      writeFileSync(join(dir, 'release-notes.md'), changelog);
+      planReleaseNotes(dir, version);
+      const published = readFileSync(join(dir, 'release-notes.md'), 'utf8');
+      assert.equal(readBundledReleaseNotes(join(dir, 'release-notes.json'), version).notes, published);
+      assert.ok(published.startsWith('## Download LegendOfCat\n'));
+      assert.ok(published.includes(`/releases/download/v${version}/LegendOfCat-Windows-Installer.exe`));
+      assert.ok(published.endsWith('\n\n' + changelog.trim()));
+      assert.equal(/beta version for testing/.test(published), beta);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test('planning rejects an empty changelog', () => {
   const dir = scratch();
   try {
-    const file = join(dir, 'release-notes.json');
-    writeBundledReleaseNotes(file, '1.0.0', NOTES);
-    const nextRelease = { version: '1.0.0', notes: NOTES };
-    prepare({}, { nextRelease, env: { PLANNED_NOTES: file }, options: {} });
-    prepare({}, { nextRelease, env: {}, options: { dryRun: true } });
-    assert.throws(() => prepare({}, { nextRelease, env: {}, options: {} }), /PLANNED_NOTES/);
-    assert.throws(() => prepare({}, { nextRelease: { ...nextRelease, notes: NOTES.replace('2026-12-05', '2026-12-06') }, env: { PLANNED_NOTES: file }, options: {} }), /differ/);
-    assert.throws(() => prepare({}, { nextRelease: { ...nextRelease, version: '1.0.1' }, env: { PLANNED_NOTES: file }, options: {} }), /version/);
+    writeFileSync(join(dir, 'release-notes.md'), '\n');
+    assert.throws(() => planReleaseNotes(dir, '1.0.0'), /empty/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-
-test('the release date is fixed by planning and validated', () => {
-  assert.equal(releaseDate({ RELEASE_DATE: '2026-12-05' }), '2026-12-05');
-  assert.match(releaseDate({}), /^\d{4}-\d{2}-\d{2}$/);
-  assert.throws(() => releaseDate({ RELEASE_DATE: '05.12.2026' }), /RELEASE_DATE/);
-});
-
-test('the notes check runs after note generation and before the GitHub release', () => {
-  const names = config.plugins.map(plugin => Array.isArray(plugin) ? plugin[0] : plugin);
-  const check = names.indexOf('./tools/bundled-release-notes.mjs');
-  assert.ok(check > names.indexOf('./tools/release-changelog.mjs'));
-  assert.ok(check < names.indexOf('./tools/release-github.mjs'));
 });

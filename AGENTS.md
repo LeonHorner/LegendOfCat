@@ -120,7 +120,7 @@ Follow the [implement-issue skill](.agents/skills/implement-issue/SKILL.md) for 
 
 ## Review, merge, workflows and releases
 
-- A squash merge into `main` requires the `merge-ready` and `pr-title` statuses on the exact head, resolved review threads and one approving review from a maintainer other than the PR author.
+- A squash merge into `main` requires the `merge-ready` and `pr-title` statuses on the exact head, resolved review threads and one approving review from a maintainer other than the PR author. Only the automatic updates of [Gantryline](https://github.com/LeonHorner/gantryline) need no review.
 - Agents never approve PRs and merge only when explicitly asked, using squash merge and the validated head SHA. Merging into `main` is squash-only.
 - Agents never start GitHub Actions workflows without asking first. The automatic validation of ready PRs is the only exception.
 - Agents never start or publish releases. Releases are started by a person; see [releasing](docs/releasing.md).

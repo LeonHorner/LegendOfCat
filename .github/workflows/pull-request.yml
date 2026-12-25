@@ -141,8 +141,8 @@ jobs:
         run: node --test tools/ci-workflow.test.mjs tools/pr-scope.test.mjs
       - name: Check agent skill pointers
         run: node tools/sync-claude-skills.mjs --check
-      - name: Check version analysis and approval
-        run: node --test tools/release-approval.test.mjs tools/release-analyzer.test.mjs tools/release-integration.test.mjs tools/beta-release.test.mjs tools/bundled-release-notes.test.mjs
+      - name: Check bundled release notes
+        run: node --test tools/bundled-release-notes.test.mjs
       - name: Check release download contracts
         run: node --test tools/release-assets.test.mjs tools/delta-release.test.mjs
       - name: Check application icons and packaging contracts

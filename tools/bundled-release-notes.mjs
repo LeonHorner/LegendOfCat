@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { downloadNotes } from './release-notes.mjs';
 
 // The installed game reads this file from <Player>_Data/StreamingAssets. The
 // same document travels from release planning to Unity, packaging and publication.
@@ -53,24 +54,27 @@ export function verifyPackagedReleaseNotes(packagedFile, version, plannedFile) {
   return packaged;
 }
 
-// semantic-release plugin. It runs after generateNotes and before the tag or the
-// GitHub release exists, so a mismatch stops publication instead of shipping
-// packages whose bundled notes differ from the published release.
-export function prepare(_config, { nextRelease, env, options }) {
-  if (options?.dryRun) return;
-  if (!env.PLANNED_NOTES)
-    throw new Error('Missing PLANNED_NOTES. Refusing to publish notes that were not bundled into the packages.');
-  const planned = readBundledReleaseNotes(env.PLANNED_NOTES, nextRelease.version);
-  if (planned.notes !== nextRelease.notes)
-    throw new Error('Generated release notes differ from the notes bundled into the packages; inspect before recovery.');
+// Completes the notes of the release plan before the build, so the game, its packages and the
+// GitHub release all contain the same text.
+export function planReleaseNotes(directory, version) {
+  const file = join(directory, 'release-notes.md');
+  const changelog = readFileSync(file, 'utf8').trim();
+  if (!changelog) throw new Error('Generated release notes are empty for ' + version);
+  const notes = downloadNotes('v' + version) + '\n\n' + changelog;
+  writeBundledReleaseNotes(join(directory, BUNDLED_NOTES_FILE), version, notes);
+  writeFileSync(file, notes, 'utf8');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, file, version, planned] = process.argv.slice(2);
-  if (command !== 'verify' || !file || !version) {
-    console.error('Usage: node tools/bundled-release-notes.mjs verify <packaged-file> <version> [planned-file]');
+  if (command === 'plan' && file && version) {
+    planReleaseNotes(file, version);
+    console.log('Release notes for ' + version + ' are complete.');
+  } else if (command === 'verify' && file && version) {
+    verifyPackagedReleaseNotes(file, version, planned);
+    console.log('Bundled release notes match ' + version + '.');
+  } else {
+    console.error('Usage: node tools/bundled-release-notes.mjs plan <directory> <version> | verify <packaged-file> <version> [planned-file]');
     process.exit(2);
   }
-  verifyPackagedReleaseNotes(file, version, planned);
-  console.log('Bundled release notes match ' + version + '.');
 }
