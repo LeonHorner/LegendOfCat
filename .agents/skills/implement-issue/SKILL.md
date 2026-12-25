@@ -1,103 +1,48 @@
 ---
 name: implement-issue
-description: Workflow for implementing a LegendOfCat issue as a pull request - understanding the issue, deriving test cases from the acceptance criteria, test-first development (red, green, refactor) for game logic and bug fixes, and a self-review before the pull request is marked ready. Use when asked to implement, fix or work on an issue, a bug or a feature.
+description: Workflow for implementing an issue as a pull request - understanding it, deriving test cases from the acceptance criteria, test-first development (red, green, refactor) and a self-review before the pull request is marked ready. Use when asked to implement, fix or work on an issue, a bug or a feature.
 ---
+
+<!-- Shared skill from https://github.com/LeonHorner/gantryline. Change it there; project details are in PROJECT.md. -->
 
 # Implement an issue
 
-The binding rules for branches, pull requests, validation and merging are in
-the [issue-to-PR workflow of AGENTS.md](../../../AGENTS.md#issue-to-pr-workflow).
-This skill describes how to do the work within them.
+Read [PROJECT.md](PROJECT.md) first. It names the documents, the areas that need test-first development and the additional checks of this project, and wins where it differs.
 
 ## 1. Understand
 
-1. Read the issue, its acceptance criteria, linked issues, blocked-by
-   relationships, open pull requests and active branches. If a blocking issue
-   is still open, stop and ask. Reuse an existing feature branch or pull
-   request instead of opening competing work.
-2. Read the documents that AGENTS.md names for the area: game and art
-   direction, the implementation plan, the level design guide for level work,
-   the Mika animation records for animation work, data migrations for save
-   and settings changes.
-3. Inspect the current code; do not rely on an issue's description of older
-   code.
-4. If an acceptance criterion is ambiguous, conflicts with a recorded decision
-   or needs a product choice, ask before implementing.
+1. Read the issue, its acceptance criteria, linked issues, blocked-by relationships and open pull requests for the same area. If a blocking issue is open, stop and ask.
+2. Read the skills and documents for the affected area.
+3. Inspect the current code; an issue may describe older code.
+4. Ask when a criterion is ambiguous, contradicts a recorded decision or needs a product choice. Continue with the parts that do not depend on the answer.
 
 ## 2. Derive test cases
 
-Turn every acceptance criterion into concrete test cases before writing
-production code, using equivalence partitioning and boundary value analysis
-(see the [testing skill](../testing/SKILL.md)). Record the list in the pull
-request description; it is the specification the tests implement.
-
-Criteria about look, feel or fun cannot be tested automatically. List them
-separately as review items for the [playtest-review
-skill](../playtest-review/SKILL.md) and the maintainer.
+Turn every acceptance criterion into concrete test cases before writing production code: one representative per class of inputs, including invalid ones, and the values on both sides of each boundary (see the [testing skill](../testing/SKILL.md)). List them in the pull request. Name separately what no test can show, such as look and feel or behavior on a real device.
 
 ## 3. Red, green, refactor
 
-Test-first development is **required** for game logic (movement, combat, run
-and checkpoint state, progress, save data and migrations, update and release
-logic) and for **every bug fix**. It is recommended for behavior across
-components. Content, scenery, layout and visual presentation get content
-validation tests after implementation and a playtest review.
+Test-first is **required** for every bug fix and for the areas that PROJECT.md names. Configuration, content and visual layout may be tested afterwards.
 
-For each test case or small group of cases:
+1. **Red:** write the test and run it. It must fail because an assertion fails, not because of a compile error or a broken setup. If it passes at once, it does not test the new behavior. For a bug, it reproduces the bug on the current `main`.
+2. **Green:** write the simplest production code that passes. Do not change the test in this step. If the test is wrong, fix it deliberately and say why in the pull request.
+3. **Refactor:** improve names, structure and duplication in the touched code while all tests stay green.
 
-1. **Red:** write the test and run it. It must fail **because an assertion
-   fails**, not because of a compile error or a broken setup. If it passes
-   immediately, it does not test the new behavior: fix the test.
-2. **Green:** write the simplest production code that makes the test pass.
-   Do not change the test in this phase. If the test turns out to be wrong,
-   stop, fix the test deliberately and state the reason in the pull request.
-3. **Refactor:** improve names, structure and duplication in production and
-   test code while all tests stay green.
-
-For a bug fix, the first test reproduces the bug and fails on current `main`.
-
-Until the restructuring planned in [#100](https://github.com/LeonHorner/LegendOfCat/issues/100),
-write these tests against observable behavior (position, run state,
-checkpoint, saved data) rather than against internal classes that the
-restructuring replaces (decision of 2026-12-12 in the
-[implementation plan](../../../docs/design/implementation-plan.md)).
-
-Without a local Unity Editor, EditMode tests run only in CI on ready pull
-requests. Still write each test before its implementation, check by reading
-that it would fail on the old code, and say in the pull request that red and
-green were not observed locally. Do not start workflows to observe them
-without asking.
+If the tests cannot run locally, write them first anyway, check by reading that they would fail on the old code, and say in the pull request that red and green were not observed.
 
 ## 4. Self-review
 
-Before marking the pull request ready, review the full diff:
+Read the full diff before marking the pull request ready:
 
-- [ ] Every acceptance criterion is implemented and covered by a test or
-      listed as a review item.
-- [ ] Tests follow the testing skill: deterministic, Arrange-Act-Assert,
-      descriptive names, boundaries covered, no test smells, observable
-      results instead of internals.
-- [ ] New game logic is a plain calculation that `MonoBehaviour` code calls;
-      no new wall-clock time or unseeded randomness in game logic.
-- [ ] Persistent-data changes follow [data migrations](../../../docs/data-migrations.md);
-      no player save is silently reset.
-- [ ] New assets have `.meta` files, provenance in `ASSETS.md` and prompts in
-      `docs/design` where required.
-- [ ] No unrelated changes, leftover debug code, commented-out code or TODOs
-      without an issue.
-- [ ] Documentation, dated decisions and skills are updated where behavior or
-      conventions changed.
+- [ ] Every acceptance criterion is implemented and tested, or listed as open.
+- [ ] The tests follow the testing skill.
+- [ ] No unrelated changes, debug code, commented-out code or TODOs without an issue.
+- [ ] Documentation, decisions and skills match the new behavior.
+- [ ] The additional points in PROJECT.md are met.
+- [ ] The project's checks pass, or the pull request says which ones could not run.
 
 ## 5. Pull request
 
-Follow the pull request template. In addition:
+Follow the pull request template and check that title and description fit this diff. Use `Closes #<issue>` only for completed issues. State which tests failed before the change and pass after it, which commands ran and what could not run. Keep the pull request a draft while work is incomplete.
 
-- **Feature:** what and why, with `Closes #<issue>` only for completed issues.
-- **Final validation:** the test cases from step 2, which tests failed before
-  the implementation and pass after it, the commands and environments in
-  which they ran, and what could not run.
-- **Remaining work:** open review items for the maintainer, such as a
-  playtest of a changed level.
-
-Report the pull request URL, the implemented criteria, the validation results
-and open points. Do not merge unless explicitly asked.
+Report its URL, the implemented criteria and the open points.
