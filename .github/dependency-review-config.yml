@@ -1,0 +1,20 @@
+# Dependency review for pull requests (see docs/ci-validation.md).
+# Fails when a pull request adds a dependency with a known vulnerability of high or critical
+# severity, or with a license whose conditions the PolyForm Noncommercial license contradicts.
+fail-on-severity: high
+fail-on-scopes:
+  - runtime
+  - development
+deny-licenses:
+  - GPL-1.0-only
+  - GPL-1.0-or-later
+  - GPL-2.0-only
+  - GPL-2.0-or-later
+  - GPL-3.0-only
+  - GPL-3.0-or-later
+  - AGPL-1.0-only
+  - AGPL-1.0-or-later
+  - AGPL-3.0-only
+  - AGPL-3.0-or-later
+  - SSPL-1.0
+comment-summary-in-pr: never
