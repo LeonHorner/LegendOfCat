@@ -15,9 +15,3 @@ export function downloadNotes(tag) {
     ...(tag.includes('-beta.') ? ['>', '> This is a beta version for testing. It can contain more bugs than a stable release.'] : [])
   ].join('\n');
 }
-
-// semantic-release concatenates output from generateNotes plugins in order;
-// this plugin runs before the conventional commit changelog.
-export function generateNotes(_config, context) {
-  return downloadNotes(context.nextRelease.gitTag);
-}

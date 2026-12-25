@@ -7,10 +7,10 @@
 - A per-PR concurrency group cancels superseded attempts without cancelling other PRs. Preflight resolves the live head and base, marks `merge-ready` pending on that **head SHA**, rejects fork branches and conflicts with `main`, decides the [validation scope](#validation-scope), and runs the workflow contract, release, launcher and icon tests and the agent skill pointer check before allocating Unity jobs.
 - Depending on the scope, Unity EditMode tests and the Windows/Linux player builds start independently after preflight. The startup jobs then start the complete payload (self-contained launcher plus player) on native Windows and on Linux under Xvfb. The packaging jobs assemble the same Windows installer/update feed and Linux AppImage/update feed as Release, check icons, splash payload and the Windows taskbar, and run the real mounted AppImage N → N+1 update with the splash focus check, without publication.
 - The final gate requires the jobs of the preflight scope to succeed and accepts only skipped or successful results for jobs outside it. It re-reads the PR head and draft/state. Failure and cancellation never grant `merge-ready`; an unknown scope requires every job.
-- `.github/workflows/release.yml` is explicitly manual on `main` and always runs every check. After a successful version-producing plan, tests and the Windows/Linux player builds can overlap. Packaging starts only after the platform builds; publication depends **explicitly** on successful plan, tests, both platform builds and both packages. The calculated release type is checked against `allow_major` (default off); patch and minor releases are always allowed. Authorization is checked before builds and immediately before publication. The final version recheck and `stable-release` concurrency remain.
-- Both GameCI Test Runner invocations pass `githubToken: ''` to suppress the redundant neutral `Test Results` check. The Action still fails on its real test result and XML/log artifacts are uploaded regardless of test outcome.
+- `.github/workflows/release.yml` is explicitly manual on `main`. The plan requires a successful `Main validation` of the commit and the approval for minor and major versions, before any build. Packaging starts only after the platform builds; publication depends **explicitly** on the plan, both platform builds and both packages. See [Releasing](releasing.md).
+- The GameCI Test Runner invocations pass `githubToken: ''` to suppress the redundant neutral `Test Results` check. The Action still fails on its real test result and XML/log artifacts are uploaded regardless of test outcome.
 
-A GitHub PR check marked `merge-ready` is not permission to merge, and no PR-triggered workflow can publish a release. Main requires the `merge-ready` and `pr-title` statuses, resolved conversations and an approving review that a later commit dismisses. Merging still requires explicit authorization and an unchanged exact head SHA.
+A GitHub PR check marked `merge-ready` is not permission to merge, and no PR-triggered workflow can publish a release. Main requires the `merge-ready` and `pr-title` statuses, resolved conversations and an approving review that a later commit dismisses. Pull requests of the Gantryline app, which update the shared workflow parts, need no review; all other requirements apply to them as well. Merging still requires explicit authorization and an unchanged exact head SHA.
 
 ## Validation of main
 
@@ -51,7 +51,7 @@ Decision (2026-12-22): `Prepare merge` no longer runs the `Real Velopack Delta` 
 | Branch behind `main` | Its merge with `main` is tested |
 | Push to `main` | No PR status; reuses the PR result or runs everything |
 | Draft push or fork event | No full Unity jobs |
-| Release plan/test/build/package incomplete | `publish` cannot run |
+| Release plan/build/package incomplete | `publish` cannot run |
 | Release PR event | Not a supported workflow trigger |
 
 The tests and structural assertions are *nonpublishing*. They cannot simulate Unity licensing, GitHub's scheduler/concurrency edge cases, runner availability, branch protection or actual installer behavior. Validate the real ready-PR run before merging.
