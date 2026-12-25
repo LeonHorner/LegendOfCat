@@ -4,7 +4,8 @@ using System.Linq;
 using UnityEngine;
 
 // What a level consists of, for tests and tools. Every level exposes the same description.
-// All positions are in level coordinates.
+// All positions are in level coordinates. Colliders answer in world coordinates, which are the same
+// only while the level stands at the origin, as Level 1 does.
 public sealed class LevelDescription
 {
     public string Id { get; }

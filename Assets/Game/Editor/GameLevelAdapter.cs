@@ -41,7 +41,8 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             // Lifts register their rest position in Start, which otherwise waits for the first frame.
             foreach (var support in supports) support.SendMessage("Start");
             // Only the given input may move Mika, and only Step may advance the level: frames can pass
-            // between two steps. Disabled parts still take the direct calls below.
+            // between two steps. Disabled parts still take the direct calls below. Disabling the cat also
+            // stops Mika (CatController.OnDisable), and disabling the water ends a fall in progress.
             Freeze(cat.GetComponent<CatInput>());
             Freeze(cat); Freeze(water); Freeze(course); Freeze(course.CameraFollow);
             foreach (var support in supports) Freeze(support);
@@ -54,7 +55,7 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
 
         void Freeze(Behaviour part)
         {
-            if (!part.enabled) return;
+            if (!part || !part.enabled) return;
             part.enabled = false;
             frameDriven.Add(part);
         }
