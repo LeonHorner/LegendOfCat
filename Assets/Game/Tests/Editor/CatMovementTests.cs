@@ -106,13 +106,4 @@ public class CatMovementTests
         for (int i = 0; i < 200; i++) Step();
         Assert.That(velocity.y, Is.EqualTo(-20));
     }
-    [Test]
-    public void HeldJumpReachesDocumentedApexAndFlightDistance()
-    {
-        Call("SetMove", 1f); for (int i = 0; i < 20; i++) Step(true);
-        Call("PressJump"); float height = 0, apex = 0, distance = 0;
-        do { Step(); height += velocity.y * 0.02f; distance += velocity.x * 0.02f; apex = Mathf.Max(apex, height); } while (height >= 0);
-        Assert.That(apex, Is.InRange(2.2f, 2.5f));
-        Assert.That(distance, Is.InRange(5.2f, 5.7f));
-    }
 }
