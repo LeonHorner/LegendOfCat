@@ -116,7 +116,7 @@ public static class MenuSettings
     public const int CurrentVersion = 0;
 
     public static VersionedJsonFile Open(string path) => new VersionedJsonFile(path, CurrentVersion,
-        () => new JObject { ["lastOfferedVersion"] = "", ["showLevelProgress"] = true, ["masterVolume"] = .7f },
+        () => new JObject { ["lastOfferedVersion"] = "", ["showLevelProgress"] = true, ["masterVolume"] = .7f, ["betaUpdates"] = false },
         data => {
             if (data["masterVolume"] == null) data["masterVolume"] = .7f;
             var volume = data["masterVolume"];
@@ -128,6 +128,9 @@ public static class MenuSettings
             if (data["showLevelProgress"] == null) data["showLevelProgress"] = true;
             if (data["showLevelProgress"].Type != JTokenType.Boolean)
                 throw new InvalidDataException("showLevelProgress must be a boolean.");
+            if (data["betaUpdates"] == null) data["betaUpdates"] = false;
+            if (data["betaUpdates"].Type != JTokenType.Boolean)
+                throw new InvalidDataException("betaUpdates must be a boolean.");
             if (data["lastOfferedVersion"].Type != JTokenType.String)
                 throw new InvalidDataException("lastOfferedVersion must be a string.");
         });

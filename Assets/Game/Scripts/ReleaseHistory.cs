@@ -27,22 +27,19 @@ public static class ReleaseHistory
     public const int CacheSchemaVersion = 0;
     public const string ReleaseTagUrl = "https://github.com/LeonHorner/LegendOfCat/releases/tag/";
     const int MaxStoredNotes = 256 * 1024;
-    static readonly System.Text.RegularExpressions.Regex StableVersion =
-        new System.Text.RegularExpressions.Regex(@"^v?[0-9]+\.[0-9]+\.[0-9]+$",
-            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    // "v1.2.3" and "1.2.3" name the same release; previews and development builds have no stable version.
+    // "v1.2.3" and "1.2.3" name the same release; previews and development builds have no published version.
     public static string NormalizeVersion(string version)
     {
         version = (version ?? "").Trim();
-        return StableVersion.IsMatch(version) ? (version[0] == 'v' ? version.Substring(1) : version) : null;
+        return UpdatePolicy.IsPublishedVersion(version) ? (version[0] == 'v' ? version.Substring(1) : version) : null;
     }
 
     public static StarterScreen.Release ParseBundled(string json, string installedVersion)
     {
         string version = NormalizeVersion(installedVersion);
         if (version == null || version != (installedVersion ?? "").Trim())
-            throw new InvalidDataException("This build has no published stable version.");
+            throw new InvalidDataException("This build has no published version.");
         var data = JObject.Parse(json, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
         var schema = data["schemaVersion"];
         if (schema == null || schema.Type != JTokenType.Integer || schema.Value<long>() != 0)
@@ -69,17 +66,17 @@ public static class ReleaseHistory
     }
 
     static bool IsValid(StarterScreen.Release release) => release != null &&
-        Version.TryParse(NormalizeVersion(release.version) ?? "", out _) &&
+        NormalizeVersion(release.version) != null &&
         UpdatePolicy.IsReleaseUrl(release.url) && release.notes != null && release.notes.Length <= MaxStoredNotes;
 
-    // Valid stable releases only, one per version (the first occurrence wins), newest first, bounded.
+    // Valid stable and beta releases only, one per version (the first occurrence wins), newest first, bounded.
     public static StarterScreen.Release[] Valid(IEnumerable<StarterScreen.Release> releases)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         return (releases ?? Enumerable.Empty<StarterScreen.Release>())
             .Where(release => IsValid(release) && seen.Add(NormalizeVersion(release.version)))
             .Select(release => new StarterScreen.Release { version = release.version.Trim(), notes = release.notes, url = release.url })
-            .OrderByDescending(release => Version.Parse(NormalizeVersion(release.version)))
+            .OrderByDescending(release => release.version, Comparer<string>.Create(UpdatePolicy.CompareVersions))
             .Take(MaxReleases)
             .ToArray();
     }

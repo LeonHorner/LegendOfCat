@@ -29,7 +29,6 @@ function githubScript(job, id, workflow = prWorkflow) {
 const runPreflight = githubScript('preflight', 'pr');
 const runScope = githubScript('preflight', 'scope');
 const runGate = githubScript('gate');
-const runTitle = githubScript('title', undefined, titleWorkflow);
 
 function mock(options = {}) {
   const pr = structuredClone({
@@ -37,6 +36,8 @@ function mock(options = {}) {
     state: 'open',
     draft: false,
     title: 'ci: automate PR checks',
+    mergeable: true,
+    merge_commit_sha: 'test-merge',
     base: { ref: 'main', sha: 'main-commit' },
     head: { sha: 'pr-commit', repo: { full_name: 'LeonHorner/LegendOfCat' } }
   });
@@ -59,8 +60,11 @@ function mock(options = {}) {
         pulls: { get: async () => ({ data: pr }), listFiles: async () => ({ data: [] }) },
         repos: {
           createCommitStatus: async status => { statuses.push(status); },
-          compareCommitsWithBasehead: async () => ({
-            data: { behind_by: options.behind ?? 0 }
+        },
+        git: {
+          // The test merge of the PR with main.
+          getCommit: async ({ commit_sha: sha }) => ({
+            data: { sha, parents: options.mergeParents ?? [{ sha: 'main-commit' }, { sha: 'pr-commit' }] }
           })
         }
       }
@@ -68,7 +72,8 @@ function mock(options = {}) {
     context: {
       repo: { owner: 'LeonHorner', repo: 'LegendOfCat' },
       eventName: options.eventName ?? 'workflow_dispatch',
-      payload: { pull_request: options.eventName === 'pull_request' ? pr : { number: pr.number } },
+      sha: options.eventName ? 'event-commit' : 'main-commit',
+      payload: { before: 'previous-main', pull_request: options.eventName === 'pull_request' ? pr : { number: pr.number } },
       serverUrl: 'https://github.com',
       runId: 321
     },
@@ -81,7 +86,6 @@ function mock(options = {}) {
       env: {
         PR_NUMBER: options.input ?? '32',
         CHECKED_SHA: 'pr-commit',
-        CHECKED_BASE: 'main-commit',
         SCOPE: options.scope ?? 'full',
         SCOPE_RULES: options.rules ?? scopeRules,
         ...results
@@ -96,6 +100,7 @@ test('preflight uses the exact PR head and marks it pending', async () => {
   assert.deepEqual(r.outputs, {
     number: '32',
     sha: 'pr-commit',
+    tested: 'test-merge',
     base: 'main-commit'
   });
   assert.equal(r.statuses.at(-1).state, 'pending');
@@ -107,6 +112,21 @@ test('automatic PR event reads the event PR number', async () => {
   const r = mock({ eventName: 'pull_request', input: '' });
   await runPreflight(r.github, r.context, r.core, r.process);
   assert.equal(r.outputs.number, '32');
+  assert.equal(r.outputs.tested, 'event-commit', 'The merge commit of the event is tested.');
+});
+
+test('a branch behind main is tested as its merge with main', async () => {
+  const r = mock({ pr: { base: { ref: 'main', sha: 'newer-main' } }, mergeParents: [{ sha: 'newer-main' }, { sha: 'pr-commit' }] });
+  await runPreflight(r.github, r.context, r.core, r.process);
+  assert.equal(r.outputs.tested, 'test-merge');
+  assert.equal(r.outputs.base, 'newer-main');
+});
+
+test('main is tested as it is, without a status for a PR', async () => {
+  const r = mock({ eventName: 'push' });
+  await runPreflight(r.github, r.context, r.core, r.process);
+  assert.deepEqual(r.outputs, { tested: 'event-commit', base: 'previous-main' });
+  assert.deepEqual(r.statuses, []);
 });
 
 test('manual preflight rejects invalid PR numbers before reading an issue', async () => {
@@ -128,10 +148,12 @@ test('preflight rejects closed PRs and unexpected target branches', async () => 
   }
 });
 
-test('draft, out-of-date, and external PRs are not approved in preflight', async () => {
+test('draft, conflicting, changed and external PRs are not approved in preflight', async () => {
   for (const options of [
     { pr: { draft: true } },
-    { behind: 1 },
+    { pr: { mergeable: false } },
+    { pr: { merge_commit_sha: null } },
+    { mergeParents: [{ sha: 'main-commit' }, { sha: 'older-pr-commit' }] },
     { pr: { head: { sha: 'pr-commit', repo: { full_name: 'external/LegendOfCat' } } } }
   ]) {
     const r = mock(options);
@@ -140,8 +162,8 @@ test('draft, out-of-date, and external PRs are not approved in preflight', async
   }
 });
 
-test('the gate accepts only a current PR with all jobs successful', async () => {
-  const r = mock();
+test('the gate accepts an unchanged PR with all jobs successful, also after main moved on', async () => {
+  const r = mock({ pr: { base: { ref: 'main', sha: 'newer-main' } } });
   await runGate(r.github, r.context, r.core, r.process);
   assert.equal(r.statuses.at(-1).state, 'success');
   assert.deepEqual(r.failures, []);
@@ -183,6 +205,7 @@ test('preflight scope comes from the changed files and fails safe', async () => 
     return r.outputs.scope;
   };
   assert.equal(await scopeOf({ files: ['docs/ci-validation.md'] }), 'docs');
+  assert.equal(await scopeOf({ files: ['docs/ci-validation.md'], eventName: 'push' }), 'full', 'main runs everything it cannot reuse.');
   assert.equal(await scopeOf({ files: ['Assets/Game/Scripts/StarterScreen.cs', 'docs/design/rewards.md'] }), 'game');
   assert.equal(await scopeOf({ files: ['Assets/Game/Scripts/StarterScreen.cs', 'Launcher/Program.cs'] }), 'full');
   assert.equal(await scopeOf({ files: [{ filename: 'docs/launcher.md', previous_filename: 'Launcher/README.txt' }] }), 'full',
@@ -193,21 +216,10 @@ test('preflight scope comes from the changed files and fails safe', async () => 
     'Without scope rules on main, everything runs.');
 });
 
-test('the title check accepts Conventional Commits and rejects other titles', async () => {
-  for (const [title, state] of [
-    ['feat: save Golden River best times', 'success'],
-    ['fix(launcher)!: drop the legacy updater', 'success'],
-    ['unstructured change', 'failure'],
-    ['fix: ', 'failure'],
-    ['Feat: capitalised type', 'failure']
-  ]) {
-    const r = mock({ eventName: 'pull_request', pr: { title } });
-    await runTitle(r.github, r.context, r.core, r.process);
-    assert.equal(r.statuses.at(-1).state, state, title);
-    assert.equal(r.statuses.at(-1).context, 'pr-title');
-    assert.equal(r.statuses.at(-1).sha, 'pr-commit');
-    assert.equal(r.failures.length, state === 'failure' ? 1 : 0, title);
-  }
+test('the title check runs the shared action on every title change', () => {
+  assert.equal(titleWorkflow.jobs['pr-title'].name, 'pr-title', 'The rules for main require this check name.');
+  assert.match(titleWorkflow.jobs['pr-title'].steps[0].uses, /^LeonHorner\/gantryline\/pr-title@/);
+  assert.ok(titleWorkflow.on.pull_request.types.includes('edited'));
 });
 
 test('the gate rejects failures, cancellations, skips and stale PR revisions', async () => {
@@ -226,11 +238,9 @@ test('the gate rejects failures, cancellations, skips and stale PR revisions', a
     { results: { PACKAGE: 'skipped' } },
     { results: { PREFLIGHT: 'failure' } },
     { pr: { head: { sha: 'different-commit', repo: { full_name: 'LeonHorner/LegendOfCat' } } } },
-    { pr: { base: { ref: 'main', sha: 'new-main-commit' } } },
     { pr: { draft: true } },
     { pr: { state: 'closed' } },
-    { pr: { base: { ref: 'development', sha: 'main-commit' } } },
-    { behind: 1 }
+    { pr: { base: { ref: 'development', sha: 'main-commit' } } }
   ];
   for (const scenario of scenarios) {
     const r = mock(scenario);
@@ -247,9 +257,11 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.deepEqual(prWorkflow.on.pull_request.types, [
     'opened', 'reopened', 'ready_for_review', 'synchronize', 'converted_to_draft'
   ]);
-  assert.ok(titleWorkflow.on.pull_request.types.includes('edited'), 'Title edits are checked by pr-title.yml');
   assert.equal(prWorkflow.on.workflow_dispatch.inputs.pr_number.required, true);
-  assert.equal(prWorkflow.concurrency['cancel-in-progress'], true);
+  assert.deepEqual(prWorkflow.on.push, { branches: ['main'] });
+  assert.equal(prWorkflow.concurrency['cancel-in-progress'], "${{ github.event_name != 'push' }}");
+  assert.equal(prWorkflow.jobs.preflight.needs, 'reuse');
+  assert.equal(prWorkflow.jobs.preflight.if, "needs.reuse.outputs.reused != 'true'");
   assert.deepEqual(prWorkflow.jobs.gate.needs,
     ['preflight', 'test', 'build', 'startup', 'package']);
   assert.equal(prWorkflow.jobs.test.needs, 'preflight');
@@ -269,7 +281,7 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.deepEqual(prWorkflow.jobs.preflight.steps[0].env, {
     PR_NUMBER: '${{ inputs.pr_number }}'
   });
-  assert.ok(prWorkflow.jobs.preflight.if, 'Preflight must be conditionally guarded');
+  assert.match(prWorkflow.jobs.reuse.if, /head\.repo\.full_name == github\.repository/, 'Forks must not reach the Unity secrets');
 });
 
 test('release is manual and publishing is gated on required jobs', () => {
@@ -282,6 +294,21 @@ test('release is manual and publishing is gated on required jobs', () => {
   assert.deepEqual(publishRequirements, new Set(
     ['plan', 'test', 'build', 'package'].map(name =>
       `needs.${name}.result == 'success'`)));
+});
+
+test('main reuses only results of jobs that exist and requires all others', () => {
+  const names = Object.values(prWorkflow.jobs).map(job => job.name.replace(/ \(.*$/, ''));
+  const reused = prWorkflow.jobs.reuse.steps[0].with.jobs.trim().split('\n');
+  for (const job of reused) assert.ok(names.includes(job), job);
+  assert.equal(reused.length, 5);
+
+  const { main } = prWorkflow.jobs;
+  assert.equal(main.if, "always() && github.event_name == 'push'");
+  assert.deepEqual(main.needs, ['reuse', 'preflight', 'test', 'build', 'startup', 'package']);
+  const run = RESULTS => spawnSync('bash', ['-e', '-c', main.steps[0].run], { env: { ...process.env, RESULTS } }).status;
+  if (process.platform === 'win32') return;
+  assert.equal(run('success'), 0);
+  for (const results of ['success failure', 'success skipped', 'cancelled']) assert.equal(run(results), 1, results);
 });
 
 test('merge gate receives the exact scope and required job results', () => {
@@ -303,7 +330,7 @@ test('release checks and builds both platforms before publishing artifacts', () 
   assert.deepEqual(pkg.strategy.matrix.include.map(({ platform }) => platform), ['win', 'linux']);
   const steps = pkg.steps;
   const names = steps.map(step => step.name);
-  const fetch = names.indexOf('Fetch and verify previous stable full package');
+  const fetch = names.indexOf('Fetch and verify previous full package');
   const pack = names.indexOf('Package installer and update feed');
   const verify = names.indexOf('Verify Delta reconstruction and release feed');
   const upload = steps.findIndex((step, index) => index > verify && step.uses?.startsWith('actions/upload-artifact@'));
@@ -330,6 +357,11 @@ test('all referenced GitHub and GameCI actions use reviewed Node.js 24-capable r
       for (const step of job.steps) {
         if (!step.uses) continue;
         const action = step.uses.split('@')[0];
+        if (action.startsWith('LeonHorner/gantryline/')) {
+          // Gantryline updates these references itself, always to a released commit.
+          assert.match(step.uses, /@[0-9a-f]{40}$/, `${jobName}: ${action}`);
+          continue;
+        }
         assert.ok(versions.has(action), `Unreviewed action ${step.uses} in ${jobName}`);
         assert.equal(step.uses, `${action}@${versions.get(action)}`, `${jobName}: ${action}`);
       }
@@ -380,9 +412,12 @@ test('Linux AppImage validation remains manual and release dispatch is unchanged
   assert.equal(prWorkflow.jobs.gate.needs.includes('package'), true);
 });
 
-test('release dispatch has independent minor and major approvals', () => {
+test('release dispatch offers a stable default channel and independent minor and major approvals', () => {
   const inputs = releaseWorkflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['allow_minor', 'allow_major']);
+  assert.deepEqual(Object.keys(inputs), ['channel', 'allow_minor', 'allow_major']);
+  assert.equal(inputs.channel.type, 'choice');
+  assert.equal(inputs.channel.default, 'stable');
+  assert.deepEqual(inputs.channel.options, ['stable', 'beta']);
   assert.equal(inputs.allow_minor.type, 'boolean');
   assert.equal(inputs.allow_minor.default, true);
   assert.equal(inputs.allow_minor.required, false);
@@ -395,6 +430,7 @@ test('release dispatch has independent minor and major approvals', () => {
     releaseWorkflow.jobs.publish.steps.find(s => s.name === 'Publish verified commit')
   ]) {
     assert.ok(step, 'Release authorization step missing');
+    assert.equal(step.env.RELEASE_CHANNEL, '${{ inputs.channel }}');
     assert.equal(step.env.ALLOW_MINOR, '${{ inputs.allow_minor }}');
     assert.equal(step.env.ALLOW_MAJOR, '${{ inputs.allow_major }}');
     assert.equal(step.env.EXPECTED_VERSION, undefined);

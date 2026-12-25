@@ -30,13 +30,15 @@ const NOTES = [
 
 function scratch() { return mkdtempSync(join(tmpdir(), 'loc-bundled-notes-')); }
 
-test('bundled notes describe exactly one stable release with its canonical GitHub page', () => {
+test('bundled notes describe exactly one release with its canonical GitHub page', () => {
   assert.deepEqual(bundledReleaseNotes('1.0.0', NOTES), {
     schemaVersion: 0, version: '1.0.0', tag: 'v1.0.0',
     url: 'https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.0.0', notes: NOTES
   });
-  for (const version of ['', 'v1.0.0', '1.0', '1.0.0-beta.1', '0.0.0-preview', '1.0.0 (preview example)', undefined])
-    assert.throws(() => bundledReleaseNotes(version, NOTES), /stable version/);
+  assert.equal(bundledReleaseNotes('1.0.0-beta.2', NOTES).url,
+    'https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.0.0-beta.2');
+  for (const version of ['', 'v1.0.0', '1.0', '1.0.0-beta', '1.0.0-beta.0', '1.0.0-rc.1', '0.0.0-preview', '1.0.0 (preview example)', undefined])
+    assert.throws(() => bundledReleaseNotes(version, NOTES), /stable or beta version/);
   for (const notes of ['', '   \n', undefined, 42])
     assert.throws(() => bundledReleaseNotes('1.0.0', notes), /empty/);
 });

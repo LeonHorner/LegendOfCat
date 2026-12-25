@@ -58,7 +58,7 @@ public class MenuPresentationTests
     [Test]
     public void EditorDoesNotStartDesktopUpdater()
     {
-        var service = RuntimeType("DesktopMenuPlatformService").GetMethod("Create").Invoke(null, null);
+        var service = RuntimeType("DesktopMenuPlatformService").GetMethod("Create").Invoke(null, new object[] { false });
         using ((IDisposable)service)
             Assert.That(service.GetType().GetProperty("SupportsUpdates").GetValue(service), Is.False);
     }

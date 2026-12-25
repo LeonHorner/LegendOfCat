@@ -17,7 +17,7 @@ When a convention changes, update its skill in the same pull request.
 
 ## Project overview
 
-LegendOfCat is a 2D adventure platformer starring Mika the cat, built in Unity for Windows x64 and Linux x64. A separate .NET launcher starts the game and owns installation updates. Stable builds are published only through this repository's GitHub Releases. The repository is public, and the code and assets are licensed for noncommercial use (see LICENSE and ASSET-LICENSE.md).
+LegendOfCat is a 2D adventure platformer starring Mika the cat, built in Unity for Windows x64 and Linux x64. A separate .NET launcher starts the game and owns installation updates. Stable and beta builds are published only through this repository's GitHub Releases. The repository is public, and the code and assets are licensed for noncommercial use (see LICENSE and ASSET-LICENSE.md).
 
 Before gameplay or visual work, read [game direction](docs/design/game-direction.md), [art direction](docs/design/art-direction.md) and the [implementation plan](docs/design/implementation-plan.md).
 
@@ -47,7 +47,7 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 - Keep Editor agent connections (such as the Unity Pipeline package) local, Editor-only and pinned to a reviewed version.
 - Store saves and settings under `Application.persistentDataPath`, never inside the install folder.
 - Follow [data migrations](docs/data-migrations.md) for every persistent-data format change. Never silently reset a player's save.
-- The launcher owns updates; Unity must not overwrite its running installation. Stable downloads and updates come only from this repository's GitHub Releases.
+- The launcher owns updates; Unity must not overwrite its running installation. Downloads and updates come only from this repository's GitHub Releases.
 - Do not commit machine-specific paths or local tool configuration.
 
 ## Where documentation belongs
@@ -120,7 +120,7 @@ Follow the [implement-issue skill](.agents/skills/implement-issue/SKILL.md) for 
 
 ## Review, merge, workflows and releases
 
-- A squash merge into `main` requires the `merge-ready` and `pr-title` statuses on the exact head, an up-to-date branch, resolved review threads and one approving review from a maintainer other than the PR author.
+- A squash merge into `main` requires the `merge-ready` and `pr-title` statuses on the exact head, resolved review threads and one approving review from a maintainer other than the PR author.
 - Agents never approve PRs and merge only when explicitly asked, using squash merge and the validated head SHA. Merging into `main` is squash-only.
 - Agents never start GitHub Actions workflows without asking first. The automatic validation of ready PRs is the only exception.
 - Agents never start or publish releases. Releases are started by a person; see [releasing](docs/releasing.md).

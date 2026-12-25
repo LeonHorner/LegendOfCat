@@ -74,15 +74,19 @@ public class ReleaseHistoryOfflineTests
     string CachePath => Path.Combine(directory, "release-history.json");
 
     [Test]
-    public void BundledNotesDescribeOnlyTheInstalledStableRelease()
+    public void BundledNotesDescribeOnlyTheInstalledRelease()
     {
         var release = History.GetMethod("ParseBundled").Invoke(null, new object[] { Bundled("1.0.0"), "1.0.0" });
         Assert.That(Field(release, "version"), Is.EqualTo("v1.0.0"));
         Assert.That(Field(release, "url"), Is.EqualTo(TagUrl + "v1.0.0"));
         Assert.That(Field(release, "notes"), Is.EqualTo(Notes));
 
+        var beta = History.GetMethod("ParseBundled").Invoke(null, new object[] { Bundled("1.0.0-beta.2"), "1.0.0-beta.2" });
+        Assert.That(Field(beta, "version"), Is.EqualTo("v1.0.0-beta.2"));
+
         foreach (var (json, installed) in new[] {
             (Bundled("1.0.0"), "1.0.1"),                                  // a different installed executable
+            (Bundled("1.0.0"), "1.0.0-beta.1"),                           // a beta of the same version
             (Bundled("1.0.0"), "0.0.0-preview"),                          // preview build
             (Bundled("1.0.0"), "0.1"),                                    // editor/development default
             (Bundled("1.0.0", tag: "v1.0.1"), "1.0.0"),
@@ -147,7 +151,7 @@ public class ReleaseHistoryOfflineTests
         var bytes = File.ReadAllBytes(CachePath);
         Assert.That(SaveCache(CachePath, Releases(), 200), Is.False);
         Assert.That(SaveCache(CachePath, Releases(Release("v2.0.0", "x", "https://example.org/v2.0.0"),
-            Release("2.0.0-beta.1"), Release("0.1.0 (preview example)")), 200), Is.False);
+            Release("2.0.0-rc.1"), Release("0.1.0 (preview example)")), 200), Is.False);
         Assert.That(SaveCache(CachePath, null, 200), Is.False);
         Assert.That(File.ReadAllBytes(CachePath), Is.EqualTo(bytes));
         Assert.That(Directory.GetFiles(directory).Length, Is.EqualTo(1), "No temporary or backup files remain.");
@@ -191,9 +195,9 @@ public class ReleaseHistoryOfflineTests
     public void OnlineHistoryIsDeduplicatedSortedNewestFirstAndBounded()
     {
         var valid = Call("Valid", Releases(Release("v1.9.0"), Release("1.10.0"), Release("v1.9.0", "duplicate"),
-            Release("1.9.0", "duplicate without v"), Release("v0.1.0-beta.1"), Release("v1.0.0", null), null, Release("v99999999999.0.0")));
-        Assert.That(Versions(valid), Is.EqualTo(new[] { "1.10.0", "v1.9.0" }));
-        Assert.That(Field(((Array)valid).GetValue(1), "notes"), Is.EqualTo("Notes"));
+            Release("1.9.0", "duplicate without v"), Release("v1.10.0-beta.2"), Release("v1.10.0-beta.10"), Release("v0.1.0-rc.1"), Release("v1.0.0", null), null, Release("v99999999999.0.0")));
+        Assert.That(Versions(valid), Is.EqualTo(new[] { "1.10.0", "v1.10.0-beta.10", "v1.10.0-beta.2", "v1.9.0" }));
+        Assert.That(Field(((Array)valid).GetValue(3), "notes"), Is.EqualTo("Notes"));
 
         var many = Releases(Enumerable.Range(0, 150).Select(i => Release("v0." + i + ".0")).ToArray());
         var bounded = (Array)Call("Valid", many);

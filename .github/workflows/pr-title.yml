@@ -5,24 +5,14 @@ on:
   pull_request:
     types: [opened, reopened, edited, synchronize, ready_for_review]
 permissions:
-  statuses: write
+  contents: read
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  title:
-    name: Conventional Commit title
-    if: github.event.pull_request.head.repo.full_name == github.repository
+  pr-title:
+    name: pr-title
     runs-on: ubuntu-22.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/github-script@v9
-        with:
-          script: |
-            const pr = context.payload.pull_request;
-            const valid = /^(feat|fix|perf|docs|style|refactor|test|build|ci|chore|revert)(\([^)]+\))?!?: \S.*/.test(pr.title);
-            await github.rest.repos.createCommitStatus({
-              ...context.repo, sha: pr.head.sha, state: valid ? 'success' : 'failure', context: 'pr-title',
-              description: valid ? 'The title is a Conventional Commit.' : 'Use an English Conventional Commit title, such as "feat: add keepsakes".',
-              target_url: context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId
-            });
-            if (!valid) core.setFailed('The PR title must be an English Conventional Commit.');
+      - uses: LeonHorner/gantryline/pr-title@d6a5c30b1441828fba43816c7614ec33706398b7 # v1.0.0

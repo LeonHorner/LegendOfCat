@@ -64,7 +64,9 @@ Issue #74 adds optional menu schema-0 `masterVolume`, a finite number in [0, 1]
 defaulting to 0.7 when absent. This is a backward-compatible field addition with
 no version bump or migration. Invalid explicit values block writes and preserve
 the original; unknown fields and future-version files retain existing protection.
-The preference controls the Unity listener for all game sounds. No gameplay save
+The optional boolean `betaUpdates` (default `false` when absent) follows the same rules and
+selects whether the updater offers beta versions.
+The preference `masterVolume` controls the Unity listener for all game sounds. No gameplay save
 format is introduced.
 
 ## Desktop display settings
@@ -77,7 +79,7 @@ format is introduced.
 
 `{ "schemaVersion": 0, "fetchedAt": 1764921600, "releases": [ { "version": "v1.2.3", "notes": "<Markdown>", "url": "https://github.com/LeonHorner/LegendOfCat/releases/tag/v1.2.3" } ] }`
 
-`fetchedAt` is the Unix time in seconds of the successful fetch. At most 100 releases are stored, each with a stable `vX.Y.Z` or `X.Y.Z` version, an official release URL and notes of at most 256 KiB. It is written through `VersionedJsonFile` (atomic temporary file + replace) and only from a non-empty validated GitHub response. Loading never rewrites it. A newer schemaVersion is preserved byte-for-byte and never overwritten. An unreadable or invalid cache is ignored when loading; the next successful refresh renames it to `release-history.json.invalid.<id>.bak` and writes a fresh snapshot.
+`fetchedAt` is the Unix time in seconds of the successful fetch. At most 100 releases are stored, each with an `X.Y.Z` or `X.Y.Z-beta.N` version (optional `v` prefix), an official release URL and notes of at most 256 KiB. It is written through `VersionedJsonFile` (atomic temporary file + replace) and only from a non-empty validated GitHub response. Loading never rewrites it. A newer schemaVersion is preserved byte-for-byte and never overwritten. An unreadable or invalid cache is ignored when loading; the next successful refresh renames it to `release-history.json.invalid.<id>.bak` and writes a fresh snapshot.
 
 The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json` are read-only build content, not persistent data; see [Releasing](releasing.md#bundled-release-notes).
 

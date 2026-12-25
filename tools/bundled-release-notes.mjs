@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 // same document travels from release planning to Unity, packaging and publication.
 export const BUNDLED_NOTES_FILE = 'release-notes.json';
 export const RELEASE_TAG_URL = 'https://github.com/LeonHorner/LegendOfCat/releases/tag/';
-const STABLE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
+const RELEASE_VERSION = /^[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]*)?$/;
 const MAX_NOTES_LENGTH = 1024 * 1024;
 
 export function bundledReleaseNotes(version, notes) {
-  if (typeof version !== 'string' || !STABLE_VERSION.test(version))
-    throw new Error('Bundled release notes require a stable version, got: ' + version);
+  if (typeof version !== 'string' || !RELEASE_VERSION.test(version))
+    throw new Error('Bundled release notes require a stable or beta version, got: ' + version);
   if (typeof notes !== 'string' || notes.trim() === '')
     throw new Error('Generated release notes are empty for ' + version);
   if (notes.length > MAX_NOTES_LENGTH)

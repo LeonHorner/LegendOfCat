@@ -29,7 +29,7 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
     bool applying, stopped;
     public bool SupportsUpdates => true;
 
-    public DesktopMenuPlatformService(string executable, int launcherPid, string settingsPath, string version)
+    public DesktopMenuPlatformService(string executable, int launcherPid, string settingsPath, string version, bool betaUpdates)
     {
         try {
             helper = new Process { StartInfo = new ProcessStartInfo(executable) {
@@ -43,7 +43,7 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
             helper.Start();
             helper.BeginOutputReadLine();
             helper.BeginErrorReadLine();
-            Send("check");
+            Send(betaUpdates ? UpdatePolicy.CheckBetaCommand : UpdatePolicy.CheckCommand);
         } catch (Exception) { Fail("Update service could not start. You can keep playing."); }
     }
 
@@ -78,7 +78,7 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
         helper.Dispose();
     }
 
-    public static IMenuPlatformService Create()
+    public static IMenuPlatformService Create(bool betaUpdates)
     {
         if (Application.isEditor || (Application.platform != RuntimePlatform.WindowsPlayer &&
             Application.platform != RuntimePlatform.LinuxPlayer)) return new UnavailableMenuPlatformService();
@@ -90,6 +90,6 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
         if (index >= 0 && index + 1 < args.Length) int.TryParse(args[index + 1], out launcherPid);
         // Opening the internal player bypasses the entry process's installation lock.
         if (!File.Exists(executable) || launcherPid == 0) return new UnavailableMenuPlatformService();
-        return new DesktopMenuPlatformService(executable, launcherPid, Application.persistentDataPath, Application.version);
+        return new DesktopMenuPlatformService(executable, launcherPid, Application.persistentDataPath, Application.version, betaUpdates);
     }
 }

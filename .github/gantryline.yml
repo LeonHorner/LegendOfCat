@@ -1,0 +1,3 @@
+# Shared workflow parts: https://github.com/LeonHorner/gantryline
+# Updates arrive as pull requests. true: they merge themselves once all required checks pass.
+autoMerge: true
