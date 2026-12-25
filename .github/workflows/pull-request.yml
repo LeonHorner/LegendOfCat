@@ -49,7 +49,7 @@ jobs:
     steps:
       - name: Resolve exact PR revision
         id: pr
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             // main is tested as it is.
@@ -84,19 +84,27 @@ jobs:
             core.setOutput('tested', tested);
             core.setOutput('base', merge.parents[0].sha);
       - name: Check CI workflow contracts
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.pr.outputs.tested }}
+          fetch-depth: 0
+      - name: Scan the history for credentials
+        uses: LeonHorner/gantryline/secret-scan@16fc38c23fd78d42837b19ada293cbfce08939d6 # v1.2.0
+      - name: Review new dependencies
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          config-file: ./.github/dependency-review-config.yml
       # The scope rules come from main, so a PR cannot loosen the rules that judge it.
       - name: Read validation scope rules from main
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.pr.outputs.base }}
           path: base
           sparse-checkout: tools
       - name: Decide validation scope
         id: scope
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
           SCOPE_RULES: ${{ github.workspace }}/base/tools/pr-scope.mjs
@@ -119,7 +127,7 @@ jobs:
             core.setOutput('scope', scope);
             core.notice('Validation scope: ' + scope);
       - name: Install workflow test dependencies
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -137,7 +145,7 @@ jobs:
       - name: Test Linux native update supervisor with real processes
         run: node --test tools/linux-update-supervisor.test.mjs
       - name: Set up .NET for updater workflow tests
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
       - name: Run updater workflow regression tests
@@ -159,15 +167,15 @@ jobs:
     if: needs.preflight.outputs.scope != 'docs'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.tested }}
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Library
           # One cache per Unity version and package set, not per commit, to stay within the storage quota.
           key: unity-pr-test-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}
-      - uses: game-ci/unity-test-runner@v4.4.0
+      - uses: game-ci/unity-test-runner@32e57712352b500e17974b245a6dce9e11a73213 # v4.4.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -177,7 +185,7 @@ jobs:
           artifactsPath: artifacts/tests
           # Keep Unity's exit code and XML artifacts; omit the redundant neutral check.
           githubToken: ''
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pr-test-results
@@ -201,14 +209,14 @@ jobs:
             player: LegendOfCat
             rid: linux-x64
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.tested }}
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Library
           key: unity-pr-${{ matrix.platform }}-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/**') }}
-      - uses: game-ci/unity-builder@v6
+      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -219,7 +227,7 @@ jobs:
           versioning: Custom
           version: 0.0.1
           customParameters: -releaseVersion 0.0.1 -releaseOutput build/${{ matrix.platform }}/Game/${{ matrix.player }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-player-${{ matrix.platform }}
           path: build/${{ matrix.platform }}/Game
@@ -244,13 +252,13 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.tested }}
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pr-player-${{ matrix.platform }}
           path: publish/Game
@@ -272,7 +280,7 @@ jobs:
           ./tools/smoke-test.ps1 -Executable 'publish/${{ matrix.executable }}' -LogPath 'artifacts/smoke/${{ matrix.platform }}.log' -VirtualDisplay:($IsLinux)
       - name: Preserve startup diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-startup-smoke-${{ matrix.platform }}
           path: artifacts/smoke
@@ -300,14 +308,14 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.tested }}
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 8.0.x
       - run: dotnet tool restore
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pr-player-${{ matrix.platform }}
           path: publish/Game
@@ -370,7 +378,7 @@ jobs:
           test -n "$old" && test -n "$next"
           chmod +x "$old"
           xvfb-run -a node tools/linux-appimage-update-integration.mjs "$old" "$next"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pr-package-${{ matrix.platform }}
           path: artifacts/releases
@@ -382,7 +390,7 @@ jobs:
     needs: [preflight, test, build, startup, package]
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/github-script@v9
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ needs.preflight.outputs.number }}
           CHECKED_SHA: ${{ needs.preflight.outputs.sha }}
