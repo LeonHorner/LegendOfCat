@@ -8,11 +8,13 @@ public sealed class GoldenRiverAudio : MonoBehaviour
     public const float RiverSilentHeight = 6.5f;
     public const float RiverValleyVolume = .14f;
 
+    // Chooses clips and pauses. The game keeps this unseeded source; tests supply a seeded one.
+    public System.Random Variation { get; set; } = new System.Random();
+
     MovementCourse course;
     AudioSource river, wind, birds, landmark;
     AudioClip checkpoint, finish;
     AudioClip[] gusts, birdClips;
-    readonly System.Random variation = new System.Random();
     int previousCheckpoint, previousGust, previousBird;
     float windWait, gustAge = -1;
     float birdWait, birdAge = -1;
@@ -125,13 +127,13 @@ public sealed class GoldenRiverAudio : MonoBehaviour
             gustAge += deltaSeconds;
             if (gustAge >= wind.clip.length) {
                 wind.Stop(); gustAge = -1;
-                windWait = 10 + (float)variation.NextDouble() * 14;
+                windWait = 10 + (float)Variation.NextDouble() * 14;
             }
             return;
         }
         windWait -= deltaSeconds;
         if (windWait > 0) return;
-        int selected = variation.Next(previousGust < 0 ? gusts.Length : gusts.Length - 1);
+        int selected = Variation.Next(previousGust < 0 ? gusts.Length : gusts.Length - 1);
         if (previousGust >= 0 && selected >= previousGust) selected++;
         previousGust = selected;
         wind.clip = gusts[selected];
@@ -146,13 +148,13 @@ public sealed class GoldenRiverAudio : MonoBehaviour
             birdAge += deltaSeconds;
             if (birdAge >= birds.clip.length) {
                 birds.Stop(); birdAge = -1;
-                birdWait = 10 + (float)variation.NextDouble() * 10;
+                birdWait = 10 + (float)Variation.NextDouble() * 10;
             }
             return;
         }
         birdWait -= deltaSeconds;
         if (birdWait > 0) return;
-        int selected = variation.Next(previousBird < 0 ? birdClips.Length : birdClips.Length - 1);
+        int selected = Variation.Next(previousBird < 0 ? birdClips.Length : birdClips.Length - 1);
         if (previousBird >= 0 && selected >= previousBird) selected++;
         previousBird = selected;
         birds.clip = birdClips[selected];

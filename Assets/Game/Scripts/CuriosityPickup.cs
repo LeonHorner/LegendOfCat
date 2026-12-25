@@ -79,10 +79,13 @@ public sealed class CuriosityPickup : MonoBehaviour
         visual.color = state == PickupState.Saved ? new Color(1, 1, 1, .3f) : Color.white;
     }
 
-    void Update()
+    void Update() => Advance(Time.deltaTime);
+
+    // The touch zone floats with the drawing, so tests pass the fixed time step.
+    public void Advance(float seconds)
     {
         if (State == PickupState.FoundThisRun) return;
-        clock += Time.deltaTime;
+        clock += seconds;
         transform.localPosition = home + Vector2.up * Mathf.Sin(clock * 2.2f) * .08f;
     }
 

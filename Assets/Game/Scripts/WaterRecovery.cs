@@ -25,6 +25,8 @@ public sealed class WaterRecovery : MonoBehaviour
     public float Fade => !Active ? 0 : Elapsed < RetryTime
         ? Mathf.InverseLerp(FadeStart, FadeStart + (HasSharkEncounter ? 0.06f : 0.30f), Elapsed)
         : 1 - Mathf.InverseLerp(RetryTime, SequenceDuration, Elapsed);
+    // Rolls the shark encounter. The game keeps this unseeded source; tests supply a seeded or fixed one.
+    public System.Random SharkRolls { get; set; } = new System.Random();
     CatController cat;
     Camera view;
     Transform course;
@@ -89,7 +91,7 @@ public sealed class WaterRecovery : MonoBehaviour
     void Begin()
     {
         Active = true; respawned = false; Elapsed = 0;
-        sharkEncounter = SharkRollHits(Random.Range(0, 100));
+        sharkEncounter = SharkRollHits(SharkRolls.Next(100));
 #if UNITY_EDITOR
         sharkEncounter |= previewShark;
         previewShark = false;
