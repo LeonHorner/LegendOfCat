@@ -32,11 +32,15 @@ var cases = new (string Name, Func<Task> Run)[] {
 };
 
 var failed = 0;
-foreach (var (name, run) in cases) {
-    try {
+foreach (var (name, run) in cases)
+{
+    try
+    {
         await run();
         Console.WriteLine("PASS " + name);
-    } catch (Exception e) {
+    }
+    catch (Exception e)
+    {
         failed++;
         Console.Error.WriteLine("FAIL " + name + ": " + e);
     }
@@ -87,13 +91,15 @@ static Task CancelStartup()
         start.ArgumentList.Add(typeof(Program).Assembly.Location);
     start.ArgumentList.Add("--wait-for-cancel");
     using var player = Process.Start(start)!;
-    try {
+    try
+    {
         File.WriteAllText(Path.Combine(directory.FullName, "runtime.ready"), "ready");
         File.WriteAllText(Path.Combine(directory.FullName, "menu.tmp"), "");
         StartupSession.Cancel(player);
         Check(player.HasExited, "Canceled player is still running");
         StartupSession.Cancel(player); // Crash/exit racing with Cancel.
-    } finally { StartupSession.Clean(directory); }
+    }
+    finally { StartupSession.Clean(directory); }
     Check(!Directory.Exists(directory.FullName), "Temporary readiness directory survived cancellation");
     return Task.CompletedTask;
 }
@@ -134,7 +140,8 @@ static async Task HistoryTimeout()
     await UpdateWorkflow.CheckAsync(
         () => throw new TaskCanceledException("Simulated history request timeout"),
         () => { checkedUpdate = true; return Task.CompletedTask; },
-        error => {
+        error =>
+        {
             Check(error is TaskCanceledException, "Expected cancellation warning");
             return Task.CompletedTask;
         });
@@ -147,7 +154,8 @@ static async Task InvalidHistory()
     await UpdateWorkflow.CheckAsync(
         () => throw new JsonException("Invalid response"),
         () => { checkedUpdate = true; return Task.CompletedTask; },
-        error => {
+        error =>
+        {
             Check(error is JsonException, "Expected JSON warning");
             return Task.CompletedTask;
         });
@@ -241,7 +249,8 @@ sealed class StubHistoryHandler(HttpStatusCode status) : HttpMessageHandler
 {
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken) =>
-        Task.FromResult(new HttpResponseMessage(status) {
+        Task.FromResult(new HttpResponseMessage(status)
+        {
             Content = new StringContent("{\"message\":\"API rate limit exceeded\"}")
         });
 }

@@ -10,14 +10,16 @@ internal sealed class X11PlayerWindow : IDisposable
     public X11PlayerWindow()
     {
         connection = xcb_connect(0, out int screen);
-        try {
+        try
+        {
             if (xcb_connection_has_error(connection) != 0) throw new IOException("X11 display unavailable.");
             var screens = xcb_setup_roots_iterator(xcb_get_setup(connection));
             for (int i = 0; i < screen; i++) xcb_screen_next(ref screens);
             root = (uint)Marshal.ReadInt32(screens.Data);
             clients = Atom("_NET_CLIENT_LIST"); pid = Atom("_NET_WM_PID");
             opacity = Atom("_NET_WM_WINDOW_OPACITY"); active = Atom("_NET_ACTIVE_WINDOW");
-        } catch { Dispose(); throw; }
+        }
+        catch { Dispose(); throw; }
     }
     uint Atom(string name)
     {
@@ -30,21 +32,25 @@ internal sealed class X11PlayerWindow : IDisposable
         var cookie = xcb_get_property(connection, 0, window, property, type, 0, limit);
         nint reply = xcb_get_property_reply(connection, cookie, 0);
         if (reply == 0) return [];
-        try {
+        try
+        {
             if (Marshal.ReadByte(reply, 1) != 32) return [];
             var result = new int[xcb_get_property_value_length(reply) / 4];
             Marshal.Copy(xcb_get_property_value(reply), result, 0, result.Length);
             return result;
-        } finally { free(reply); }
+        }
+        finally { free(reply); }
     }
     public nint Cover(int processId)
     {
         var windows = Values(root, clients, 33 /* WINDOW */, 4096);
-        if (windows.Length == 0) {
+        if (windows.Length == 0)
+        {
             var children = Children(root);
             windows = children.Concat(children.SelectMany(id => Children((uint)id))).ToArray();
         }
-        foreach (int candidate in windows) {
+        foreach (int candidate in windows)
+        {
             uint window = unchecked((uint)candidate);
             if (Values(window, pid, 6 /* CARDINAL */, 1) is not [var owner] || owner != processId) continue;
             uint transparent = 0;
@@ -58,18 +64,21 @@ internal sealed class X11PlayerWindow : IDisposable
     {
         var reply = xcb_query_tree_reply(connection, xcb_query_tree(connection, window), 0);
         if (reply == 0) return [];
-        try {
+        try
+        {
             var windows = new int[xcb_query_tree_children_length(reply)];
             Marshal.Copy(xcb_query_tree_children(reply), windows, 0, windows.Length);
             return windows;
-        } finally { free(reply); }
+        }
+        finally { free(reply); }
     }
     public nint Foreground()
     {
         if (Values(root, active, 33, 1) is [var current]) return (nint)(uint)current;
         var reply = xcb_get_input_focus_reply(connection, xcb_get_input_focus(connection), 0);
         if (reply == 0) return 0;
-        try {
+        try
+        {
             uint id = (uint)Marshal.ReadInt32(reply, 8);
             return id <= 1 || id == root ? 0 : (nint)id;
         }
@@ -81,7 +90,8 @@ internal sealed class X11PlayerWindow : IDisposable
         var geometry = xcb_get_geometry_reply(connection, xcb_get_geometry(connection, window), 0);
         var translation = xcb_translate_coordinates_reply(connection,
             xcb_translate_coordinates(connection, window, root, 0, 0), 0);
-        try {
+        try
+        {
             if (geometry == 0 || translation == 0) return;
             int width = (ushort)Marshal.ReadInt16(geometry, 16);
             int height = (ushort)Marshal.ReadInt16(geometry, 18);
@@ -89,7 +99,9 @@ internal sealed class X11PlayerWindow : IDisposable
             bool fullscreen = Values(window, Atom("_NET_WM_STATE"), 4, 32)
                 .Contains(unchecked((int)Atom("_NET_WM_STATE_FULLSCREEN")));
             splash.Align(x, y, width, height, fullscreen);
-        } finally {
+        }
+        finally
+        {
             if (geometry != 0) free(geometry);
             if (translation != 0) free(translation);
         }

@@ -140,6 +140,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+      - name: Check the C# formatting
+        run: dotnet format whitespace . --folder --verify-no-changes
       - name: Run updater workflow regression tests
         run: dotnet run --project Launcher.WorkflowTests/Launcher.WorkflowTests.csproj --configuration Release
       - name: Check launcher download byte reporting

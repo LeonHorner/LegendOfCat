@@ -46,7 +46,8 @@ public static class JumpPointCatalog
         foreach (var point in points) if (!groups.Contains(point.Group)) groups.Add(point.Group);
         if (groups.Remove(checkpointGroup)) groups.Insert(0, checkpointGroup);
         var ordered = new List<JumpPoint>(points);
-        ordered.Sort((a, b) => {
+        ordered.Sort((a, b) =>
+        {
             int group = groups.IndexOf(a.Group).CompareTo(groups.IndexOf(b.Group));
             if (group != 0) return group;
             int route = a.Position.x.CompareTo(b.Position.x);

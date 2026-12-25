@@ -14,12 +14,14 @@ public class StompCombatTests
     object combat;
     object Call(string name, params object[] args) => type.GetMethod(name).Invoke(combat, args);
     T Read<T>(string name) => (T)type.GetProperty(name).GetValue(combat);
-    [SetUp] public void SetUp()
+    [SetUp]
+    public void SetUp()
     {
         type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("StompCombat")).First(t => t != null);
         combat = Activator.CreateInstance(type);
     }
-    [Test] public void OnlyRecoveryAllowsOneTopHitPerCycle()
+    [Test]
+    public void OnlyRecoveryAllowsOneTopHitPerCycle()
     {
         Assert.That(Call("TryStomp", true), Is.False);
         Call("Advance", 1.2f); Assert.That(Read<object>("Phase").ToString(), Is.EqualTo("Attack"));
@@ -30,7 +32,8 @@ public class StompCombatTests
         Assert.That(Read<int>("BossHealth"), Is.EqualTo(2));
         Assert.That(Call("TryStomp", true), Is.False);
     }
-    [Test] public void DamageProtectionExpiresAndRetryRestoresEverything()
+    [Test]
+    public void DamageProtectionExpiresAndRetryRestoresEverything()
     {
         Assert.That(Call("TryDamage"), Is.True);
         Assert.That(Call("TryDamage"), Is.False);
@@ -45,7 +48,8 @@ public class StompCombatTests
         Assert.That(Read<float>("PhaseTime"), Is.Zero);
         Assert.That(Read<bool>("Finished"), Is.False);
     }
-    [Test] public void BossDefeatDisablesFurtherDamageAndHits()
+    [Test]
+    public void BossDefeatDisablesFurtherDamageAndHits()
     {
         for (int i = 0; i < 3; i++) { Call("Advance", 1.551f); Assert.That(Call("TryStomp", true), Is.True); }
         Assert.That(Read<bool>("Finished"), Is.True);
@@ -61,7 +65,8 @@ public class StompCombatTests
         Assert.That(Call("CrossedHead", new Vector2(x0, y0), new Vector2(x1, y1),
             Vector2.one * .45f, new Rect(-.85f, 0, 1.7f, 1.35f)), Is.EqualTo(expected));
     }
-    [Test] public void AutomaticBounceIgnoresReleasedJumpAndResetClearsIt()
+    [Test]
+    public void AutomaticBounceIgnoresReleasedJumpAndResetClearsIt()
     {
         var motionType = type.Assembly.GetType("CatMotion");
         var motion = Activator.CreateInstance(motionType);
@@ -72,10 +77,12 @@ public class StompCombatTests
         velocity = (Vector2)motionType.GetMethod("Step").Invoke(motion, new object[] { .02f, false, new Vector2(0, 10) });
         Assert.That(velocity.y, Is.LessThan(5));
     }
-    [Test] public void RetryAndRestartRestoreArenaAndUnpausePhysics()
+    [Test]
+    public void RetryAndRestartRestoreArenaAndUnpausePhysics()
     {
         var root = new GameObject("Stomp lifecycle test");
-        try {
+        try
+        {
             var arenaType = type.Assembly.GetType("StompArena");
             var arena = root.AddComponent(arenaType);
             arenaType.GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(arena, null);
@@ -93,7 +100,8 @@ public class StompCombatTests
             Assert.That(cat.GetComponent<Rigidbody2D>().linearVelocity, Is.EqualTo(Vector2.zero));
             arenaType.GetMethod("Restart").Invoke(arena, null);
             Assert.That(cat.transform.localPosition.x, Is.EqualTo(-4).Within(.001));
-        } finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
     [TestCase(-1.1f, 7f)]
     [TestCase(1.1f, -7f)]
@@ -101,7 +109,8 @@ public class StompCombatTests
     public void DamageHopPreservesHorizontalMotionAndProtectionPulses(float x, float expectedVelocity)
     {
         var root = new GameObject("Stomp damage test");
-        try {
+        try
+        {
             var arenaType = type.Assembly.GetType("StompArena");
             var arena = root.AddComponent(arenaType);
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -160,10 +169,12 @@ public class StompCombatTests
             Assert.That(burst.gameObject.activeSelf, Is.False);
             Assert.That(audio.isPlaying, Is.False);
             Assert.That(type.GetProperty("Invulnerability").GetValue(state), Is.EqualTo(0));
-        } finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
-    [Test] public void ProtectionLastsTheFullLegacyDuration()
+    [Test]
+    public void ProtectionLastsTheFullLegacyDuration()
     {
         Call("TryDamage");
         Call("Advance", 1.249f);
@@ -171,7 +182,8 @@ public class StompCombatTests
         Call("Advance", .002f);
         Assert.That(Call("TryDamage"), Is.True);
     }
-    [TestCase(-1f)] [TestCase(1f)]
+    [TestCase(-1f)]
+    [TestCase(1f)]
     public void DamageHopKeepsHeldRunDirectionAndIgnoresJumpRelease(float direction)
     {
         var motionType = type.Assembly.GetType("CatMotion");
@@ -187,7 +199,8 @@ public class StompCombatTests
         Assert.That(velocity.x, Is.Zero);
     }
 
-    [Test] public void TargetKeepsMovingThroughoutRecoveryAndResetsOnRetry()
+    [Test]
+    public void TargetKeepsMovingThroughoutRecoveryAndResetsOnRetry()
     {
         Call("Advance", 1.56f);
         float before = Read<float>("TargetX");
@@ -199,7 +212,8 @@ public class StompCombatTests
         Call("Reset");
         Assert.That(Read<float>("TargetX"), Is.Zero);
     }
-    [Test] public void MovingHeadCrossingUsesRelativeMotion()
+    [Test]
+    public void MovingHeadCrossingUsesRelativeMotion()
     {
         // Stationary player's descending feet; target moves under the landing.
         var before = new Vector2(1.4f, 2.5f) - new Vector2(0, 0);
@@ -208,10 +222,12 @@ public class StompCombatTests
             new Rect(-.85f, 0, 1.7f, 1.35f)), Is.True);
     }
 
-    [Test] public void TargetMotionIsBoundedAndContinuousAcrossTurns()
+    [Test]
+    public void TargetMotionIsBoundedAndContinuousAcrossTurns()
     {
         float previousX = 0;
-        for (int i = 0; i < 600; i++) {
+        for (int i = 0; i < 600; i++)
+        {
             Call("Advance", .02f);
             float x = Read<float>("TargetX");
             Assert.That(x, Is.InRange(-2f, 2f));
@@ -219,10 +235,12 @@ public class StompCombatTests
             previousX = x;
         }
     }
-    [Test] public void SignalsFollowTheExactAttackAndRecoveryState()
+    [Test]
+    public void SignalsFollowTheExactAttackAndRecoveryState()
     {
         var root = new GameObject("Stomp signal state test");
-        try {
+        try
+        {
             var arenaType = type.Assembly.GetType("StompArena");
             var arena = root.AddComponent(arenaType);
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -241,7 +259,8 @@ public class StompCombatTests
             type.GetMethod("Advance").Invoke(state, new object[] { 1.2f });
             present.Invoke(arena, null);
             Assert.That(marks.All(r => r.enabled), Is.True);
-            foreach (var mark in marks) {
+            foreach (var mark in marks)
+            {
                 float half = mark.transform.localScale.y * .5f;
                 Assert.That(mark.transform.localPosition.y - half, Is.GreaterThanOrEqualTo(0));
                 Assert.That(mark.transform.localPosition.y + half, Is.LessThanOrEqualTo(.35f));
@@ -253,16 +272,21 @@ public class StompCombatTests
             arenaType.GetMethod("Retry").Invoke(arena, null);
             Assert.That(locks.All(r => r.enabled), Is.True);
             Assert.That(arrows.Any(r => r.enabled), Is.False);
-        } finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
-    [TestCase(true, false, false)] [TestCase(false, false, false)]
-    [TestCase(true, true, false)] [TestCase(false, true, false)]
-    [TestCase(true, true, true)] [TestCase(false, true, true)]
+    [TestCase(true, false, false)]
+    [TestCase(false, false, false)]
+    [TestCase(true, true, false)]
+    [TestCase(false, true, false)]
+    [TestCase(true, true, true)]
+    [TestCase(false, true, true)]
     public void AcceptedHitsHaveDistinctFeedbackAndTerminalEffectsFinish(bool enemyHit, bool finalHit, bool restart)
     {
         var root = new GameObject("Distinct hit feedback test");
-        try {
+        try
+        {
             var arenaType = type.Assembly.GetType("StompArena");
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             var arena = root.AddComponent(arenaType);
@@ -273,8 +297,10 @@ public class StompCombatTests
             input.GetType().GetMethod("Awake", flags).Invoke(input, null);
             var state = arenaType.GetField("Combat").GetValue(arena);
             Action<float> advance = dt => type.GetMethod("Advance").Invoke(state, new object[] { dt });
-            if (finalHit) {
-                for (int i = 0; i < 2; i++) {
+            if (finalHit)
+            {
+                for (int i = 0; i < 2; i++)
+                {
                     if (enemyHit) { advance(1.56f); type.GetMethod("TryStomp").Invoke(state, new object[] { true }); }
                     else { type.GetMethod("TryDamage").Invoke(state, null); advance(1.26f); }
                 }
@@ -299,13 +325,15 @@ public class StompCombatTests
             Assert.That(type.GetProperty("PlayerHealth").GetValue(state), Is.EqualTo(enemyHit ? 3 : finalHit ? 0 : 2));
             Vector3 ringPosition = ring.transform.localPosition;
             float ringTime = (float)arenaType.GetField("flash", flags).GetValue(arena);
-            if (!finalHit) {
+            if (!finalHit)
+            {
                 arenaType.GetMethod("TogglePause").Invoke(arena, null);
                 fixedStep.Invoke(arena, null);
                 Assert.That(arenaType.GetField("flash", flags).GetValue(arena), Is.EqualTo(ringTime));
                 arenaType.GetMethod("TogglePause").Invoke(arena, null);
             }
-            for (int i = 0; i < 12; i++) {
+            for (int i = 0; i < 12; i++)
+            {
                 // Move away to inspect decay without introducing a second contact.
                 body.position = new Vector2(-5, 3);
                 fixedStep.Invoke(arena, null);
@@ -321,7 +349,8 @@ public class StompCombatTests
             Assert.That(body.position, Is.EqualTo(new Vector2(-4, .5f)));
             Assert.That(body.linearVelocity, Is.EqualTo(Vector2.zero));
             Assert.That(cat.GetComponent<AudioSource>().isPlaying, Is.False);
-        } finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
     [TestCase(0f, 0f, true)]
@@ -337,7 +366,8 @@ public class StompCombatTests
         var priorSimulation = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var root = new GameObject("Physics arena");
-        try {
+        try
+        {
             var arenaType = type.Assembly.GetType("StompArena");
             var arena = root.AddComponent(arenaType);
             arenaType.GetMethod("Awake", Private).Invoke(arena, null);
@@ -377,11 +407,14 @@ public class StompCombatTests
             var ring = (MeshRenderer)arenaType.GetField("impact", Private).GetValue(arena);
             Assert.That(ring.transform.localPosition.x, Is.EqualTo(expectedX).Within(.0001f));
             Assert.That(ring.transform.localPosition.y, Is.EqualTo(1.35f));
-            foreach (string marker in new[] { "head", "enemyHeadFlash" }) {
+            foreach (string marker in new[] { "head", "enemyHeadFlash" })
+            {
                 var edge = (SpriteRenderer)arenaType.GetField(marker, Private).GetValue(arena);
                 Assert.That(edge.bounds.max.y, Is.EqualTo(1.35f).Within(.0001f));
             }
-        } finally {
+        }
+        finally
+        {
             UnityEngine.Object.DestroyImmediate(root);
             Physics2D.simulationMode = priorSimulation;
         }
@@ -404,7 +437,8 @@ public class StompCombatTests
         var state = arenaType.GetField("Combat").GetValue(arena);
         int priorCaptureRate = Time.captureFramerate;
         bool recording = false;
-        try {
+        try
+        {
             // Render the real mixer explicitly: CI has no physical audio clock/device.
             Time.captureFramerate = 50;
             Assert.That(AudioSettings.speakerMode, Is.EqualTo(AudioSpeakerMode.Stereo));
@@ -441,7 +475,9 @@ public class StompCombatTests
             arenaType.GetMethod("Restart").Invoke(arena, null);
             Assert.That(audio.isPlaying, Is.False);
             Assert.That(body.simulated, Is.True);
-        } finally {
+        }
+        finally
+        {
             if (recording) AudioRenderer.Stop();
             Time.captureFramerate = priorCaptureRate;
             UnityEngine.Object.Destroy(root);
@@ -451,7 +487,8 @@ public class StompCombatTests
 
     static float RenderAudioEnergy()
     {
-        using (var samples = new NativeArray<float>(AudioRenderer.GetSampleCountForCaptureFrame() * 2, Allocator.Temp)) {
+        using (var samples = new NativeArray<float>(AudioRenderer.GetSampleCountForCaptureFrame() * 2, Allocator.Temp))
+        {
             Assert.That(AudioRenderer.Render(samples), Is.True);
             float energy = 0;
             for (int i = 0; i < samples.Length; i++) energy += samples[i] * samples[i];

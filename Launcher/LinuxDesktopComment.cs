@@ -30,15 +30,18 @@ internal static class LinuxDesktopComment
         var applications = Path.Combine(dataHome, "applications");
         if (!Directory.Exists(applications)) return;
 
-        try {
-            foreach (var entry in Directory.EnumerateFiles(applications, "*.desktop")) {
+        try
+        {
+            foreach (var entry in Directory.EnumerateFiles(applications, "*.desktop"))
+            {
                 if (!Path.GetFileName(entry).Contains("legendofcat", StringComparison.OrdinalIgnoreCase))
                     continue;
                 try { RewriteGeneratedComment(entry, appImage); }
                 catch (IOException) { /* Desktop integration is optional. */ }
                 catch (UnauthorizedAccessException) { /* User may have protected their entry. */ }
             }
-        } catch (IOException) { /* Never interrupt game startup. */ }
+        }
+        catch (IOException) { /* Never interrupt game startup. */ }
         catch (UnauthorizedAccessException) { /* Never interrupt game startup. */ }
     }
 
@@ -55,9 +58,11 @@ internal static class LinuxDesktopComment
         var executableMatches = false;
         var generatedCommentIndex = -1;
 
-        for (var i = 0; i < lines.Length; i++) {
+        for (var i = 0; i < lines.Length; i++)
+        {
             var line = lines[i].TrimEnd('\r');
-            if (line.StartsWith('[')) {
+            if (line.StartsWith('['))
+            {
                 inDesktopSection = line == "[Desktop Entry]";
                 continue;
             }
@@ -82,12 +87,15 @@ internal static class LinuxDesktopComment
         // Replace atomically in the same directory. Preserve Linux access mode
         // and never follow a .desktop symlink or rewrite a custom comment.
         var temp = desktopFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
+        try
+        {
             File.WriteAllText(temp, changed, new UTF8Encoding(false));
             if (OperatingSystem.IsLinux())
                 File.SetUnixFileMode(temp, File.GetUnixFileMode(desktopFile));
             File.Move(temp, desktopFile, overwrite: true);
-        } finally {
+        }
+        finally
+        {
             if (File.Exists(temp)) File.Delete(temp);
         }
         return true;
@@ -102,7 +110,8 @@ internal static class LinuxDesktopComment
             path,
             path.Replace(" ", "\\s", StringComparison.Ordinal),
             "\"" + path + "\""
-        }) {
+        })
+        {
             if (value == candidate || value == candidate + " %U" ||
                 value == candidate + " %u" || value == candidate + " %F" ||
                 value == candidate + " %f")

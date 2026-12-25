@@ -93,7 +93,8 @@ public class ReleaseHistoryOfflineTests
             (Bundled("1.0.0", url: "https://example.org/v1.0.0"), "1.0.0"),
             (Bundled("1.0.0", schema: 1), "1.0.0"),
             (Bundled("1.0.0", notes: "  "), "1.0.0"),
-            ("{\"schemaVersion\":0,", "1.0.0") }) {
+            ("{\"schemaVersion\":0,", "1.0.0") })
+        {
             var path = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".json");
             File.WriteAllText(path, json);
             Assert.That(Call("LoadBundled", path, installed), Is.Null, json + " / " + installed);
@@ -126,7 +127,8 @@ public class ReleaseHistoryOfflineTests
         var bytes = File.ReadAllBytes(CachePath);
         Assert.That(File.ReadAllText(CachePath), Does.Contain("\"schemaVersion\": 0"));
 
-        for (int restart = 0; restart < 3; restart++) {
+        for (int restart = 0; restart < 3; restart++)
+        {
             var cached = LoadCache(CachePath, out long fetchedAt);
             Assert.That(Versions(cached), Is.EqualTo(new[] { "v1.1.0", "v1.0.0", "v0.9.0" }));
             Assert.That(fetchedAt, Is.EqualTo(1764921600));
@@ -165,7 +167,8 @@ public class ReleaseHistoryOfflineTests
             "{\"fetchedAt\":1,\"releases\":[]}",                                              // no schema
             "{\"schemaVersion\":0,\"fetchedAt\":-1,\"releases\":[]}",
             "{\"schemaVersion\":0,\"fetchedAt\":1,\"releases\":[{\"version\":\"v1.0.0\",\"notes\":\"x\",\"url\":\"https://example.org\"}]}",
-            "[]" }) {
+            "[]" })
+        {
             File.WriteAllText(CachePath, invalid);
             Assert.That(((Array)LoadCache(CachePath, out long fetchedAt)).Length, Is.Zero, invalid);
             Assert.That(fetchedAt, Is.Zero);
@@ -209,7 +212,8 @@ public class ReleaseHistoryOfflineTests
     public void MenuShowsCachedHistoryOfflineAndRefreshesItOnline()
     {
         var screenType = RuntimeType("StarterScreen");
-        Component Screen() {
+        Component Screen()
+        {
             if (screenObject != null) UnityEngine.Object.DestroyImmediate(screenObject);
             screenObject = new GameObject("History test");
             var screen = screenObject.AddComponent(screenType);
@@ -219,7 +223,8 @@ public class ReleaseHistoryOfflineTests
             return screen;
         }
         object Get(Component screen, string name) => screenType.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(screen);
-        void Receive(Component screen, string json) {
+        void Receive(Component screen, string json)
+        {
             var queue = (System.Collections.Concurrent.ConcurrentQueue<string>)Get(screen, "messages");
             queue.Enqueue(json);
             screenType.GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(screen, null);

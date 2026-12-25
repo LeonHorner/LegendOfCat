@@ -28,11 +28,13 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     bool rockSampled;
     bool SampleRock(float floor, out float? back, out float? front)
     {
-        if (!rockSampled) {
+        if (!rockSampled)
+        {
             rockSampled = true;
             rockBack = rockFront = null;
             var near = shape.bounds; near.Expand(2.6f);
-            if (RiverbankTerrain && RiverbankTerrain.bounds.Intersects(near)) {
+            if (RiverbankTerrain && RiverbankTerrain.bounds.Intersects(near))
+            {
                 float center = shape.bounds.center.x, span = shape.bounds.extents.x * .8f;
                 rockBack = GroundAt(center - span, floor); rockFront = GroundAt(center + span, floor);
             }
@@ -46,7 +48,8 @@ public sealed class MikaSpritePresentation : MonoBehaviour
     {
         target = GetComponent<SpriteRenderer>();
         if (!controller) controller = GetComponentInParent<CatController>();
-        if (controller) {
+        if (controller)
+        {
             shape = controller.GetComponent<BoxCollider2D>();
             controller.ReturnedToStart += ResetPose;
             ResetPose();
@@ -58,10 +61,10 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         Animation.Reset();
         previousPosition = controller.transform.position;
         groundCorrection = 0;
-        gradeAngle=gradeOffset=0;
-        jumpedOffRock=onRock=onCaveRock=false;
-        seenJumps=controller.Motion.JumpStarts;
-        liftedFor=stalledFor=strideVelocity=0;
+        gradeAngle = gradeOffset = 0;
+        jumpedOffRock = onRock = onCaveRock = false;
+        seenJumps = controller.Motion.JumpStarts;
+        liftedFor = stalledFor = strideVelocity = 0;
         ApplyFrame();
         AlignPaws(0, true);
     }
@@ -71,16 +74,19 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         if (!shape) return;
         float floor = shape.transform.TransformPoint(shape.offset - Vector2.up * shape.size.y * 0.5f).y;
         float correction = 0;
-        float angle=0, centerOffset=0;
-        if (controller.Grounded) {
+        float angle = 0, centerOffset = 0;
+        if (controller.Grounded)
+        {
             int count = shape.Cast(Vector2.down, new ContactFilter2D { useTriggers = false }, contacts, MaximumCorrection);
             float nearest = float.PositiveInfinity;
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < count; i++)
+            {
                 // A box cast may report a distant slope corner or platform side.
                 // Only correct contact skin near the actual collider sole.
                 float offset = contacts[i].point.y - floor;
                 if (contacts[i].normal.y > 0.7f && Mathf.Abs(offset) <= MaximumCorrection
-                    && contacts[i].distance < nearest) {
+                    && contacts[i].distance < nearest)
+                {
                     nearest = contacts[i].distance;
                     correction = offset;
                 }
@@ -93,34 +99,38 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         // for a moment instead of snapping flat, and the stance eases rather than steps.
         // In a jump, even a short one that stays within reach of the rock, she is drawn level and
         // exactly where she is: no stance follows the rock below her.
-        bool jumping=jumpedOffRock && !controller.Grounded;
-        bool measured=false;
-        if (snap) rockSampled=false;
-        if (!jumping && RiverbankTerrain && SampleRock(floor,out var back,out var front)) {
-            float span=shape.bounds.extents.x*.8f;
-            if (back.HasValue && front.HasValue) {
-                float grade=(front.Value-back.Value)/(2*span);
-                float mid=(front.Value+back.Value)*.5f;
+        bool jumping = jumpedOffRock && !controller.Grounded;
+        bool measured = false;
+        if (snap) rockSampled = false;
+        if (!jumping && RiverbankTerrain && SampleRock(floor, out var back, out var front))
+        {
+            float span = shape.bounds.extents.x * .8f;
+            if (back.HasValue && front.HasValue)
+            {
+                float grade = (front.Value - back.Value) / (2 * span);
+                float mid = (front.Value + back.Value) * .5f;
                 // A ledge lip or step under one paw keeps the neutral stance; so does a fall.
-                if (Mathf.Abs(grade)<.84f && mid>floor-shape.bounds.extents.x*Mathf.Abs(grade)-.4f) {
-                    measured=true;
-                    angle=Mathf.Atan(grade)*Mathf.Rad2Deg;
-                    centerOffset=Mathf.Min(0,mid-floor-correction);
+                if (Mathf.Abs(grade) < .84f && mid > floor - shape.bounds.extents.x * Mathf.Abs(grade) - .4f)
+                {
+                    measured = true;
+                    angle = Mathf.Atan(grade) * Mathf.Rad2Deg;
+                    centerOffset = Mathf.Min(0, mid - floor - correction);
                 }
             }
         }
-        onCaveRock=measured;
-        if (measured) heldFor=0;
-        else if (!jumping && RiverbankTerrain && (onRock || (heldFor+=Mathf.Max(0,deltaTime))<.2f)) {
-            angle=gradeAngle;centerOffset=gradeOffset;
+        onCaveRock = measured;
+        if (measured) heldFor = 0;
+        else if (!jumping && RiverbankTerrain && (onRock || (heldFor += Mathf.Max(0, deltaTime)) < .2f))
+        {
+            angle = gradeAngle; centerOffset = gradeOffset;
         }
         groundCorrection = snap ? correction : Mathf.MoveTowards(groundCorrection, correction,
             0.4f * Mathf.Max(0, deltaTime));
-        bool immediate=snap || deltaTime<=0;
-        float ease=1-Mathf.Exp(-14*Mathf.Max(0,deltaTime));
-        gradeAngle=immediate?angle:Mathf.Lerp(gradeAngle,angle,ease);
-        gradeOffset=immediate?centerOffset:Mathf.Lerp(gradeOffset,centerOffset,ease);
-        if (RiverbankTerrain) transform.localRotation=Quaternion.Euler(0,0,gradeAngle);
+        bool immediate = snap || deltaTime <= 0;
+        float ease = 1 - Mathf.Exp(-14 * Mathf.Max(0, deltaTime));
+        gradeAngle = immediate ? angle : Mathf.Lerp(gradeAngle, angle, ease);
+        gradeOffset = immediate ? centerOffset : Mathf.Lerp(gradeOffset, centerOffset, ease);
+        if (RiverbankTerrain) transform.localRotation = Quaternion.Euler(0, 0, gradeAngle);
         var position = transform.position;
         position.y = floor + groundCorrection + gradeOffset;
         transform.position = position;
@@ -169,7 +179,8 @@ public sealed class MikaSpritePresentation : MonoBehaviour
         rockSampled = false;
         onRock = DrawnOnRock(deltaTime);
         bool grounded = controller.Grounded || onRock;
-        if (shape && !grounded && controller.Motion.Velocity.y < 0) {
+        if (shape && !grounded && controller.Motion.Velocity.y < 0)
+        {
             int count = shape.Cast(Vector2.down, new ContactFilter2D { useTriggers = false }, contacts, 0.45f);
             for (int i = 0; i < count; i++)
                 if (contacts[i].normal.y > 0.7f) Animation.LandingSoon = true;

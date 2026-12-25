@@ -50,7 +50,8 @@ public sealed class CampaignProgress
         if (levelIds == null || layoutRevisions == null || levelIds.Length == 0 || levelIds.Length != layoutRevisions.Length)
             throw new ArgumentException("Provide one layout revision for each campaign level.");
         order = (string[])levelIds.Clone();
-        for (int i = 0; i < order.Length; i++) {
+        for (int i = 0; i < order.Length; i++)
+        {
             if (string.IsNullOrEmpty(order[i]) || layoutRevisions[i] < 0 || layouts.ContainsKey(order[i]))
                 throw new ArgumentException("Campaign levels need unique ids and non-negative layout revisions.");
             layouts[order[i]] = layoutRevisions[i];
@@ -66,7 +67,8 @@ public sealed class CampaignProgress
     static void Validate(JObject data)
     {
         if (!(data["levels"] is JObject levels)) throw new InvalidDataException("levels must be an object.");
-        foreach (var property in levels.Properties()) {
+        foreach (var property in levels.Properties())
+        {
             if (!(property.Value is JObject level)) throw new InvalidDataException("Each level record must be an object.");
             if (level["completed"]?.Type != JTokenType.Boolean) throw new InvalidDataException("completed must be a boolean.");
             var layout = level["layout"];
@@ -74,10 +76,12 @@ public sealed class CampaignProgress
                 throw new InvalidDataException("layout must be a non-negative integer.");
             ValidateTimes(level);
             var curiosities = level["curiosities"];
-            if (curiosities != null) {
+            if (curiosities != null)
+            {
                 if (!(curiosities is JObject found) || found.Count > MaxCuriositiesPerLevel)
                     throw new InvalidDataException("curiosities must be an object keyed by curiosity id.");
-                foreach (var entry in found.Properties()) {
+                foreach (var entry in found.Properties())
+                {
                     if (!IsValidCuriosityId(entry.Name) || !(entry.Value is JObject record))
                         throw new InvalidDataException("Each curiosity needs a valid id and a record object.");
                     if (FoundAt(record) == null) throw new InvalidDataException("foundAt must be a UTC date and time.");
@@ -88,7 +92,8 @@ public sealed class CampaignProgress
             var retired = level["retiredRecords"];
             if (retired == null) continue;
             if (!(retired is JArray records)) throw new InvalidDataException("retiredRecords must be an array.");
-            foreach (var token in records) {
+            foreach (var token in records)
+            {
                 if (!(token is JObject record) || record["layout"]?.Type != JTokenType.Integer || record["layout"].Value<long>() < 0)
                     throw new InvalidDataException("Each retired record needs a non-negative layout.");
                 ValidateTimes(record);
@@ -119,7 +124,8 @@ public sealed class CampaignProgress
     static DateTime? FoundAt(JObject record)
     {
         var token = record["foundAt"];
-        if (token?.Type == JTokenType.Date) {
+        if (token?.Type == JTokenType.Date)
+        {
             var value = token.Value<DateTime>();
             return value.Kind == DateTimeKind.Utc ? value : (DateTime?)null;
         }
@@ -186,10 +192,13 @@ public sealed class CampaignProgress
         foreach (var found in levels.Properties().Select(level => (level.Value as JObject)?["curiosities"] as JObject).Where(found => found != null))
             foreach (var entry in found.Properties())
                 if (entry.Value["seen"]?.Type == JTokenType.Boolean) entry.Value["seen"] = true;
-        try {
+        try
+        {
             file.Save();
             return true;
-        } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) {
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+        {
             file.Data["levels"] = previous;
             return false;
         }
@@ -209,7 +218,8 @@ public sealed class CampaignProgress
         var levels = (JObject)file.Data["levels"];
         var previous = levels.DeepClone();
         var level = levels[id] as JObject;
-        if (level != null && level["layout"].Value<int>() > layout) {
+        if (level != null && level["layout"].Value<int>() > layout)
+        {
             result.Warning = "These records belong to a newer version of this level and were left unchanged.";
             return result;
         }
@@ -231,10 +241,13 @@ public sealed class CampaignProgress
         foreach (var curiosity in added) collected[curiosity] = new JObject { ["foundAt"] = foundAt, ["seen"] = false };
         if (collected.Count > 0) level["curiosities"] = collected;
         result.NewCuriosities = added;
-        try {
+        try
+        {
             file.Save();
             result.Saved = true;
-        } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException) {
+        }
+        catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is InvalidDataException)
+        {
             file.Data["levels"] = previous;
             result.NewBest = result.NewCleanBest = false;
             result.NewCuriosities = new string[0];
@@ -245,7 +258,8 @@ public sealed class CampaignProgress
 
     static void Retire(JObject level, int layout)
     {
-        if (level["bestSeconds"] != null && level["bestSeconds"].Type != JTokenType.Null) {
+        if (level["bestSeconds"] != null && level["bestSeconds"].Type != JTokenType.Null)
+        {
             var retired = level["retiredRecords"] as JArray ?? new JArray();
             var record = new JObject { ["layout"] = level["layout"], ["bestSeconds"] = level["bestSeconds"] };
             if (level["bestCleanSeconds"] != null) record["bestCleanSeconds"] = level["bestCleanSeconds"];

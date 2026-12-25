@@ -12,33 +12,42 @@ internal static class StartupLaunch
         DirectoryInfo? directory = null;
         Process? player = null;
         start.Environment.Remove(DirectoryVariable);
-        try {
-            if (interactive) {
-                try {
+        try
+        {
+            if (interactive)
+            {
+                try
+                {
                     directory = Directory.CreateTempSubdirectory("LegendOfCat-");
                     splash = SplashWindow.Open();
                     start.Environment[DirectoryVariable] = directory.FullName;
-                    if (OperatingSystem.IsWindows()) {
+                    if (OperatingSystem.IsWindows())
+                    {
                         start.WindowStyle = ProcessWindowStyle.Hidden;
                     }
-                } catch (Exception e) { Log("Starting without splash: " + e.Message); }
+                }
+                catch (Exception e) { Log("Starting without splash: " + e.Message); }
             }
             var time = Stopwatch.StartNew();
             if (splash != null) Trace("Splash visible");
             player = Process.Start(start) ?? throw new IOException("Could not start " + start.FileName);
-            if (splash != null) {
+            if (splash != null)
+            {
                 var timing = new StartupTiming();
                 var signal = Path.Combine(directory!.FullName, "menu.ready");
                 var runtimeSignal = Path.Combine(directory.FullName, "runtime.ready");
                 bool runtimeReady = false, menuReady = false;
                 using var gate = new PlayerWindowGate(player);
                 bool showGame = false;
-                try {
-                    while (!player.HasExited) {
+                try
+                {
+                    while (!player.HasExited)
+                    {
                         double elapsed = time.Elapsed.TotalSeconds;
                         bool actions = timing.ShowActions(elapsed);
                         var action = splash.Poll(actions);
-                        if (action == SplashAction.Cancel) {
+                        if (action == SplashAction.Cancel)
+                        {
                             StartupSession.Cancel(player);
                             return 0;
                         }
@@ -48,16 +57,19 @@ internal static class StartupLaunch
                         runtimeReady = runtimeReady || File.Exists(runtimeSignal);
                         menuReady = menuReady || File.Exists(signal);
                         double opacity = timing.Opacity(elapsed, showGame || menuReady);
-                        if (!timing.Fading) {
+                        if (!timing.Fading)
+                        {
                             gate.Cover();
                             if (menuReady) gate.Align(splash);
                             gate.PreserveFocus(splash);
                         }
-                        else if (!wasFading) {
+                        else if (!wasFading)
+                        {
                             Trace($"Handoff after {elapsed:F3}s (menu ready: {menuReady}, window covered: {gate.Covered})");
                             gate.Reveal();
                         }
-                        if (opacity <= 0) {
+                        if (opacity <= 0)
+                        {
                             if (splash.HasFocus) gate.Focus();
                             break;
                         }
@@ -66,11 +78,14 @@ internal static class StartupLaunch
                             timing.FinishProgress(elapsed));
                         Thread.Sleep(16);
                     }
-                    if (player.HasExited && !timing.Fading) {
+                    if (player.HasExited && !timing.Fading)
+                    {
                         Report("The game closed before its menu was ready. Check Player.log.", splash);
                         return player.ExitCode == 0 ? 1 : player.ExitCode;
                     }
-                } catch (Exception e) {
+                }
+                catch (Exception e)
+                {
                     Log("Continuing with the game window: " + e.Message);
                 }
                 splash.RetireTaskbarButton();
@@ -82,10 +97,14 @@ internal static class StartupLaunch
             }
             player.WaitForExit();
             return player.ExitCode;
-        } catch (Exception e) {
+        }
+        catch (Exception e)
+        {
             Report("Could not launch the game. Check the installed Game folder. " + e.Message, splash);
             return 1;
-        } finally {
+        }
+        finally
+        {
             player?.Dispose();
             splash?.Dispose();
             StartupSession.Clean(directory);
@@ -100,10 +119,12 @@ internal static class StartupLaunch
 
     internal static void Log(string message)
     {
-        try {
+        try
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
             File.AppendAllText(LogPath, $"{DateTimeOffset.UtcNow:O} {message}{Environment.NewLine}");
-        } catch (Exception) { Console.Error.WriteLine(message); }
+        }
+        catch (Exception) { Console.Error.WriteLine(message); }
     }
 
     static void Trace(string message)

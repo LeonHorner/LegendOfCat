@@ -34,7 +34,8 @@ public class WaterRecoveryTests
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Invoke(target, args);
     static T Read<T>(object target, string name) => (T)target.GetType().GetProperty(name).GetValue(target);
 
-    [SetUp] public void SetUp()
+    [SetUp]
+    public void SetUp()
     {
         root = new GameObject("Water recovery test course");
         root.transform.position = new Vector3(30, 2, 0);
@@ -87,12 +88,14 @@ public class WaterRecoveryTests
         Physics2D.SyncTransforms();
     }
 
-    [TearDown] public void TearDown()
+    [TearDown]
+    public void TearDown()
     {
         // Let runtime destruction release its generated meshes/materials in normal Play;
         // EditMode tests explicitly release transient objects after cancellation.
         Call(recovery, "Cancel");
-        foreach (string field in new[] { "effects", "submerge", "foamMaterial", "drawings", "sharkFrames", "splashFrames", "breachMesh" }) {
+        foreach (string field in new[] { "effects", "submerge", "foamMaterial", "drawings", "sharkFrames", "splashFrames", "breachMesh" })
+        {
             var info = recovery.GetType().GetField(field, BindingFlags.NonPublic | BindingFlags.Instance);
             var value = info.GetValue(recovery);
             if (value is Sprite[] sprites) foreach (var sprite in sprites) UnityEngine.Object.DestroyImmediate(sprite);
@@ -106,7 +109,8 @@ public class WaterRecoveryTests
         retries = 0;
     }
 
-    [Test] public void EntryStopsFallingAndRetriesExactlyOnceAtCheckpointAfterBlackout()
+    [Test]
+    public void EntryStopsFallingAndRetriesExactlyOnceAtCheckpointAfterBlackout()
     {
         Position(-2); Assert.That((bool)Call(recovery, "TryEnter"), Is.False);
         Position(-3.1f); Call(cat, "FixedUpdate");
@@ -128,7 +132,8 @@ public class WaterRecoveryTests
         Assert.That(Read<float>(recovery, "Fade"), Is.Zero);
     }
 
-    [Test] public void PauseFreezesSinkingAndManualRetryRestoresCameraAndPhysics()
+    [Test]
+    public void PauseFreezesSinkingAndManualRetryRestoresCameraAndPhysics()
     {
         Position(-3.1f); Assert.That((bool)Call(recovery, "TryEnter"), Is.True);
         Call(recovery, "Advance", 0.5f); Call(recovery, "LateUpdate");
@@ -145,13 +150,15 @@ public class WaterRecoveryTests
         Assert.That(Read<float>(recovery, "Fade"), Is.Zero);
     }
 
-    [Test] public void UpwardMotionCannotTriggerWaterEntry()
+    [Test]
+    public void UpwardMotionCannotTriggerWaterEntry()
     {
         Position(-3.1f, 2); Assert.That((bool)Call(recovery, "TryEnter"), Is.False);
         Assert.That(body.simulated, Is.True);
     }
 
-    [Test] public void PreviewSharkDivesBeforeSecondBreachAndRetriesOnce()
+    [Test]
+    public void PreviewSharkDivesBeforeSecondBreachAndRetriesOnce()
     {
         Call(recovery, "PreviewSharkOnNextEntry");
         Position(-3.1f);
@@ -203,7 +210,8 @@ public class WaterRecoveryTests
         Assert.That(NextFallMeetsTheShark(), Is.EqualTo(shark));
     }
 
-    [Test] public void SameSeedGivesTheSameSharkEncounters()
+    [Test]
+    public void SameSeedGivesTheSameSharkEncounters()
     {
         const int seed = 27, falls = 12;
         var expectedRolls = new System.Random(seed);
@@ -213,7 +221,8 @@ public class WaterRecoveryTests
         Assert.That(Enumerable.Range(0, falls).Select(_ => NextFallMeetsTheShark()).ToArray(), Is.EqualTo(expected));
     }
 
-    [Test] public void NormalSharkChanceHasOneWinningRoll()
+    [Test]
+    public void NormalSharkChanceHasOneWinningRoll()
     {
         var roll = recovery.GetType().GetMethod("SharkRollHits", BindingFlags.Static | BindingFlags.NonPublic);
         Assert.That(Enumerable.Range(0, 100).Count(i => (bool)roll.Invoke(null, new object[] { i })), Is.EqualTo(1));

@@ -46,7 +46,8 @@ public sealed class RangedCombat
     bool PrepareAttack(Weapon weapon)
     {
         if (Paused || Finished) return false;
-        if (ActiveWeapon != weapon) {
+        if (ActiveWeapon != weapon)
+        {
             CancelCharge();
             ReloadRemaining = 0;
             ActiveWeapon = weapon;
@@ -80,8 +81,12 @@ public sealed class RangedCombat
     bool Fire(Vector2 origin, bool lob, float charge)
     {
         if (Paused || Finished || Reloading || Ammo == 0 || Cooldown > 0 || shots.Count >= MaximumProjectiles) return false;
-        shots.Add(new Projectile { Position = origin, Lob = lob,
-            Velocity = new Vector2(Facing * (lob ? 7 : 15), lob ? Mathf.Lerp(5, 15, charge) : 0) });
+        shots.Add(new Projectile
+        {
+            Position = origin,
+            Lob = lob,
+            Velocity = new Vector2(Facing * (lob ? 7 : 15), lob ? Mathf.Lerp(5, 15, charge) : 0)
+        });
         ammo[(int)ActiveWeapon]--;
         cooldowns[(int)ActiveWeapon] = lob ? OrbPause : PulsePause;
         if (Ammo == 0) Reload();
@@ -112,26 +117,30 @@ public sealed class RangedCombat
         bool open = Vulnerable;
         cooldowns[0] = Mathf.Max(0, cooldowns[0] - dt);
         cooldowns[1] = Mathf.Max(0, cooldowns[1] - dt);
-        if (Reloading) {
+        if (Reloading)
+        {
             ReloadRemaining = Mathf.Max(0, ReloadRemaining - dt);
             if (!Reloading) ammo[(int)ActiveWeapon] = Capacity;
         }
         HitFlash = Mathf.Max(0, HitFlash - dt); BlockFlash = Mathf.Max(0, BlockFlash - dt);
         if (Charging) Charge = Mathf.Clamp01(Charge + dt / ChargeSeconds);
         Elapsed += dt;
-        for (int i = shots.Count - 1; i >= 0; i--) {
+        for (int i = shots.Count - 1; i >= 0; i--)
+        {
             var shot = shots[i];
             Vector2 before = shot.Position;
             Vector2 acceleration = shot.Lob ? Vector2.down * Gravity : Vector2.zero;
             shot.Position += shot.Velocity * dt + acceleration * (.5f * dt * dt);
             shot.Velocity += acceleration * dt;
             shot.Age += dt;
-            if (CrossesTarget(before, shot.Position, previousTarget, Target)) {
+            if (CrossesTarget(before, shot.Position, previousTarget, Target))
+            {
                 LastContact = shot.Position;
                 if (open) { Health--; HitFlash = .18f; } else BlockFlash = .18f;
                 shots.RemoveAt(i);
                 if (Finished) { CancelTransient(); break; }
-            } else if (shot.Age >= 3 || Mathf.Abs(shot.Position.x) >= 8 || shot.Position.y <= .12f || shot.Position.y >= 8)
+            }
+            else if (shot.Age >= 3 || Mathf.Abs(shot.Position.x) >= 8 || shot.Position.y <= .12f || shot.Position.y >= 8)
                 shots.RemoveAt(i);
         }
     }

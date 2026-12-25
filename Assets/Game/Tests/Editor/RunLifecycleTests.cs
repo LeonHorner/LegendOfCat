@@ -10,14 +10,16 @@ public class RunLifecycleTests
     object Call(string method, params object[] args) => lifecycleType.GetMethod(method).Invoke(lifecycle, args);
     T Read<T>(string property) => (T)lifecycleType.GetProperty(property).GetValue(lifecycle);
 
-    [SetUp] public void SetUp()
+    [SetUp]
+    public void SetUp()
     {
         lifecycleType = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("RunLifecycle"))
             .First(t => t != null);
         lifecycle = Activator.CreateInstance(lifecycleType, new Vector2(-3, 0.48f));
     }
 
-    [Test] public void OnlySafeForwardCheckpointsActivateAndRetryReturnsTheirFixedSpawn()
+    [Test]
+    public void OnlySafeForwardCheckpointsActivateAndRetryReturnsTheirFixedSpawn()
     {
         var first = new Vector2(9, 0.52f);
         var second = new Vector2(34, 1.52f);
@@ -32,7 +34,8 @@ public class RunLifecycleTests
         Assert.That(Read<int>("Checkpoint"), Is.EqualTo(2));
     }
 
-    [Test] public void RetryResetsEncounterAndProjectilesWithoutResettingTheRunClock()
+    [Test]
+    public void RetryResetsEncounterAndProjectilesWithoutResettingTheRunClock()
     {
         bool projectileActive = true;
         int encounterPhase = 3;
@@ -45,7 +48,8 @@ public class RunLifecycleTests
         Assert.That(Read<float>("ElapsedSeconds"), Is.EqualTo(5f));
     }
 
-    [Test] public void PauseStopsTimeAndCheckpointActivationAndRetryExitsPause()
+    [Test]
+    public void PauseStopsTimeAndCheckpointActivationAndRetryExitsPause()
     {
         Call("Advance", 1f);
         Assert.That((bool)Call("TogglePause"), Is.True);
@@ -58,7 +62,8 @@ public class RunLifecycleTests
         Assert.That(Read<float>("ElapsedSeconds"), Is.EqualTo(3f));
     }
 
-    [Test] public void FullRestartClearsOnlySessionStateAndCallsTransientReset()
+    [Test]
+    public void FullRestartClearsOnlySessionStateAndCallsTransientReset()
     {
         int resetCount = 0;
         Action reset = () => resetCount++;

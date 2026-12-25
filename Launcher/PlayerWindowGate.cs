@@ -12,7 +12,8 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     public void Align(SplashWindow splash)
     {
         if (window == 0) return;
-        if (OperatingSystem.IsWindows()) {
+        if (OperatingSystem.IsWindows())
+        {
             if (!GetClientRect(splash.NativeHandle, out var rect) || rect.Right <= 0 || rect.Bottom <= 0) return;
             var origin = new Point();
             if (!ClientToScreen(splash.NativeHandle, ref origin)) return;
@@ -23,7 +24,8 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
             // Keep the visible loading window stationary. Prepare Unity underneath it.
             SetWindowPos(window, 0, target.Left, target.Top, target.Right - target.Left,
                 target.Bottom - target.Top, 0x0014 /* NOZORDER | NOACTIVATE */);
-        } else x11?.Align(window, splash);
+        }
+        else x11?.Align(window, splash);
     }
     // A window manager may activate the newly mapped player even after the
     // user has switched away. Remember their foreground selection while loading.
@@ -32,7 +34,8 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
         nint foreground = OperatingSystem.IsWindows() ? GetForegroundWindow() : x11!.Foreground();
         if (foreground == 0 || splash.NativeHandle == 0) return;
         if (foreground == splash.NativeHandle) backgroundWindow = 0;
-        else if (foreground != window) {
+        else if (foreground != window)
+        {
             backgroundWindow = foreground;
             splash.KeepAbovePlayer(false);
         }
@@ -44,8 +47,10 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     public void Cover()
     {
         if (window != 0) return;
-        if (OperatingSystem.IsWindows()) {
-            EnumWindows((handle, _) => {
+        if (OperatingSystem.IsWindows())
+        {
+            EnumWindows((handle, _) =>
+            {
                 GetWindowThreadProcessId(handle, out int pid);
                 if (pid != player.Id) return true;
                 var className = new System.Text.StringBuilder(64);
@@ -63,7 +68,9 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
                 ShowWindow(handle, 4 /* SW_SHOWNOACTIVATE */);
                 return false;
             }, 0);
-        } else {
+        }
+        else
+        {
             x11 ??= new X11PlayerWindow();
             window = x11.Cover(player.Id);
         }
@@ -72,14 +79,17 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
     public void Reveal()
     {
         if (revealed) return;
-        if (OperatingSystem.IsWindows()) {
-            if (window != 0) {
+        if (OperatingSystem.IsWindows())
+        {
+            if (window != 0)
+            {
                 SetWindowRgn(window, 0, true);
                 int disabled = 0;
                 DwmSetWindowAttribute(window, 13 /* DWMWA_CLOAK */, ref disabled, sizeof(int));
                 ShowWindow(window, 4 /* SW_SHOWNOACTIVATE */);
             }
-        } else if (window != 0) x11?.Reveal(window);
+        }
+        else if (window != 0) x11?.Reveal(window);
         revealed = true;
     }
 
@@ -96,13 +106,16 @@ internal sealed class PlayerWindowGate(Process player) : IDisposable
 
     public void Dispose()
     {
-        try {
+        try
+        {
             Reveal();
-            if (OperatingSystem.IsWindows() && window != 0) {
+            if (OperatingSystem.IsWindows() && window != 0)
+            {
                 int disabled = 0;
                 DwmSetWindowAttribute(window, 3 /* DWMWA_TRANSITIONS_FORCEDISABLED */, ref disabled, sizeof(int));
             }
-        } finally { x11?.Dispose(); }
+        }
+        finally { x11?.Dispose(); }
     }
     delegate bool WindowCallback(nint window, nint context);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }

@@ -38,11 +38,14 @@ public sealed partial class StarterScreen
 
     static void PublishStartupSignal(string directory, string stage)
     {
-        try {
+        try
+        {
             var temporary = Path.Combine(directory, stage + ".tmp");
             File.WriteAllText(temporary, "ready");
             File.Move(temporary, Path.Combine(directory, stage + ".ready"));
-        } catch (Exception error) {
+        }
+        catch (Exception error)
+        {
             Debug.LogWarning("Could not signal menu readiness to launcher: " + error.Message);
         }
     }

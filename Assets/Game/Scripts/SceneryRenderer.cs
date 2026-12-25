@@ -197,16 +197,23 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         var atlas = Resources.Load<Texture2D>("BackgroundStudy/painted-atlas");
         var textures = new[] { atlas, Resources.Load<Texture2D>("BackgroundStudy/recessed-valley-v4"),
             Resources.Load<Texture2D>("BackgroundStudy/distant-canopy-v3") };
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 3; i++)
+        {
             layers[i] = new GameObject("Painted depth " + i).transform;
             layers[i].SetParent(transform, false);
-            if (RouteLandmarks) {
-                if (i == 0) {
+            if (RouteLandmarks)
+            {
+                if (i == 0)
+                {
                     BuildRouteSky(layers[i]);
-                } else if (i == 1) {
+                }
+                else if (i == 1)
+                {
                     BuildRoutePanorama(layers[i], RouteNearTiles, "Continuous valley tile ", 16f,
                         ValleyTravel, NearValleyTravelY, -9.60f, 0.34f, 0.70f, 0.99f, new Color(0.69f, 0.70f, 0.85f));
-                } else {
+                }
+                else
+                {
                     BuildRoutePanorama(layers[i], RouteFarTiles, "Continuous ridge tile ", 24f,
                         CanopyTravel, FarRidgesTravelY, -7.90f, 0.45f, 0.52f, 1.01f, new Color(0.70f, 0.71f, 0.86f));
                 }
@@ -215,16 +222,19 @@ public sealed partial class SceneryRenderer : MonoBehaviour
             materials[i] = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
             materials[i].mainTexture = textures[i];
             materials[i].SetFloat("_Cutout", i == 0 ? 0 : 1);
-            if (i == 1) {
+            if (i == 1)
+            {
                 materials[i].SetFloat("_Fog", 0.32f);
                 materials[i].SetFloat("_Saturation", 0.8f);
             }
-            if (i == 2) {
+            if (i == 2)
+            {
                 materials[i].SetFloat("_Fog", 0.42f);
                 materials[i].SetFloat("_Saturation", 0.75f);
             }
             float width = LayerWidth(i);
-            for (int tile = -1; tile <= 1; tile++) {
+            for (int tile = -1; tile <= 1; tile++)
+            {
                 var panel = Quad();
                 panel.name = "Mirrored scenery tile " + tile;
                 panel.transform.SetParent(layers[i], false);
@@ -250,7 +260,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         waterMesh.uv = new[] { Vector2.zero, Vector2.right, new Vector2(0, 0.5f), new Vector2(1, 0.5f) };
         waterMesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
         waterMesh.RecalculateBounds(); terrainMeshes.Add(waterMesh);
-        for (int tile = 0; tile < 3; tile++) {
+        for (int tile = 0; tile < 3; tile++)
+        {
             var front = Quad();
             front.name = "Foreground water tile " + tile;
             front.transform.SetParent(riverFront, false);
@@ -262,13 +273,17 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         terrainMaterial = PaintedMaterial("terrain-material", "LegendOfCat/StudyTerrain");
         terrainMaterial.mainTexture = Resources.Load<Texture2D>("BackgroundStudy/painted-pillar-v2");
         var platforms = coursePlatforms;
-        for (int index = 0; index < platforms.Length; index++) {
+        for (int index = 0; index < platforms.Length; index++)
+        {
             var p = platforms[index];
-            if(RouteLandmarks&&index>=MovementCourse.LevelOnePlatforms.Length&&CaveRoute.ReplacesAscent(index-MovementCourse.LevelOnePlatforms.Length)){
-                var registration=new GameObject("Native shore visual registration");registration.transform.SetParent(transform,false);TerrainVisuals.Add(registration.transform);
-            }else Terrain(p, FloatingAt(index), index);
+            if (RouteLandmarks && index >= MovementCourse.LevelOnePlatforms.Length && CaveRoute.ReplacesAscent(index - MovementCourse.LevelOnePlatforms.Length))
+            {
+                var registration = new GameObject("Native shore visual registration"); registration.transform.SetParent(transform, false); TerrainVisuals.Add(registration.transform);
+            }
+            else Terrain(p, FloatingAt(index), index);
         }
-        if (RouteLandmarks) {
+        if (RouteLandmarks)
+        {
             CreateRouteLandmarks();
             CreateFinaleScenery();
             CreateEasterEggs();
@@ -279,7 +294,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         cornerMaterial.SetFloat("_Cutout", 1); cornerMaterial.SetFloat("_Fog", 0);
         cornerMaterial.SetFloat("_Corner", 1);
         float halfView = View.orthographicSize * 16 / 9;
-        for (int side = 0; side < 2; side++) {
+        for (int side = 0; side < 2; side++)
+        {
             var corners = Quad();
             corners.name = "Foreground corner foliage " + side;
             corners.transform.SetParent(View.transform, false);
@@ -299,11 +315,11 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     public readonly System.Collections.Generic.List<Transform> TerrainVisuals = new System.Collections.Generic.List<Transform>();
     public bool FloatingAt(int index)
     {
-        int finaleIndex=index-MovementCourse.LevelOnePlatforms.Length-MovementCourse.AscentPlatforms.Length;
-        if(RouteLandmarks && finaleIndex>=0)
-            return FinaleRoute.Definitions[finaleIndex].Material!=FinaleRoute.Form.Garden || coursePlatforms[index].z<14;
-        return RouteLandmarks && index>=MovementCourse.LevelOnePlatforms.Length && coursePlatforms[index].z<10 ||
-            (FloatingPlatforms==null?IsFloating(index):System.Array.IndexOf(FloatingPlatforms,index)>=0);
+        int finaleIndex = index - MovementCourse.LevelOnePlatforms.Length - MovementCourse.AscentPlatforms.Length;
+        if (RouteLandmarks && finaleIndex >= 0)
+            return FinaleRoute.Definitions[finaleIndex].Material != FinaleRoute.Form.Garden || coursePlatforms[index].z < 14;
+        return RouteLandmarks && index >= MovementCourse.LevelOnePlatforms.Length && coursePlatforms[index].z < 10 ||
+            (FloatingPlatforms == null ? IsFloating(index) : System.Array.IndexOf(FloatingPlatforms, index) >= 0);
     }
 
 
@@ -311,36 +327,39 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     {
         var properties = new MaterialPropertyBlock(); visual.GetComponent<MeshRenderer>().GetPropertyBlock(properties);
         string name = properties.GetTexture("_MainTex").name;
-        var profile=TerrainArtProfile.Find(name);
-        if(profile==null) return;
-        var underside=profile.Underside;
+        var profile = TerrainArtProfile.Find(name);
+        if (profile == null) return;
+        var underside = profile.Underside;
         var old = platform.GetComponent<BoxCollider2D>(); old.enabled = false;
         var polygon = platform.AddComponent<PolygonCollider2D>();
         var points = new Vector2[underside.Count + 2];
-        points[0] = new Vector2(-.5f,.5f); points[1] = new Vector2(.5f,.5f);
+        points[0] = new Vector2(-.5f, .5f); points[1] = new Vector2(.5f, .5f);
         var bounds = visual.GetComponent<MeshFilter>().sharedMesh.bounds;
-        for (int i = 0; i < underside.Count; i++) {
+        for (int i = 0; i < underside.Count; i++)
+        {
             Vector2 uv = underside[i];
             var painted = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, uv.x), Mathf.Lerp(bounds.min.y, bounds.max.y, uv.y), 0);
             points[i + 2] = platform.transform.InverseTransformPoint(visual.TransformPoint(painted));
         }
-        if(profile.TopLeftUV.HasValue) {
-            for(int i=0;i<2;i++) {
-                var uv=i==0?profile.TopLeftUV.Value:profile.TopRightUV.Value;
-                var painted=new Vector3(Mathf.Lerp(bounds.min.x,bounds.max.x,uv.x),Mathf.Lerp(bounds.min.y,bounds.max.y,uv.y),0);
-                points[i]=platform.transform.InverseTransformPoint(visual.TransformPoint(painted));
+        if (profile.TopLeftUV.HasValue)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var uv = i == 0 ? profile.TopLeftUV.Value : profile.TopRightUV.Value;
+                var painted = new Vector3(Mathf.Lerp(bounds.min.x, bounds.max.x, uv.x), Mathf.Lerp(bounds.min.y, bounds.max.y, uv.y), 0);
+                points[i] = platform.transform.InverseTransformPoint(visual.TransformPoint(painted));
             }
         }
         polygon.points = points;
         Object.Destroy(old);
     }
 
-    public Transform AddFinaleObstacle(Vector3 platform) => Terrain(platform,true,-2,true);
-    public void GroundFinaleObstacle(Transform bank) => RegisteredFinaleGrass(bank,"Rubble footing grass");
-    public Transform AddRecoveryTerrain(Vector3 platform) => Terrain(platform,true,0);
-    public void GroundRecovery(Transform floor) => RegisteredFinaleGrass(floor,"Counterweight footing grass");
+    public Transform AddFinaleObstacle(Vector3 platform) => Terrain(platform, true, -2, true);
+    public void GroundFinaleObstacle(Transform bank) => RegisteredFinaleGrass(bank, "Rubble footing grass");
+    public Transform AddRecoveryTerrain(Vector3 platform) => Terrain(platform, true, 0);
+    public void GroundRecovery(Transform floor) => RegisteredFinaleGrass(floor, "Counterweight footing grass");
 
-    Transform Terrain(Vector3 platform, bool floating, int variant, bool rubble=false)
+    Transform Terrain(Vector3 platform, bool floating, int variant, bool rubble = false)
     {
         // Artwork owns its silhouette; the collider owns the exact standable span.
         bool bank = platform.z >= 6;
@@ -356,15 +375,20 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         bool compactShelf = distinctShelf && platform.z <= (rootShelf ? 4.25f : 4.5f);
         string texturePath;
         float contactUV, landingFraction;
-        if (distinctShelf) {
-            var shelf=TerrainArtProfile.Find((rootShelf?"shelf-root":"shelf-masonry")+(compactShelf?"-compact-v3":""));
-            texturePath=shelf.TexturePath; contactUV=shelf.ContactUV; landingFraction=shelf.LandingFraction;
-        } else if (variedCourse) {
+        if (distinctShelf)
+        {
+            var shelf = TerrainArtProfile.Find((rootShelf ? "shelf-root" : "shelf-masonry") + (compactShelf ? "-compact-v3" : ""));
+            texturePath = shelf.TexturePath; contactUV = shelf.ContactUV; landingFraction = shelf.LandingFraction;
+        }
+        else if (variedCourse)
+        {
             string form = platform.z >= 18 ? "wide" : platform.z >= 10 ? "medium" : "narrow";
             texturePath = "GoldenRiver/bank-" + form + "-v3";
             contactUV = form == "narrow" ? 0.66f : 0.587f;
             landingFraction = form == "narrow" ? 0.94f : 0.89f;
-        } else {
+        }
+        else
+        {
             texturePath = floating ? "BackgroundStudy/painted-shelf-v3" : bank ? "BackgroundStudy/painted-bank-v2" : "BackgroundStudy/painted-pillar-v2";
             contactUV = floating ? 0.66f : bank ? 0.587f : 0.748f;
             landingFraction = floating ? 0.90f : bank ? 0.89f : 0.76f;
@@ -374,16 +398,18 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         bool tallBank = variedCourse && !floating && platform.x > 425 && contact >= 1.5f;
         if (tallBank) { texturePath = "GoldenRiver/bank-tall-ascent-v1"; contactUV = 0.914f; landingFraction = 0.86f; }
         bool finaleArt = RouteLandmarks && finaleIndex >= 0 && finaleIndex < FinaleRoute.Definitions.Count && distinctShelf && !rootShelf;
-        TerrainArtProfile profile=null;
-        if(finaleArt) profile=TerrainArtProfile.ForFinale(FinaleRoute.Definitions[finaleIndex].Material);
-        else if(rubble) profile=TerrainArtProfile.Find("finale-rubble-v1");
-        else if(distinctShelf) profile=TerrainArtProfile.Find(texturePath.Substring("GoldenRiver/".Length));
-        if(profile!=null) {
-            texturePath=profile.TexturePath; contactUV=profile.ContactUV; landingFraction=profile.LandingFraction;
+        TerrainArtProfile profile = null;
+        if (finaleArt) profile = TerrainArtProfile.ForFinale(FinaleRoute.Definitions[finaleIndex].Material);
+        else if (rubble) profile = TerrainArtProfile.Find("finale-rubble-v1");
+        else if (distinctShelf) profile = TerrainArtProfile.Find(texturePath.Substring("GoldenRiver/".Length));
+        if (profile != null)
+        {
+            texturePath = profile.TexturePath; contactUV = profile.ContactUV; landingFraction = profile.LandingFraction;
         }
         float width = platform.z / landingFraction;
         float sourceAspect = compactShelf ? 2 : 3;
-        if (tallBank || finaleArt || rubble) {
+        if (tallBank || finaleArt || rubble)
+        {
             var source = Resources.Load<Texture2D>(texturePath);
             sourceAspect = (float)source.width / source.height;
         }
@@ -404,8 +430,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
             new Vector2(left, 1), new Vector2(right, 1) };
         mesh.triangles = new[] { 0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5 };
         mesh.RecalculateBounds(); terrainMeshes.Add(mesh);
-        if(finaleArt) mesh.name="Finale " + FinaleRoute.Definitions[finaleIndex].Material + " terrain";
-        if(rubble) mesh.name="Grounded rubble";
+        if (finaleArt) mesh.name = "Finale " + FinaleRoute.Definitions[finaleIndex].Material + " terrain";
+        if (rubble) mesh.name = "Grounded rubble";
         var visual = new GameObject(mesh.name); visual.transform.SetParent(transform, false);
         visual.transform.localPosition = new Vector3(platform.x, 0, 0);
         visual.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -424,7 +450,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         finaleMaterial = PaintedMaterial("background-material", "LegendOfCat/BackgroundStudy");
         finaleMaterial.SetFloat("_Cutout", 1);
         finaleMaterial.SetFloat("_Fog", .28f); finaleMaterial.SetFloat("_Saturation", .86f);
-        Transform Painting(string name, string texture, Vector3 center, float width, float fog) {
+        Transform Painting(string name, string texture, Vector3 center, float width, float fog)
+        {
             var image = Resources.Load<Texture2D>("GoldenRiver/" + texture);
             var item = Quad(); item.name = name; item.transform.SetParent(transform, false);
             item.transform.localPosition = center; item.transform.localScale = new Vector3(width, width * image.height / image.width, 1);
@@ -488,7 +515,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     {
         float cursor = StripLeftMargin;
         var targetList = z < 20f ? nearPanoramaMaterials : farPanoramaMaterials;
-        for (int i = 0; i < resourcePaths.Length; i++) {
+        for (int i = 0; i < resourcePaths.Length; i++)
+        {
             var tex = Resources.Load<Texture2D>(resourcePaths[i]);
             float w = tex.width / StripPixelsPerUnit;
             float h = tex.height / StripPixelsPerUnit;
@@ -496,7 +524,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
                 fog, sat, bright, fogTint, alphaFloor: 0.10f, millMotion: false, willowMotion: false,
                 Vector2.zero, Vector2.zero);
             targetList.Add(item.GetComponent<MeshRenderer>().sharedMaterial);
-            routeBackdrops.Add(new RouteBackdropEntry {
+            routeBackdrops.Add(new RouteBackdropEntry
+            {
                 Transform = item,
                 AnchorX = StripAnchorX,
                 RefY = CameraFloor,
@@ -518,7 +547,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         landmarkMaterial.SetFloat("_Cutout", 1);
         landmarkMaterial.SetFloat("_Fog", 0.24f);
         landmarkMaterial.SetFloat("_Saturation", 0.72f);
-        foreach (var spec in RouteLandmarkSpecs) {
+        foreach (var spec in RouteLandmarkSpecs)
+        {
             var tex = Resources.Load<Texture2D>(spec.ResourcePath);
             float w = tex.width / spec.PixelsPerUnit;
             float h = tex.height / spec.PixelsPerUnit;
@@ -526,7 +556,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
                 spec.Fog, spec.Sat, spec.Bright, spec.FogTint, spec.AlphaFloor,
                 spec.MillMotion, spec.WillowMotion, spec.MillCenter, spec.MillRadius);
             if (spec.Name == "Unique landmark cat king") catKingLandmark = item;
-            routeBackdrops.Add(new RouteBackdropEntry {
+            routeBackdrops.Add(new RouteBackdropEntry
+            {
                 Transform = item,
                 AnchorX = spec.AnchorX,
                 RefY = spec.RefY,
@@ -571,7 +602,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         material.SetFloat("_Saturation", sat);
         material.SetFloat("_Brightness", bright);
         material.SetColor("_FogTint", fogTint);
-        if (millMotion) {
+        if (millMotion)
+        {
             material.SetFloat("_MillMotion", 1f);
             material.SetVector("_MillCenter", new Vector4(millCenter.x, millCenter.y, 0f, 0f));
             material.SetVector("_MillRadius", new Vector4(millRadius.x, millRadius.y, 0f, 0f));
@@ -583,18 +615,18 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         return item.transform;
     }
 
-    void RegisteredFinaleGrass(Transform ground,string name)
+    void RegisteredFinaleGrass(Transform ground, string name)
     {
-        var source=ground.GetComponent<MeshFilter>().sharedMesh;
-        var vertices=source.vertices;var uv=source.uv;
-        float bottom=vertices[2].y-.5f;
-        float bottomUV=Mathf.Lerp(uv[0].y,uv[2].y,Mathf.InverseLerp(vertices[0].y,vertices[2].y,bottom));
-        for(int j=0;j<vertices.Length;j++) vertices[j].z=.5f;
-        vertices[0].y=vertices[1].y=bottom;uv[0].y=uv[1].y=bottomUV;
-        var mesh=new Mesh{name="Registered gate grass"};mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=source.triangles;mesh.RecalculateBounds();terrainMeshes.Add(mesh);
-        var grass=Quad();grass.name=name;grass.transform.SetParent(ground,false);
-        grass.GetComponent<MeshFilter>().sharedMesh=mesh;grass.GetComponent<MeshRenderer>().sharedMaterial=terrainMaterial;
-        var parameters=new MaterialPropertyBlock();ground.GetComponent<MeshRenderer>().GetPropertyBlock(parameters);grass.GetComponent<MeshRenderer>().SetPropertyBlock(parameters);
+        var source = ground.GetComponent<MeshFilter>().sharedMesh;
+        var vertices = source.vertices; var uv = source.uv;
+        float bottom = vertices[2].y - .5f;
+        float bottomUV = Mathf.Lerp(uv[0].y, uv[2].y, Mathf.InverseLerp(vertices[0].y, vertices[2].y, bottom));
+        for (int j = 0; j < vertices.Length; j++) vertices[j].z = .5f;
+        vertices[0].y = vertices[1].y = bottom; uv[0].y = uv[1].y = bottomUV;
+        var mesh = new Mesh { name = "Registered gate grass" }; mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = source.triangles; mesh.RecalculateBounds(); terrainMeshes.Add(mesh);
+        var grass = Quad(); grass.name = name; grass.transform.SetParent(ground, false);
+        grass.GetComponent<MeshFilter>().sharedMesh = mesh; grass.GetComponent<MeshRenderer>().sharedMaterial = terrainMaterial;
+        var parameters = new MaterialPropertyBlock(); ground.GetComponent<MeshRenderer>().GetPropertyBlock(parameters); grass.GetComponent<MeshRenderer>().SetPropertyBlock(parameters);
     }
 
     void CreateFinishMotes(Vector3 origin)
@@ -603,7 +635,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         if (!checkpointMaterial) return;
         finishMotesMesh = new Mesh { name = "Sunlit gateway finish motes" };
         var uv = new Vector2[80]; var triangles = new int[120];
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 20; i++)
+        {
             int v = i * 4, t = i * 6;
             uv[v] = Vector2.zero; uv[v + 1] = Vector2.right; uv[v + 2] = Vector2.up; uv[v + 3] = Vector2.one;
             triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
@@ -625,7 +658,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
 
     public void SetFinishPresentation(bool active, float elapsedSeconds)
     {
-        if (finaleGateRenderer && finaleGateBlock != null) {
+        if (finaleGateRenderer && finaleGateBlock != null)
+        {
             float bloom = active ? Mathf.Sin(Mathf.Clamp01(elapsedSeconds / 1.4f) * Mathf.PI * .5f) * .16f
                 + Mathf.Sin(Mathf.Clamp01(elapsedSeconds / 2.2f) * Mathf.PI) * .10f : 0f;
             finaleGateBlock.SetFloat("_Brightness", .96f + bloom);
@@ -634,7 +668,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         if (!finishMotesRenderer || !finishMotesMesh) return;
         finishMotesRenderer.enabled = active;
         if (!active) return;
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 20; i++)
+        {
             float seed = Mathf.Repeat(i * .618034f, 1);
             float age = elapsedSeconds - i * .06f;
             float life = 1.6f + seed * .8f;
@@ -665,7 +700,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         fish.transform.SetParent(transform, false);
         fish.transform.localPosition = new Vector3(96, -3.30f, -2.2f);
         easterEggs[1] = fish.transform;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2; i++)
+        {
             var item = Quad();
             item.name = i == 0 ? "Drifting fish left" : "Drifting fish right";
             item.transform.SetParent(fish.transform, false);
@@ -706,10 +742,10 @@ public sealed partial class SceneryRenderer : MonoBehaviour
 
     Texture2D descentCoverage;
     Rect descentWorldBounds;
-    public void SetDescentCoverage(Texture2D coverage,Rect worldBounds)
+    public void SetDescentCoverage(Texture2D coverage, Rect worldBounds)
     {
         descentCoverage = coverage;
-        descentWorldBounds=worldBounds;
+        descentWorldBounds = worldBounds;
         terrainMaterial.SetTexture("_DryMask", coverage);
         riverFrontMaterial.SetTexture("_DryMask", coverage);
         terrainMaterial.SetFloat("_UseDryMask", 1);
@@ -730,7 +766,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     {
         if (!easterEggs[1]) return;
         easterEggs[1].localPosition = new Vector3(96 + 0.18f * Mathf.Sin(seconds * 0.7f), -3.30f, -2.2f);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 2; i++)
+        {
             float phase = seconds * 1.6f + i * 1.8f;
             var fish = easterEggs[1].GetChild(i);
             // The current slowly wins, then a short swimming stroke recovers the lost ground.
@@ -762,7 +799,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         };
         float[] extraWidths = { 2.6f, 1.85f, 2.4f, 2.8f, 2.1f, 2.65f };
         float[] extraColumns = { 0, 490f / 1536, 1018f / 1536, 1 };
-        for (int i = 0; i < anchors.Length; i++) {
+        for (int i = 0; i < anchors.Length; i++)
+        {
             var rock = Quad();
             rock.name = "Unique river rock group " + i;
             rock.transform.SetParent(transform, false);
@@ -821,15 +859,18 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         var localView = transform.InverseTransformPoint(new Vector3(x, y, 0));
         if (descentCoverage) cornerMaterial.SetFloat("_CornerDaylight", Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-6, 0, localView.y)));
         // Distant scenery has no physical join to the world-space terrain or foreground water.
-        if (RouteLandmarks) {
+        if (RouteLandmarks)
+        {
             // The sky and the distant valley are painted for the normal view. Where the cave widens the
             // view, they grow with it, so they still fill the frame instead of floating in a dark void.
             float backdropScale = Mathf.Max(1, View.orthographicSize / (NormalViewHalfHeight * transform.lossyScale.y));
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 3; i++)
+            {
                 layers[i].localPosition = new Vector3(localView.x, localView.y, 0f);
                 layers[i].localScale = new Vector3(backdropScale, backdropScale, 1);
             }
-            if (routeSkyMaterial) {
+            if (routeSkyMaterial)
+            {
                 float uOffset = Mathf.Repeat(localView.x * SkyTravel / routeSkyTileWorldWidth, 1f);
                 routeSkyMaterial.mainTextureOffset = new Vector2(uOffset, 0f);
             }
@@ -837,30 +878,36 @@ public sealed partial class SceneryRenderer : MonoBehaviour
             // (shared identically across adjacent panorama tiles so tile joins never show a tint step).
             float warmMix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(650f, 1950f, localView.x));
             Color nearTint = Color.Lerp(new Color(0.69f, 0.70f, 0.85f), new Color(0.84f, 0.74f, 0.78f), warmMix * 0.72f);
-            Color farTint  = Color.Lerp(new Color(0.70f, 0.71f, 0.86f), new Color(0.87f, 0.75f, 0.79f), warmMix * 0.75f);
+            Color farTint = Color.Lerp(new Color(0.70f, 0.71f, 0.86f), new Color(0.87f, 0.75f, 0.79f), warmMix * 0.75f);
             float nearSat = Mathf.Lerp(0.70f, 0.77f, warmMix);
-            float farSat  = Mathf.Lerp(0.52f, 0.60f, warmMix);
+            float farSat = Mathf.Lerp(0.52f, 0.60f, warmMix);
             float nearBright = Mathf.Lerp(0.99f, 1.02f, warmMix);
-            float farBright  = Mathf.Lerp(1.01f, 1.04f, warmMix);
-            for (int i = 0; i < nearPanoramaMaterials.Count; i++) {
+            float farBright = Mathf.Lerp(1.01f, 1.04f, warmMix);
+            for (int i = 0; i < nearPanoramaMaterials.Count; i++)
+            {
                 nearPanoramaMaterials[i].SetColor("_FogTint", nearTint);
                 nearPanoramaMaterials[i].SetFloat("_Saturation", nearSat);
                 nearPanoramaMaterials[i].SetFloat("_Brightness", nearBright);
             }
-            for (int i = 0; i < farPanoramaMaterials.Count; i++) {
+            for (int i = 0; i < farPanoramaMaterials.Count; i++)
+            {
                 farPanoramaMaterials[i].SetColor("_FogTint", farTint);
                 farPanoramaMaterials[i].SetFloat("_Saturation", farSat);
                 farPanoramaMaterials[i].SetFloat("_Brightness", farBright);
             }
-            for (int i = 0; i < routeBackdrops.Count; i++) {
+            for (int i = 0; i < routeBackdrops.Count; i++)
+            {
                 var e = routeBackdrops[i];
                 var p = e.Transform.localPosition;
                 float camRelX = e.OffsetX - (localView.x - e.AnchorX) * e.TravelX;
                 float camRelY = e.BaseY - (localView.y - e.RefY) * e.TravelY;
-                if (e.IsPanoramaTile) {
+                if (e.IsPanoramaTile)
+                {
                     p.x = camRelX;
                     p.y = camRelY;
-                } else {
+                }
+                else
+                {
                     p.x = localView.x + camRelX;
                     p.y = localView.y + camRelY;
                 }
@@ -869,19 +916,24 @@ public sealed partial class SceneryRenderer : MonoBehaviour
                 bool visible = Mathf.Abs(centerFromCam) <= e.HalfWidth + VisibilityMargin;
                 if (e.Transform.gameObject.activeSelf != visible) e.Transform.gameObject.SetActive(visible);
             }
-            if (easterEggs[0] && catKingLandmark) {
+            if (easterEggs[0] && catKingLandmark)
+            {
                 // Keep the Stone Cat King review anchor registered to the statue battlement.
                 var k = catKingLandmark.localPosition;
                 easterEggs[0].localPosition = new Vector3(k.x + 2.6f, k.y + 6.9f, 12f);
             }
             UpdateFish(waterCaptureTime >= 0 ? waterCaptureTime : fishClock);
-        } else {
-            for (int i = 0; i < 3; i++) {
+        }
+        else
+        {
+            for (int i = 0; i < 3; i++)
+            {
                 float width = LayerWidth(i);
                 float center = TileCenter(localView.x, TravelFactors[i], width);
                 layers[i].localPosition = new Vector3(Offset(localView.x, TravelFactors[i]) + center, localView.y, 0);
                 int tileIndex = Mathf.RoundToInt(center / width);
-                for (int j = 0; j < 3; j++) {
+                for (int j = 0; j < 3; j++)
+                {
                     var panel = layers[i].GetChild(j);
                     var scale = panel.localScale;
                     scale.x = ((tileIndex + j - 1) & 1) == 0 ? width : -width;
@@ -897,7 +949,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
         float center = TileCenter(cameraX, 1, 16);
         riverFront.localPosition = new Vector3(center, 0, 0);
         int tileIndex = Mathf.RoundToInt(center / 16);
-        for (int tile = 0; tile < 3; tile++) {
+        for (int tile = 0; tile < 3; tile++)
+        {
             var scale = riverFront.GetChild(tile).localScale;
             scale.x = ((tileIndex + tile - 1) & 1) == 0 ? 16 : -16;
             riverFront.GetChild(tile).localScale = scale;
@@ -931,7 +984,8 @@ public sealed partial class SceneryRenderer : MonoBehaviour
     {
         if (!Cat || Cat.Paused) return;
         fishClock += Time.fixedDeltaTime;
-        if (RouteLandmarks) {
+        if (RouteLandmarks)
+        {
             if (waterCaptureTime < 0) UpdateFish(fishClock);
         }
 

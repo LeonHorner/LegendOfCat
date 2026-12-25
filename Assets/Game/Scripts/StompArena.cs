@@ -55,18 +55,21 @@ public sealed class StompArena : MonoBehaviour
         head = Block("Head vulnerability marker", new Vector2(0, BossBounds.yMax - .06f), new Vector2(BossBounds.width, .12f), Color.white);
         warning = Block("Ground attack extent", new Vector2(0, .175f), new Vector2(5.6f, .35f), Color.white);
         warning.sortingOrder = 2;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 12; i++)
+        {
             var stripe = Block("Warning stripe", new Vector2(-2.6f + i * .47f, .175f), new Vector2(.09f, .35f), Color.white);
             stripe.sortingOrder = 3;
             stripes.Add(stripe);
         }
         warningEdge = Block("Attack footprint edge", new Vector2(0, .035f), new Vector2(5.6f, .07f), Color.white);
         warningEdge.sortingOrder = 4;
-        for (int i = 0; i < attackMarks.Length; i++) {
+        for (int i = 0; i < attackMarks.Length; i++)
+        {
             attackMarks[i] = Block("Active ground strike", Vector2.zero, Vector2.one, Color.white);
             attackMarks[i].sortingOrder = 4;
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++)
+        {
             headArrows[i] = Block("Open head chevron", Vector2.zero, new Vector2(.22f, .055f), Color.white);
             headArrows[i].sortingOrder = 4;
             headLocks[i] = Block("Closed head cross", Vector2.zero, new Vector2(.2f, .045f), Color.white);
@@ -137,14 +140,16 @@ public sealed class StompArena : MonoBehaviour
         Vector2 delta = current - before;
         float fraction = 0;
         contact = Vector2.zero;
-        if (!bounds.Contains(before)) {
+        if (!bounds.Contains(before))
+        {
             if (delta.sqrMagnitude == 0 || !bounds.IntersectRay(new Ray(before, delta.normalized), out float distance)
                 || distance > delta.magnitude) return false;
             fraction = distance / delta.magnitude;
         }
         Vector2 center = Vector2.Lerp(before, current, fraction);
         contact = new Vector2(Mathf.Clamp(center.x, rect.xMin, rect.xMax), Mathf.Clamp(center.y, rect.yMin, rect.yMax));
-        if (rect.Contains(center)) {
+        if (rect.Contains(center))
+        {
             float nearest = Mathf.Min(center.x - rect.xMin, rect.xMax - center.x, center.y - rect.yMin, rect.yMax - center.y);
             if (nearest == center.x - rect.xMin) contact.x = rect.xMin;
             else if (nearest == rect.xMax - center.x) contact.x = rect.xMax;
@@ -165,7 +170,8 @@ public sealed class StompArena : MonoBehaviour
         Vector2 current = transform.InverseTransformPoint(body.position);
         bool top = StompCombat.CrossedHead(previous - Vector2.right * previousTargetX, current - Vector2.right * Combat.TargetX, Half, BossBounds);
         // Resolve the completed simulation against the state displayed for that step.
-        if (Combat.TryStomp(top)) {
+        if (Combat.TryStomp(top))
+        {
             // Resolve contact from the uncorrected sweep, in the moving target's frame.
             float crossing = (previous.y - Half.y - BossBounds.yMax) / (previous.y - current.y);
             float targetAtContact = Mathf.Lerp(previousTargetX, Combat.TargetX, crossing);
@@ -177,12 +183,15 @@ public sealed class StompArena : MonoBehaviour
             Cat.Launch(new Vector2(body.linearVelocity.x, 10));
             flash = EnemyImpactDuration;
             enemyHeadFlashTime = EnemyHeadFlashDuration;
-        } else {
+        }
+        else
+        {
             bool bodyHit = SweptContact(BossBounds, current, out Vector2 contact);
             bool groundHit = false;
             if (!bodyHit && Combat.Phase == StompCombat.AttackPhase.Attack)
                 groundHit = SweptContact(Hazard, current, out contact);
-            if ((bodyHit || groundHit) && !Cat.Invulnerable && Combat.TryDamage()) {
+            if ((bodyHit || groundHit) && !Cat.Invulnerable && Combat.TryDamage())
+            {
                 Cat.Launch(new Vector2(body.linearVelocity.x, 7));
                 damageFlash = .08f;
                 burstTime = DamageBurstDuration;
@@ -218,7 +227,8 @@ public sealed class StompArena : MonoBehaviour
         damageMaterial.SetFloat("_Flash", .35f * damageFlash / .08f);
         PresentDamageBurst();
         var color = playerColor;
-        if (!Combat.Finished && Combat.Invulnerability > 0) {
+        if (!Combat.Finished && Combat.Invulnerability > 0)
+        {
             float elapsed = StompCombat.DamageProtection - Combat.Invulnerability;
             color.a *= .75f + .25f * Mathf.Cos(elapsed * Mathf.PI * 2 / .25f);
         }
@@ -258,7 +268,8 @@ public sealed class StompArena : MonoBehaviour
         var triangles = new int[segments * 9];
         colors[0] = Color.white;
         // Opaque irregular center with a feathered rim; no repeated geometric star tips.
-        for (int i = 0; i < segments; i++) {
+        for (int i = 0; i < segments; i++)
+        {
             float angle = i * Mathf.PI * 2 / segments;
             float radius = .24f + .17f * Mathf.Pow(Mathf.Abs(Mathf.Cos(2 * angle + .2f)), 5)
                 + .025f * Mathf.Sin(7 * angle);
@@ -294,14 +305,16 @@ public sealed class StompArena : MonoBehaviour
         var triangles = new int[segments * 18];
         float[] radii = { .5f, .48f, .27f, .24f };
         for (int ring = 0; ring < 4; ring++)
-            for (int i = 0; i < segments; i++) {
+            for (int i = 0; i < segments; i++)
+            {
                 float angle = i * Mathf.PI * 2 / segments;
                 int index = ring * segments + i;
                 vertices[index] = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * radii[ring];
                 colors[index] = new Color(1, 1, 1, ring == 0 || ring == 3 ? 0 : 1);
             }
         for (int ring = 0; ring < 3; ring++)
-            for (int i = 0; i < segments; i++) {
+            for (int i = 0; i < segments; i++)
+            {
                 int a = ring * segments + i, b = ring * segments + (i + 1) % segments;
                 int t = (ring * segments + i) * 6;
                 triangles[t] = a; triangles[t + 1] = b; triangles[t + 2] = a + segments;
@@ -344,7 +357,8 @@ public sealed class StompArena : MonoBehaviour
         damageBurst.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(-12, 7, t));
         burstCream.color = new Color(1, .91f, .68f, alpha);
         burstBrown.color = new Color(.48f, .31f, .16f, alpha * .45f);
-        for (int i = 0; i < sparks.Length; i++) {
+        for (int i = 0; i < sparks.Length; i++)
+        {
             float angle = (i * 125 + 25) * Mathf.Deg2Rad;
             sparks[i].transform.localPosition = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0) * Mathf.Lerp(.26f, .66f, t);
             sparks[i].transform.localScale = new Vector3(Mathf.Lerp(.09f, .025f, t), Mathf.Lerp(.4f - i * .06f, .12f, t), 1);
@@ -363,7 +377,8 @@ public sealed class StompArena : MonoBehaviour
         warningEdge.enabled = live && !open;
         warningEdge.transform.localPosition = new Vector3(x, .035f);
         warningEdge.color = active ? new Color(1, .9f, .64f) : new Color(.92f, .8f, .52f, .3f + .5f * pulse);
-        for (int i = 0; i < stripes.Count; i++) {
+        for (int i = 0; i < stripes.Count; i++)
+        {
             var stripe = stripes[i];
             stripe.enabled = live && !open && !active;
             stripe.transform.localPosition = new Vector3(x - 2.6f + i * .47f, .175f);
@@ -371,7 +386,8 @@ public sealed class StompArena : MonoBehaviour
             stripe.transform.localRotation = Quaternion.Euler(0, 0, -18);
             stripe.color = new Color(.95f, .84f, .59f, .35f + .6f * pulse);
         }
-        for (int i = 0; i < attackMarks.Length; i++) {
+        for (int i = 0; i < attackMarks.Length; i++)
+        {
             var mark = attackMarks[i];
             mark.enabled = live && active;
             // Entire stroke stays inside the actual 0..0.35-high collision band.
@@ -380,7 +396,8 @@ public sealed class StompArena : MonoBehaviour
             mark.transform.localScale = new Vector3(.055f, height, 1);
             mark.color = new Color(1, .91f, .7f, 1 - .3f * progress);
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++)
+        {
             var arrow = headArrows[i];
             arrow.enabled = live && open;
             int pair = i / 2;

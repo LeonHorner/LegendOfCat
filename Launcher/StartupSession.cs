@@ -12,11 +12,13 @@ internal static class StartupSession
     public static void Clean(DirectoryInfo? directory)
     {
         if (directory == null) return;
-        try {
+        try
+        {
             foreach (var name in new[] { "runtime.tmp", "runtime.ready", "menu.tmp", "menu.ready" })
                 File.Delete(Path.Combine(directory.FullName, name));
             directory.Delete();
-        } catch (IOException e) { Console.Error.WriteLine("Startup cleanup: " + e.Message); }
+        }
+        catch (IOException e) { Console.Error.WriteLine("Startup cleanup: " + e.Message); }
         catch (UnauthorizedAccessException e) { Console.Error.WriteLine("Startup cleanup: " + e.Message); }
     }
 }

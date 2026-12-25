@@ -43,7 +43,8 @@ public class UpdateTests
     [Test]
     public void ByteObservationCountsSyncAndAsyncWritesAndLeavesVelopacksStreamOpen()
     {
-        using (var destination = new MemoryStream()) {
+        using (var destination = new MemoryStream())
+        {
             long received = 0;
             var observed = (Stream)Activator.CreateInstance(RuntimeType("ProgressWriteStream"), destination, new Action<long>(value => received = value));
             observed.Write(new byte[80], 0, 80);

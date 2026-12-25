@@ -27,12 +27,14 @@ public sealed class DisplayState
     public bool Observe(int width, int height, bool fullscreen, float now, bool flush = false)
     {
         if (width < 1 || height < 1) return false; // Minimized/transient surface.
-        if (width != observedWidth || height != observedHeight || fullscreen != observedFullscreen) {
+        if (width != observedWidth || height != observedHeight || fullscreen != observedFullscreen)
+        {
             observedWidth = width; observedHeight = height; observedFullscreen = fullscreen;
             changedAt = now; samples = 0;
         }
         samples++;
-        if (Pending) {
+        if (Pending)
+        {
             // Re-enable controls once Unity confirms the mode across several frames.
             // Persistence still waits for resize/compositor events to settle.
             Switching = samples < 3 || fullscreen != RequestedFullscreen;
@@ -42,7 +44,8 @@ public sealed class DisplayState
         }
         if (!flush && now - changedAt < 1.5f) return false;
         // Remember window dimensions independently of fullscreen desktop dimensions.
-        if (!fullscreen && width >= 320 && height >= 180 && width <= 16384 && height <= 16384) {
+        if (!fullscreen && width >= 320 && height >= 180 && width <= 16384 && height <= 16384)
+        {
             dirty |= Width != width || Height != height;
             Width = width; Height = height;
         }

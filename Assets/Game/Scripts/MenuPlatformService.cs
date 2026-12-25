@@ -31,20 +31,29 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
 
     public DesktopMenuPlatformService(string executable, int launcherPid, string settingsPath, string version, bool betaUpdates)
     {
-        try {
-            helper = new Process { StartInfo = new ProcessStartInfo(executable) {
-                UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                Arguments = "--update-service " + Process.GetCurrentProcess().Id + " " + launcherPid + " " +
+        try
+        {
+            helper = new Process
+            {
+                StartInfo = new ProcessStartInfo(executable)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    Arguments = "--update-service " + Process.GetCurrentProcess().Id + " " + launcherPid + " " +
                     Quote(settingsPath) + " " + Quote(version)
-            }};
+                }
+            };
             helper.OutputDataReceived += (_, args) => { if (args.Data != null) messages.Enqueue(args.Data); };
             helper.ErrorDataReceived += (_, args) => { };
             helper.Start();
             helper.BeginOutputReadLine();
             helper.BeginErrorReadLine();
             Send(betaUpdates ? UpdatePolicy.CheckBetaCommand : UpdatePolicy.CheckCommand);
-        } catch (Exception) { Fail("Update service could not start. You can keep playing."); }
+        }
+        catch (Exception) { Fail("Update service could not start. You can keep playing."); }
     }
 
     static string Quote(string value) => "\"" + value.Replace("\"", "\\\"") + "\"";
@@ -55,7 +64,8 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
     }
     public bool TryReceive(out string message)
     {
-        if (!stopped && !applying && helper != null) {
+        if (!stopped && !applying && helper != null)
+        {
             try { if (helper.HasExited) Fail("Update service stopped. Restart the game to retry."); }
             catch (InvalidOperationException) { }
         }
@@ -63,16 +73,19 @@ public sealed class DesktopMenuPlatformService : IMenuPlatformService
     }
     public void Send(string command)
     {
-        try {
+        try
+        {
             helper.StandardInput.WriteLine(command);
             helper.StandardInput.Flush();
-        } catch (Exception) { Fail("Update service is unavailable. Restart the game to retry."); }
+        }
+        catch (Exception) { Fail("Update service is unavailable. Restart the game to retry."); }
     }
     public void CompleteApply() { applying = true; }
     public void Dispose()
     {
         if (helper == null) return;
-        if (!applying) {
+        if (!applying)
+        {
             try { if (!helper.HasExited) helper.Kill(); } catch (Exception) { }
         }
         helper.Dispose();

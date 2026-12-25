@@ -19,9 +19,11 @@ public class RangedCombatTests : InputTestFixture
     void Step(float seconds) { for (float t = 0; t < seconds - .0001f; t += .02f) Call("Advance", .02f); }
     [SetUp] public void CreateCombat() => combat = Activator.CreateInstance(Runtime("RangedCombat"));
 
-    [Test] public void PulseMagazineAutomaticallyReloadsAndRequiresFreshPress()
+    [Test]
+    public void PulseMagazineAutomaticallyReloadsAndRequiresFreshPress()
     {
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 8; i++)
+        {
             int before = Read<int>("Ammo");
             Call("PressPulse", new Vector2(7.9f, 1));
             Assert.That(Read<int>("Ammo"), Is.EqualTo(before - 1));
@@ -36,7 +38,8 @@ public class RangedCombatTests : InputTestFixture
         Call("PressPulse", new Vector2(-4, .6f)); Assert.That(Read<int>("Ammo"), Is.EqualTo(7));
         Assert.That(Velocity(0), Is.EqualTo(new Vector2(15, 0)));
     }
-    [Test] public void OrbChargeConsumesOneRoundOnReleaseAndHasItsOwnRecovery()
+    [Test]
+    public void OrbChargeConsumesOneRoundOnReleaseAndHasItsOwnRecovery()
     {
         Call("PressLob");
         Step(1.2f); Assert.That(Read<float>("Charge"), Is.EqualTo(1));
@@ -52,7 +55,8 @@ public class RangedCombatTests : InputTestFixture
         Assert.That(Read<float>("ReloadRemaining"), Is.EqualTo(1.5f));
         Step(1.52f); Assert.That(Read<int>("Ammo"), Is.EqualTo(3));
     }
-    [Test] public void OtherAttackCancelsReloadAndEmptyMagazineRestartsFromFullDuration()
+    [Test]
+    public void OtherAttackCancelsReloadAndEmptyMagazineRestartsFromFullDuration()
     {
         for (int i = 0; i < 8; i++) { Call("PressPulse", new Vector2(7.9f, 1)); if (i < 7) Step(.22f); }
         Step(.4f); Call("PressLob");
@@ -63,7 +67,8 @@ public class RangedCombatTests : InputTestFixture
         Assert.That(Read<float>("ReloadRemaining"), Is.EqualTo(1));
         Step(1.02f); Assert.That(Read<int>("Ammo"), Is.EqualTo(8));
     }
-    [Test] public void EarlyReloadKeepsAmmoUntilCompleteAndOtherAttackDiscardsProgress()
+    [Test]
+    public void EarlyReloadKeepsAmmoUntilCompleteAndOtherAttackDiscardsProgress()
     {
         Call("Reload"); Assert.That(Read<bool>("Reloading"), Is.False);
         Call("PressPulse", new Vector2(7.9f, 1)); Call("Reload"); Step(.4f);
@@ -74,7 +79,8 @@ public class RangedCombatTests : InputTestFixture
         Assert.That(Read<bool>("Reloading"), Is.False);
         Call("Reload"); Step(1.02f); Assert.That(Read<int>("Ammo"), Is.EqualTo(8));
     }
-    [Test] public void AlternatingAttacksCannotBypassRecoveryAndCanceledOrbCostsNothing()
+    [Test]
+    public void AlternatingAttacksCannotBypassRecoveryAndCanceledOrbCostsNothing()
     {
         Call("PressPulse", new Vector2(-4, .6f));
         Call("PressLob"); Step(.06f);
@@ -86,7 +92,8 @@ public class RangedCombatTests : InputTestFixture
         Call("PressLob"); Assert.That(Read<int>("Ammo"), Is.EqualTo(3), "Canceled charge spends no orb ammunition.");
         Call("CancelTransient"); Assert.That(Call("ReleaseLob", Vector2.zero), Is.False);
     }
-    [Test] public void PauseFreezesReloadAndFocusCancellationCannotFire()
+    [Test]
+    public void PauseFreezesReloadAndFocusCancellationCannotFire()
     {
         Call("PressPulse", new Vector2(-4, .6f)); Call("Reload"); Step(.2f);
         float remaining = Read<float>("ReloadRemaining"), elapsed = Read<float>("Elapsed");
@@ -99,7 +106,8 @@ public class RangedCombatTests : InputTestFixture
         Call("Reset"); Assert.That(Read<int>("Ammo"), Is.EqualTo(8));
         Assert.That(Read<bool>("Reloading"), Is.False); Assert.That(Read<float>("Cooldown"), Is.Zero);
     }
-    [Test] public void ShieldBlocksOpenTargetTakesDamageAndDefeatStopsAttacks()
+    [Test]
+    public void ShieldBlocksOpenTargetTakesDamageAndDefeatStopsAttacks()
     {
         Call("PressPulse", Read<Vector2>("Target")); Step(.02f);
         Assert.That(Read<int>("Health"), Is.EqualTo(6)); Assert.That(Read<float>("BlockFlash"), Is.GreaterThan(0));
@@ -109,34 +117,40 @@ public class RangedCombatTests : InputTestFixture
         int ammo = Read<int>("Ammo"); Call("PressPulse", Vector2.zero); Call("Reload"); Call("PressLob");
         Assert.That(Read<int>("Ammo"), Is.EqualTo(ammo));
     }
-    [Test] public void ProjectilesExpireAtFloorAndWalls()
+    [Test]
+    public void ProjectilesExpireAtFloorAndWalls()
     {
         Call("PressPulse", new Vector2(7.9f, 1)); Step(.02f); Assert.That(Shots.Count, Is.Zero);
         Call("Reset"); Call("PressLob"); Call("ReleaseLob", new Vector2(-7, .6f)); Step(1.2f);
         Assert.That(Shots.Count, Is.Zero);
     }
-    [Test] public void RelativeSweepCatchesFastProjectileAndMovingTarget()
+    [Test]
+    public void RelativeSweepCatchesFastProjectileAndMovingTarget()
     {
         var method = Runtime("RangedCombat").GetMethod("CrossesTarget");
         Assert.That(method.Invoke(null, new object[] { new Vector2(-2, 0), new Vector2(2, 0), Vector2.up, Vector2.down }), Is.True);
         Assert.That(method.Invoke(null, new object[] { new Vector2(-2, 3), new Vector2(2, 3), Vector2.up, Vector2.down }), Is.False);
     }
-    [Test] public void GroundedChargedOrbCanHitTheTargetWhileItIsHigh()
+    [Test]
+    public void GroundedChargedOrbCanHitTheTargetWhileItIsHigh()
     {
         bool highHit = false;
-        for (int holdSteps = 10; holdSteps <= 40 && !highHit; holdSteps++) {
+        for (int holdSteps = 10; holdSteps <= 40 && !highHit; holdSteps++)
+        {
             Call("Reset");
             Step(1.6f);
             Call("PressLob"); Step(holdSteps * .02f);
             Call("ReleaseLob", new Vector2(-3, .6f));
-            for (int step = 0; step < 100; step++) {
+            for (int step = 0; step < 100; step++)
+            {
                 Call("Advance", .02f);
                 if (Read<int>("Health") < 6) { highHit = Read<Vector2>("Target").y > 4.5f; break; }
             }
         }
         Assert.That(highHit, Is.True, "A ground-level charged throw must reach the high flying target without auto-aim.");
     }
-    [Test] public void DirectKeyboardMouseAndControllerActionsPreserveMovementAndSafeCancellation()
+    [Test]
+    public void DirectKeyboardMouseAndControllerActionsPreserveMovementAndSafeCancellation()
     {
         var keyboard = InputSystem.AddDevice<Keyboard>();
         var mouse = InputSystem.AddDevice<Mouse>();
@@ -145,7 +159,8 @@ public class RangedCombatTests : InputTestFixture
         Component controller = host.AddComponent(Runtime("CatController"));
         Component input = host.AddComponent(Runtime("CatInput"));
         void Lifecycle(Component component, string method, params object[] args) => component.GetType().GetMethod(method, Private).Invoke(component, args);
-        try {
+        try
+        {
             Lifecycle(controller, "Awake");
             input.GetType().GetField("controller").SetValue(input, controller); Lifecycle(input, "Awake");
             input.GetType().GetField("PulsePressed").SetValue(input, (Action)(() => Call("PressPulse", new Vector2(-4, .6f))));
@@ -194,7 +209,8 @@ public class RangedCombatTests : InputTestFixture
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North)); InputSystem.Update();
             Assert.That(Read<bool>("Reloading"), Is.True);
             Lifecycle(input, "OnDisable"); Assert.That(Shots.Count, Is.Zero);
-        } finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(host); }
     }
 
 }

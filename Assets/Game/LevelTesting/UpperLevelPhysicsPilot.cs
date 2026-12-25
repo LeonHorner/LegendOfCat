@@ -25,7 +25,8 @@ public sealed class UpperLevelPhysicsPilot
     {
         var mika = level.Mika;
         if (level.Run.Retries != 0) throw new InvalidOperationException("Whole-level capture fell at " + mika.Position);
-        if (!entered && mika.Position.x >= entrance - .6f) {
+        if (!entered && mika.Position.x >= entrance - .6f)
+        {
             level.Move(0);
             if (mika.Grounded && Mathf.Abs(mika.Velocity.x) < .1f) { entered = true; upper = new UpperRoutePhysicsPilot(level); }
             return;

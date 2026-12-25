@@ -25,7 +25,8 @@ public static class StompReview
     {
         if (!EditorApplication.isPlaying || !reviewWindow) { EditorApplication.update -= CaptureWindow; return; }
         if (EditorApplication.timeSinceStartup < nextCapture) return;
-        if (capturePending) {
+        if (capturePending)
+        {
             string directory = "docs/design/stomp-prototype/window-review/window-" + windowCapture;
             Directory.CreateDirectory(directory);
             ScreenCapture.CaptureScreenshot(directory + "/" + windowFrame.ToString("D3") + ".png");
@@ -70,7 +71,8 @@ public static class StompReview
     }
     static void StateChanged(PlayModeStateChange state)
     {
-        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("StompInteractive", false)) {
+        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("StompInteractive", false))
+        {
             SessionState.SetBool("StompInteractive", false);
             new GameObject("Interactive stomp review").AddComponent<StompArena>();
             EditorApplication.update += OpenReviewWindow;
@@ -106,9 +108,11 @@ public static class StompReview
         var pixels = new Texture2D(960, 540, TextureFormat.RGB24, false);
         var previous = RenderTexture.active;
         Directory.CreateDirectory("docs/design/stomp-prototype");
-        try {
+        try
+        {
             arena.ArenaCamera.targetTexture = target;
-            foreach (var phase in new[] { "anticipation", "attack", "recovery" }) {
+            foreach (var phase in new[] { "anticipation", "attack", "recovery" })
+            {
                 root.SendMessage("Present");
                 arena.ArenaCamera.Render();
                 RenderTexture.active = target;
@@ -119,17 +123,20 @@ public static class StompReview
             var scenarios = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-stompReviewHitsOnly") >= 0
                 ? new[] { "moving-head", "player-hit", "enemy-hit", "enemy-final", "player-final" }
                 : new[] { "left", "right", "closed-head", "ground", "moving-head", "run-right", "run-left", "signals", "player-hit", "enemy-hit", "enemy-final", "player-final" };
-            foreach (var scenario in scenarios) {
+            foreach (var scenario in scenarios)
+            {
                 arena.Retry();
                 arena.Cat.GetComponent<CatInput>().enabled = false;
                 var body = arena.Cat.GetComponent<Rigidbody2D>();
                 body.interpolation = RigidbodyInterpolation2D.None;
-                if (scenario == "enemy-final") {
+                if (scenario == "enemy-final")
+                {
                     arena.Combat.Advance(1.56f); arena.Combat.TryStomp(true);
                     arena.Combat.Advance(1.56f); arena.Combat.TryStomp(true);
                 }
                 if (scenario == "moving-head" || scenario == "enemy-hit" || scenario == "enemy-final") arena.Combat.Advance(1.56f);
-                if (scenario == "player-final") {
+                if (scenario == "player-final")
+                {
                     arena.Combat.TryDamage(); arena.Combat.Advance(1.26f);
                     arena.Combat.TryDamage(); arena.Combat.Advance(1.26f);
                     arena.Combat.Advance(1f);
@@ -138,12 +145,14 @@ public static class StompReview
                     ? new Vector2(arena.Combat.TargetX, 1.7f) : scenario == "signals" ? new Vector2(-5, .5f) : scenario == "moving-head" ? new Vector2(arena.Combat.TargetX, 3.4f) : (scenario == "right" || scenario == "run-left") ? new Vector2(1.1f, .5f)
                     : scenario == "closed-head" ? new Vector2(-.2f, 1.7f)
                     : scenario == "ground" ? new Vector2(-2, .5f) : new Vector2(-1.1f, .5f);
-                if (scenario == "run-right" || scenario == "run-left") {
+                if (scenario == "run-right" || scenario == "run-left")
+                {
                     float direction = scenario == "run-right" ? 1 : -1;
                     body.linearVelocity = new Vector2(direction * 7, 0);
                     arena.Cat.Motion.SetMove(direction);
                 }
-                if (scenario == "ground") {
+                if (scenario == "ground")
+                {
                     arena.Combat.Advance(StompCombat.Anticipation);
                     body.position += Vector2.right * arena.Combat.TargetX;
                 }
@@ -159,8 +168,10 @@ public static class StompReview
                 string frames = "Logs/stomp-damage-frames/" + scenario;
                 Directory.CreateDirectory(frames);
                 var csv = new System.Text.StringBuilder("frame,time,x,y,targetX,bossHealth,health,protection,alpha,velocityX,velocityY,burstTime,contactX,contactY,enemyRingTime,enemyHeadFlashTime,enemyRingX,enemyHeadX,audioPlaying\n");
-                for (int frame = 0; frame < (scenario == "signals" ? 180 : scenario == "moving-head" ? 150 : 80); frame++) {
-                    if (frame > 0) {
+                for (int frame = 0; frame < (scenario == "signals" ? 180 : scenario == "moving-head" ? 150 : 80); frame++)
+                {
+                    if (frame > 0)
+                    {
                         motorStep.Invoke(arena.Cat, null);
                         scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
                     }
@@ -174,7 +185,9 @@ public static class StompReview
                 }
                 File.WriteAllText("docs/design/stomp-prototype/damage-" + scenario + ".csv", csv.ToString());
             }
-        } finally {
+        }
+        finally
+        {
             RenderTexture.active = previous;
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(pixels); Object.DestroyImmediate(target);

@@ -32,23 +32,27 @@ public sealed class VersionedJsonFile
         {
             if (!File.Exists(this.path)) { CanWrite = true; return; }
             expectedContents = File.ReadAllText(this.path);
-            var loaded = JObject.Parse(expectedContents, new JsonLoadSettings {
+            var loaded = JObject.Parse(expectedContents, new JsonLoadSettings
+            {
                 DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
             });
             var version = ReadVersion(loaded);
-            if (version > currentVersion) {
+            if (version > currentVersion)
+            {
                 NewerFormat = true;
                 Warning = "This file uses a newer data format. Defaults are temporary; the original file will not be overwritten.";
                 return;
             }
             int originalVersion = version;
-            while (version < currentVersion) {
+            while (version < currentVersion)
+            {
                 migrations[version](loaded);
                 loaded["schemaVersion"] = ++version;
             }
             validate(loaded);
             if (ReadVersion(loaded) != currentVersion) throw new InvalidDataException("Invalid migrated schema version.");
-            if (originalVersion < currentVersion) {
+            if (originalVersion < currentVersion)
+            {
                 EnsureUnchanged();
                 // Retain exact original bytes. A unique backup cannot overwrite an earlier recovery copy.
                 File.Copy(this.path, this.path + ".v" + originalVersion + "." + Guid.NewGuid().ToString("N") + ".bak");
@@ -94,8 +98,10 @@ public sealed class VersionedJsonFile
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var contents = data.ToString(Formatting.Indented);
-        try {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+        try
+        {
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
                 var bytes = new UTF8Encoding(false).GetBytes(contents);
                 stream.Write(bytes, 0, bytes.Length);
                 stream.Flush(true);
@@ -105,7 +111,8 @@ public sealed class VersionedJsonFile
             else File.Replace(temporary, path, null);
             expectedContents = contents;
         }
-        finally {
+        finally
+        {
             try { if (File.Exists(temporary)) File.Delete(temporary); } catch (IOException) { }
         }
     }
@@ -117,7 +124,8 @@ public static class MenuSettings
 
     public static VersionedJsonFile Open(string path) => new VersionedJsonFile(path, CurrentVersion,
         () => new JObject { ["lastOfferedVersion"] = "", ["showLevelProgress"] = true, ["masterVolume"] = .7f, ["betaUpdates"] = false },
-        data => {
+        data =>
+        {
             if (data["masterVolume"] == null) data["masterVolume"] = .7f;
             var volume = data["masterVolume"];
             if ((volume.Type != JTokenType.Float && volume.Type != JTokenType.Integer) ||
@@ -142,7 +150,8 @@ public static class DisplaySettings
 
     public static VersionedJsonFile Open(string path) => new VersionedJsonFile(path, CurrentVersion,
         () => new JObject { ["width"] = 1280, ["height"] = 720, ["fullscreen"] = false },
-        data => {
+        data =>
+        {
             if (data["width"] == null) data["width"] = 1280;
             if (data["height"] == null) data["height"] = 720;
             if (data["fullscreen"] == null) data["fullscreen"] = false;
