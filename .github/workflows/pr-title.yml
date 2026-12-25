@@ -15,4 +15,4 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - uses: LeonHorner/gantryline/pr-title@95e0e6dc3467827edaa06b6e3fb57f3cc864a679 # v1.0.0
+      - uses: LeonHorner/gantryline/pr-title@bfd4237b1bccebec44fcbf9d9d7e5d198d8404ab # replaced with v1.0.0 before the merge

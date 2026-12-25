@@ -23,5 +23,5 @@ New commits or a changed base require final validation again.
 ## Merge requirements
 - English Conventional Commit title describing the full feature.
 - Complete feature, updated documentation, and resolved conversations.
-- Successful merge-ready and pr-title statuses on the exact revision and an up-to-date branch.
+- Successful merge-ready and pr-title statuses on the exact revision.
 - Squash merge only after explicit authorization; never force-push.

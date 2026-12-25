@@ -2,15 +2,21 @@
 
 ## Workflow responsibilities
 
-- `.github/workflows/pull-request.yml` (**Prepare merge**) responds automatically to ready same-repository PRs on opening, reopening, ready-for-review and new commits. Draft pushes skip full validation; converting to Draft invalidates merge readiness. Title and description edits do not restart it. A manual `workflow_dispatch` with `pr_number` remains available.
+- `.github/workflows/pull-request.yml` (**Prepare merge**) responds automatically to ready same-repository PRs on opening, reopening, ready-for-review and new commits. Draft pushes skip full validation; converting to Draft invalidates merge readiness. Title and description edits do not restart it. A manual `workflow_dispatch` with `pr_number` remains available. It also runs on every push to `main`, see [Validation of main](#validation-of-main).
 - `.github/workflows/pr-title.yml` (**PR title**) checks on opening, reopening, edits, new commits and ready-for-review that the title is an English Conventional Commit, because the title becomes the squash commit and release-note entry. The rule comes from the shared [Gantryline](https://github.com/LeonHorner/gantryline) action, whose updates arrive as pull requests (`.github/gantryline.yml`). Its job is the `pr-title` check.
-- A per-PR concurrency group cancels superseded attempts without cancelling other PRs. Preflight resolves the live head and base, marks `merge-ready` pending on that **head SHA**, rejects fork branches and stale bases, decides the [validation scope](#validation-scope), and runs the workflow contract, release, launcher and icon tests and the agent skill pointer check before allocating Unity jobs.
+- A per-PR concurrency group cancels superseded attempts without cancelling other PRs. Preflight resolves the live head and base, marks `merge-ready` pending on that **head SHA**, rejects fork branches and conflicts with `main`, decides the [validation scope](#validation-scope), and runs the workflow contract, release, launcher and icon tests and the agent skill pointer check before allocating Unity jobs.
 - Depending on the scope, Unity EditMode tests and the Windows/Linux player builds start independently after preflight. The startup jobs then start the complete payload (self-contained launcher plus player) on native Windows and on Linux under Xvfb. The packaging jobs assemble the same Windows installer/update feed and Linux AppImage/update feed as Release, check icons, splash payload and the Windows taskbar, and run the real mounted AppImage N → N+1 update with the splash focus check, without publication.
-- The final gate requires the jobs of the preflight scope to succeed and accepts only skipped or successful results for jobs outside it. It re-reads the PR head, base and draft/state and checks that the branch is still up to date. Failure and cancellation never grant `merge-ready`; an unknown scope requires every job.
+- The final gate requires the jobs of the preflight scope to succeed and accepts only skipped or successful results for jobs outside it. It re-reads the PR head and draft/state. Failure and cancellation never grant `merge-ready`; an unknown scope requires every job.
 - `.github/workflows/release.yml` is explicitly manual on `main` and always runs every check. After a successful version-producing plan, tests and the Windows/Linux player builds can overlap. Packaging starts only after the platform builds; publication depends **explicitly** on successful plan, tests, both platform builds and both packages. The calculated release type is checked against `allow_major` (default off); patch and minor releases are always allowed. Authorization is checked before builds and immediately before publication. The final version recheck and `stable-release` concurrency remain.
 - Both GameCI Test Runner invocations pass `githubToken: ''` to suppress the redundant neutral `Test Results` check. The Action still fails on its real test result and XML/log artifacts are uploaded regardless of test outcome.
 
-A GitHub PR check marked `merge-ready` is not permission to merge, and no PR-triggered workflow can publish a release. Main requires the `merge-ready` and `pr-title` statuses, an up-to-date branch, resolved conversations and an approving review that a later commit dismisses. Merging still requires explicit authorization and an unchanged exact head SHA.
+A GitHub PR check marked `merge-ready` is not permission to merge, and no PR-triggered workflow can publish a release. Main requires the `merge-ready` and `pr-title` statuses, resolved conversations and an approving review that a later commit dismisses. Merging still requires explicit authorization and an unchanged exact head SHA.
+
+## Validation of main
+
+Every job of a PR checks out the test merge of the PR with `main`, not the branch alone, so a branch may be behind `main`. After the squash merge, the job `Reuse PR results` compares the parent commit and the files of the new `main` commit with what the PR tested. If both match and the PR run succeeded, nothing runs again. In every other case, for example when `main` moved on in between, all jobs run on `main` with the scope `full`. `Main validation` summarizes the result. The comparison is the shared [Gantryline](https://github.com/LeonHorner/gantryline) action `reuse-checks`.
+
+Decision (2026-12-25): `main` is validated after the merge instead of requiring an up-to-date branch before it. Rationale: updating a branch repeated the complete run and dismissed the approval, although the tests are needed only once. A conflict between two PRs that each pass alone now shows on `main` instead of before the merge; the release still runs every check itself. Fix or revert a failing `main` before merging anything else.
 
 ## Validation scope
 
@@ -34,14 +40,16 @@ Decision (2026-12-22): `Prepare merge` no longer runs the `Real Velopack Delta` 
 
 | Case | Required behavior |
 | --- | --- |
-| Exact same-repository ready head, current base, all jobs of the scope successful | `merge-ready: success` |
+| Exact same-repository ready head, all jobs of the scope successful | `merge-ready: success` |
 | Required job failed, skipped or cancelled | `merge-ready: failure` |
 | Job outside the scope failed or cancelled | `merge-ready: failure` |
 | Missing or unknown scope | Every job required |
 | Changed files: documentation, game, launcher, rename, 3000 files, no rules on `main` | `docs`, `game`, `full`, `full`, `full`, `full` |
 | Preflight failure | `merge-ready: failure` |
-| Head or base SHA changed since preflight | `merge-ready: failure` |
-| Draft, closed, retargeted or behind-base PR | `merge-ready: failure` |
+| Head SHA changed since preflight | `merge-ready: failure` |
+| Draft, closed, retargeted or conflicting PR | `merge-ready: failure` |
+| Branch behind `main` | Its merge with `main` is tested |
+| Push to `main` | No PR status; reuses the PR result or runs everything |
 | Draft push or fork event | No full Unity jobs |
 | Release plan/test/build/package incomplete | `publish` cannot run |
 | Release PR event | Not a supported workflow trigger |
