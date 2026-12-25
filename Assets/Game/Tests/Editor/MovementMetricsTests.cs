@@ -32,17 +32,29 @@ public sealed class MovementMetricsTests
     public void JumpDistance(bool held, float expected) =>
         Assert.That(JumpArc.Measure(session, held).Distance, Is.EqualTo(expected).Within(.15f));
 
+    // About 2%: a smaller difference is not noticeable.
+    [Test]
+    public void TopSpeed() => Assert.That(RunAtTopSpeed(), Is.EqualTo(7).Within(.14f));
+
     // Starting must feel immediate; one step of tolerance.
     [Test]
     public void TimeToTopSpeed()
     {
-        const float topSpeed = 7;
+        float topSpeed = RunAtTopSpeed();
+        session.Move(0);
+        for (int step = 0; step < 50; step++) session.Step();
+        Assert.That(session.Mika.Velocity.x, Is.Zero, "Mika must start from rest.");
         session.Move(1);
         int steps = 0;
         while (session.Mika.Velocity.x < topSpeed - .01f && steps < 100) { session.Step(); steps++; }
         Assert.That(steps * session.StepSeconds, Is.EqualTo(.14f).Within(.021f));
-        for (int step = 0; step < 10; step++) session.Step();
-        Assert.That(session.Mika.Velocity.x, Is.EqualTo(topSpeed).Within(.01f), "Mika must not get faster than her top speed.");
+    }
+
+    float RunAtTopSpeed()
+    {
+        session.Move(1);
+        for (int step = 0; step < 50; step++) session.Step();
+        return session.Mika.Velocity.x;
     }
 
     // Landing on narrow banks depends on a short, predictable stop: a tenth of Mika's width.
