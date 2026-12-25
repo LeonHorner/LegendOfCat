@@ -52,6 +52,7 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 |---|---|
 | `README.md` | Players: what the game is, downloads, current status, feedback and license summary. No development, build or agent instructions. |
 | `CONTRIBUTING.md` | Visitors: how to give feedback and how to clone the repository. |
+| `SECURITY.md` | Visitors: how to report a vulnerability privately and which versions receive fixes. |
 | `AGENTS.md` | Agents: binding rules and workflow. Link to details instead of repeating them. |
 | `docs/development.md` | Maintainers: setup, local tools, previews and day-to-day workflows. |
 | `docs/ci-validation.md`, `docs/releasing.md`, `docs/release-test.md`, `docs/data-migrations.md` | CI, release, installation and update testing, and persistent-data procedures. |
