@@ -15,4 +15,4 @@ Additional self-review:
 - [ ] Persistent-data changes follow [data migrations](../../../docs/data-migrations.md); no player save is silently reset.
 - [ ] New assets have `.meta` files, provenance in `ASSETS.md` and prompts in `docs/design` where required.
 
-List open review items for the maintainer, such as a playtest of a changed level, under **Remaining work** in the pull request.
+List open review items for the maintainer, such as a playtest of a changed level, under **Open points** in the pull request.
