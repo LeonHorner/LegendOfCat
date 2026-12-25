@@ -200,7 +200,8 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
                     new LevelHazard("river", position => CaveRoute.TouchesRiver(position, position)),
                     new LevelHazard("out of bounds", position => CaveRoute.ShouldRecover(position, position))
                 },
-                course.CuriosityPickups.Select(pickup => new LevelCuriosity(pickup.Definition.Id, pickup.Definition.Position, pickup.GetComponent<Collider2D>())).ToArray());
+                course.CuriosityPickups.Select(pickup => new LevelCuriosity(pickup.Definition.Id, pickup.Definition.Position,
+                    pickup.GetComponent<Collider2D>(), () => pickup.State != CuriosityPickup.PickupState.Available)).ToArray());
         }
 
         List<LevelPlatform> MainRoutePlatforms()

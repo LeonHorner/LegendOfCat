@@ -105,8 +105,14 @@ public sealed class LevelHazard
 
 public sealed class LevelCuriosity
 {
+    readonly Func<bool> found;
     public string Id { get; }
     public Vector2 Position { get; }
     public Collider2D Trigger { get; }
-    public LevelCuriosity(string id, Vector2 position, Collider2D trigger) { Id = id; Position = position; Trigger = trigger; }
+    // Whether Mika has it now, from this run or an earlier one.
+    public bool Found => found();
+    public LevelCuriosity(string id, Vector2 position, Collider2D trigger, Func<bool> found)
+    {
+        Id = id; Position = position; Trigger = trigger; this.found = found;
+    }
 }

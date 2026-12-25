@@ -106,6 +106,16 @@ using (var level = LevelTesting.Load("golden-river")) {   // in Play mode
   hazards and curiosities in level coordinates. Every later level exposes the
   same description, so route and reachability tests work without
   level-specific code.
+- `RouteReplayTests` replay recorded input along the routes of Level 1 and check
+  what Mika reaches, in order and in time. The recordings are text files in
+  `Assets/Game/Tests/Editor/Fixtures/Routes`; `RouteRecording` describes the format.
+- To add a replay, give `RouteRecorder` a route and a pilot and `RouteReplayTests`
+  a test with everything the route reaches. To record, choose **LegendOfCat >
+  Golden River > Record route replays**, or run Unity in batch mode with
+  `-executeMethod RouteRecorder.Record`. This writes all recordings again.
+- An intentional change of a route or of the movement records the routes again in
+  the same pull request, with the rationale in its text. Never record them again
+  to make a refactoring pass.
 - `GameLevelAdapter` in `Assets/Game/Editor` is the only file that connects
   the interface to game classes. A restructuring reconnects it there; the
   tests do not change.
