@@ -29,7 +29,6 @@ function githubScript(job, id, workflow = prWorkflow) {
 const runPreflight = githubScript('preflight', 'pr');
 const runScope = githubScript('preflight', 'scope');
 const runGate = githubScript('gate');
-const runTitle = githubScript('title', undefined, titleWorkflow);
 
 function mock(options = {}) {
   const pr = structuredClone({
@@ -193,21 +192,10 @@ test('preflight scope comes from the changed files and fails safe', async () => 
     'Without scope rules on main, everything runs.');
 });
 
-test('the title check accepts Conventional Commits and rejects other titles', async () => {
-  for (const [title, state] of [
-    ['feat: save Golden River best times', 'success'],
-    ['fix(launcher)!: drop the legacy updater', 'success'],
-    ['unstructured change', 'failure'],
-    ['fix: ', 'failure'],
-    ['Feat: capitalised type', 'failure']
-  ]) {
-    const r = mock({ eventName: 'pull_request', pr: { title } });
-    await runTitle(r.github, r.context, r.core, r.process);
-    assert.equal(r.statuses.at(-1).state, state, title);
-    assert.equal(r.statuses.at(-1).context, 'pr-title');
-    assert.equal(r.statuses.at(-1).sha, 'pr-commit');
-    assert.equal(r.failures.length, state === 'failure' ? 1 : 0, title);
-  }
+test('the title check runs the shared action on every title change', () => {
+  assert.equal(titleWorkflow.jobs['pr-title'].name, 'pr-title', 'The rules for main require this check name.');
+  assert.match(titleWorkflow.jobs['pr-title'].steps[0].uses, /^LeonHorner\/gantryline\/pr-title@/);
+  assert.ok(titleWorkflow.on.pull_request.types.includes('edited'));
 });
 
 test('the gate rejects failures, cancellations, skips and stale PR revisions', async () => {
@@ -247,7 +235,6 @@ test('PR workflow triggers and job graph keep validation on ready PRs', () => {
   assert.deepEqual(prWorkflow.on.pull_request.types, [
     'opened', 'reopened', 'ready_for_review', 'synchronize', 'converted_to_draft'
   ]);
-  assert.ok(titleWorkflow.on.pull_request.types.includes('edited'), 'Title edits are checked by pr-title.yml');
   assert.equal(prWorkflow.on.workflow_dispatch.inputs.pr_number.required, true);
   assert.equal(prWorkflow.concurrency['cancel-in-progress'], true);
   assert.deepEqual(prWorkflow.jobs.gate.needs,
@@ -330,6 +317,11 @@ test('all referenced GitHub and GameCI actions use reviewed Node.js 24-capable r
       for (const step of job.steps) {
         if (!step.uses) continue;
         const action = step.uses.split('@')[0];
+        if (action.startsWith('LeonHorner/gantryline/')) {
+          // Gantryline updates these references itself, always to a released commit.
+          assert.match(step.uses, /@[0-9a-f]{40}$/, `${jobName}: ${action}`);
+          continue;
+        }
         assert.ok(versions.has(action), `Unreviewed action ${step.uses} in ${jobName}`);
         assert.equal(step.uses, `${action}@${versions.get(action)}`, `${jobName}: ${action}`);
       }

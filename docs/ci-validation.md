@@ -3,7 +3,7 @@
 ## Workflow responsibilities
 
 - `.github/workflows/pull-request.yml` (**Prepare merge**) responds automatically to ready same-repository PRs on opening, reopening, ready-for-review and new commits. Draft pushes skip full validation; converting to Draft invalidates merge readiness. Title and description edits do not restart it. A manual `workflow_dispatch` with `pr_number` remains available.
-- `.github/workflows/pr-title.yml` (**PR title**) checks on opening, reopening, edits, new commits and ready-for-review that the title is an English Conventional Commit, because the title becomes the squash commit and release-note entry. It sets the `pr-title` status on the head SHA within seconds.
+- `.github/workflows/pr-title.yml` (**PR title**) checks on opening, reopening, edits, new commits and ready-for-review that the title is an English Conventional Commit, because the title becomes the squash commit and release-note entry. The rule comes from the shared [Gantryline](https://github.com/LeonHorner/gantryline) action, whose updates arrive as pull requests (`.github/gantryline.yml`). Its job is the `pr-title` check.
 - A per-PR concurrency group cancels superseded attempts without cancelling other PRs. Preflight resolves the live head and base, marks `merge-ready` pending on that **head SHA**, rejects fork branches and stale bases, decides the [validation scope](#validation-scope), and runs the workflow contract, release, launcher and icon tests and the agent skill pointer check before allocating Unity jobs.
 - Depending on the scope, Unity EditMode tests and the Windows/Linux player builds start independently after preflight. The startup jobs then start the complete payload (self-contained launcher plus player) on native Windows and on Linux under Xvfb. The packaging jobs assemble the same Windows installer/update feed and Linux AppImage/update feed as Release, check icons, splash payload and the Windows taskbar, and run the real mounted AppImage N → N+1 update with the splash focus check, without publication.
 - The final gate requires the jobs of the preflight scope to succeed and accepts only skipped or successful results for jobs outside it. It re-reads the PR head, base and draft/state and checks that the branch is still up to date. Failure and cancellation never grant `merge-ready`; an unknown scope requires every job.
@@ -30,7 +30,7 @@ Decision (2026-12-22): `Prepare merge` no longer runs the `Real Velopack Delta` 
 
 ## Nonpublishing gate verification
 
-`node --test tools/ci-workflow.test.mjs tools/pr-scope.test.mjs` executes the actual embedded preflight, scope, gate and title scripts using mock GitHub API responses. Cases include:
+`node --test tools/ci-workflow.test.mjs tools/pr-scope.test.mjs` executes the actual embedded preflight, scope and gate scripts using mock GitHub API responses. Cases include:
 
 | Case | Required behavior |
 | --- | --- |
@@ -42,7 +42,6 @@ Decision (2026-12-22): `Prepare merge` no longer runs the `Real Velopack Delta` 
 | Preflight failure | `merge-ready: failure` |
 | Head or base SHA changed since preflight | `merge-ready: failure` |
 | Draft, closed, retargeted or behind-base PR | `merge-ready: failure` |
-| Conventional Commit or other title | `pr-title: success` or `failure` |
 | Draft push or fork event | No full Unity jobs |
 | Release plan/test/build/package incomplete | `publish` cannot run |
 | Release PR event | Not a supported workflow trigger |
