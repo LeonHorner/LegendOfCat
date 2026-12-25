@@ -28,7 +28,8 @@ public sealed class CaveMaskBakingTests
                 expected = (Texture2D)Runtime("CaveRoute").GetMethod("CreateMask").Invoke(null, new object[] { true });
                 Assert.That(actual.width, Is.EqualTo(expected.width)); Assert.That(actual.height, Is.EqualTo(expected.height));
                 var saved = actual.GetPixels32(); var generated = expected.GetPixels32();
-                for (int pixel = 0; pixel < saved.Length; pixel++) if (!saved[pixel].Equals(generated[pixel]))
+                for (int pixel = 0; pixel < saved.Length; pixel++)
+                    if (!saved[pixel].Equals(generated[pixel]))
                         Assert.Fail("Prepared mask differs from current world contours: " + name + " pixel " + pixel + ". Bake it with LegendOfCat > Scenery > Bake cave coverage mask.");
             }
             finally { UnityEngine.Object.DestroyImmediate(actual); if (expected) UnityEngine.Object.DestroyImmediate(expected); }

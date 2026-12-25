@@ -21,7 +21,8 @@ public sealed class RangedArena : MonoBehaviour
     {
         texture = new Texture2D(64, 64) { filterMode = FilterMode.Bilinear };
         var pixels = new Color[64 * 64];
-        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
                 pixels[y * 64 + x] = new Color(1, 1, 1, Mathf.Clamp01((31 - Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f))) * 2));
         texture.SetPixels(pixels); texture.Apply();
         disc = Sprite.Create(texture, new Rect(0, 0, 64, 64), Vector2.one * .5f, 64);

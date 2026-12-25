@@ -36,7 +36,8 @@ public sealed partial class CaveEntryStudy
         var floorPath = CaveTerrainLayout.Path(); floorPath.Sort((a, b) => a.x.CompareTo(b.x));
         float FloorBelow(float x)
         {
-            for (int i = 1; i < floorPath.Count; i++) if (floorPath[i].x >= x)
+            for (int i = 1; i < floorPath.Count; i++)
+                if (floorPath[i].x >= x)
                     return Mathf.Lerp(floorPath[i - 1].y, floorPath[i].y, Mathf.InverseLerp(floorPath[i - 1].x, floorPath[i].x, x));
             return floorPath[floorPath.Count - 1].y;
         }
@@ -131,7 +132,8 @@ public sealed partial class CaveEntryStudy
     }
     static float FloorAt(IList<Vector2> line, float x)
     {
-        for (int i = 1; i < line.Count; i++) if (line[i].x >= x && line[i - 1].x <= x)
+        for (int i = 1; i < line.Count; i++)
+            if (line[i].x >= x && line[i - 1].x <= x)
                 return Mathf.Lerp(line[i - 1].y, line[i].y, Mathf.InverseLerp(line[i - 1].x, line[i].x, x));
         return line[0].y;
     }

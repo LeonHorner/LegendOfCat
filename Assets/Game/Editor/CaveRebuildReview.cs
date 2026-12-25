@@ -301,7 +301,9 @@ public static class CaveRebuildReview
     {
         var shelves = System.Array.FindAll(CaveTerrainLayout.Floors, f => f.x >= 68 && f.x < 111);
         var failures = new System.Text.StringBuilder();
-        for (float x = 68.6f; x <= 104; x += .5f) foreach (float direction in new[] { -1f, 1f }) foreach (float runUp in new[] { 0f, 1.5f, 3f })
+        for (float x = 68.6f; x <= 104; x += .5f)
+            foreach (float direction in new[] { -1f, 1f })
+                foreach (float runUp in new[] { 0f, 1.5f, 3f })
                 {
                     float start = x - direction * runUp;
                     if (start < 68.4f || start > 103.8f) continue;
@@ -354,7 +356,8 @@ public static class CaveRebuildReview
         for (int k = 0; k < frames.Length; k++)
         {
             var image = new Texture2D(1536, 1536, TextureFormat.RGBA32, false); var pixels = new Color32[1536 * 1536]; var frame = frames[k];
-            for (int y = 0; y < 1536; y++) for (int x = 0; x < 1536; x++)
+            for (int y = 0; y < 1536; y++)
+                for (int x = 0; x < 1536; x++)
                 {
                     var point = new Vector2(frame.x + (x + .5f) / 256, frame.y + (y + .5f) / 256);
                     bool solid = CaveRoute.Contains(k == 3 || k == 5 ? CaveTerrainLayout.EntryRoof : CaveTerrainLayout.LeftShore, point);

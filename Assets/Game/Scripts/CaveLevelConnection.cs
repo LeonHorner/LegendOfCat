@@ -18,7 +18,8 @@ public sealed partial class CaveEntryStudy
         if (!coverage) { coverage = CaveRoute.CreateMask(); owned.Add(coverage); }
         scenery.SetDescentCoverage(coverage, CaveRoute.MaskBounds);
         if (Debug.isDebugBuild) Debug.Log("Cave coverage startup: " + ((Time.realtimeSinceStartupAsDouble - started) * 1000).ToString("F1") + " ms");
-        foreach (var item in owned) if (item is Material material && material.HasProperty("_UseDryMask"))
+        foreach (var item in owned)
+            if (item is Material material && material.HasProperty("_UseDryMask"))
             {
                 var bounds = CaveRoute.MaskBounds; material.SetTexture("_DryMask", coverage); material.SetVector("_DryRect", new Vector4(bounds.x, bounds.y, bounds.width, bounds.height)); material.SetFloat("_UseDryMask", 1);
             }
@@ -257,7 +258,8 @@ public sealed partial class CaveEntryStudy
         System.Func<float, float> turfDepth = x => Mathf.Lerp(-1.815f, -3.055f, Mathf.InverseLerp(-5.9f, -3.4f, x));
         // The bands give way to the formation paintings and, under the lake, to the pebble bed.
         var gaps = new List<Vector2>();
-        foreach (var formation in CaveTerrainKit.Formations) if (formation.OnFloor)
+        foreach (var formation in CaveTerrainKit.Formations)
+            if (formation.OnFloor)
                 gaps.Add(new Vector2(ArcAt(floor, along, formation.Left), ArcAt(floor, along, formation.Right)));
         // Below the turf's hand-over, the entrance ramp carries leaning slabs and scree instead of the
         // boulder row; the two bands overlap where they meet, so no gap opens between them.
@@ -295,7 +297,8 @@ public sealed partial class CaveEntryStudy
         var crown = CaveTerrainLayout.EntranceCrown; var crownEnd = Formation("crown-end");
         DrawBand(crown, grass, turf, -3.055f, true, true,
             insideOf: p => p.y - CaveTerrainLayout.AlongFace(CaveTerrainLayout.EntranceSoffit, p.x), to: ArcAt(crown, ArcLengths(crown), crownEnd.Left));
-        foreach (var section in terrain) if (section.Name == "Main exit cliff")
+        foreach (var section in terrain)
+            if (section.Name == "Main exit cliff")
             {
                 var upper = section.Treads[0]; var lower = section.Treads[1];
                 var top = CaveTerrainLayout.RoundedEdge(new[]{new Vector2(upper.x,upper.y),new Vector2(upper.x+upper.z,upper.y),
@@ -325,7 +328,8 @@ public sealed partial class CaveEntryStudy
     }
     static float ArcAt(IList<Vector2> line, float[] along, float x)
     {
-        for (int i = 1; i < line.Count; i++) if (line[i].x >= x && line[i - 1].x <= x)
+        for (int i = 1; i < line.Count; i++)
+            if (line[i].x >= x && line[i - 1].x <= x)
                 return Mathf.Lerp(along[i - 1], along[i], Mathf.InverseLerp(line[i - 1].x, line[i].x, x));
         // Past the far end of the line (a formation that reaches beyond it) the whole line counts.
         return x > line[line.Count - 1].x ? along[line.Count - 1] : 0;
@@ -432,7 +436,8 @@ public sealed partial class CaveEntryStudy
     static float LakeShore()
     {
         var bed = CaveTerrainLayout.BedCrest;
-        for (int i = 1; i < bed.Length; i++) if (bed[i].x > 90 && bed[i - 1].y >= CaveTerrainLayout.LakeLevel && bed[i].y < CaveTerrainLayout.LakeLevel)
+        for (int i = 1; i < bed.Length; i++)
+            if (bed[i].x > 90 && bed[i - 1].y >= CaveTerrainLayout.LakeLevel && bed[i].y < CaveTerrainLayout.LakeLevel)
                 return Mathf.Lerp(bed[i - 1].x, bed[i].x, Mathf.InverseLerp(bed[i - 1].y, bed[i].y, CaveTerrainLayout.LakeLevel));
         return 95.6f;
     }

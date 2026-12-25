@@ -7,7 +7,8 @@ public sealed partial class CaveEntryStudy
     void AddDiscoveryDust()
     {
         var texture = new Texture2D(16, 16, TextureFormat.RGBA32, false); owned.Add(texture);
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
             {
                 float radius = Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f)) / 7.5f;
                 texture.SetPixel(x, y, new Color(1, .83f, .49f, Mathf.Pow(Mathf.Clamp01(1 - radius), 2) * .4f));

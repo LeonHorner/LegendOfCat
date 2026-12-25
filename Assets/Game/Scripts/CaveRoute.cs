@@ -96,7 +96,8 @@ public static class CaveRoute
     {
         var result = new Texture2D(4096, 256, TextureFormat.RGBA32, false, true) { name = "Permanent level cave contours", wrapMode = TextureWrapMode.Clamp };
         var pixels = new Color32[result.width * result.height]; var b = MaskBounds;
-        for (int y = 0; y < result.height; y++) for (int x = 0; x < result.width; x++)
+        for (int y = 0; y < result.height; y++)
+            for (int x = 0; x < result.width; x++)
             {
                 var p = new Vector2(b.x + (x + .5f) / result.width * b.width, b.y + (y + .5f) / result.height * b.height); var local = ToLocal(p);
                 pixels[y * result.width + x] = new Color32(WaterRemoved(local) ? (byte)255 : (byte)0, IsDry(p) ? (byte)255 : (byte)0, InAir(local) ? (byte)255 : (byte)0, 255);

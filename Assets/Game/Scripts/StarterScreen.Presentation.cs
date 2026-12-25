@@ -35,7 +35,8 @@ public sealed partial class StarterScreen
     static Texture2D Solid(Color fill, Color edge)
     {
         var texture = new Texture2D(5, 5) { hideFlags = HideFlags.HideAndDontSave };
-        for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++)
+        for (int y = 0; y < 5; y++)
+            for (int x = 0; x < 5; x++)
                 texture.SetPixel(x, y, x == 0 || x == 4 || y == 0 || y == 4 ? edge : fill);
         texture.Apply();
         return texture;
@@ -69,7 +70,8 @@ public sealed partial class StarterScreen
         buttonStyle.active.background = focusTexture;
         buttonStyle.normal.textColor = buttonStyle.hover.textColor = buttonStyle.focused.textColor = buttonStyle.active.textColor = Ink;
         volumeTrackTexture = new Texture2D(5, 28) { hideFlags = HideFlags.HideAndDontSave };
-        for (int y = 0; y < 28; y++) for (int x = 0; x < 5; x++)
+        for (int y = 0; y < 28; y++)
+            for (int x = 0; x < 5; x++)
                 volumeTrackTexture.SetPixel(x, y, y < 9 || y > 18 ? Color.clear :
                     buttonTexture.GetPixel(x == 0 || x == 4 || y == 9 || y == 18 ? 0 : 2, 2));
         volumeTrackTexture.Apply();
