@@ -105,7 +105,7 @@ from the previous version of a file, both in the CLI and in the installed update
 players could not apply a Delta for a file that outgrew this window. Every other patch
 error or checksum mismatch still blocks publication.
 
-In `Prepare merge`, `PR preflight` runs the Delta feed and contract tests
+In `CI`, `PR preflight` runs the Delta feed and contract tests
 (`tools/delta-release.test.mjs`). Real end-to-end Delta generation and SHA-256
 reconstruction against the newly built packages run in `.github/workflows/release.yml`
 before any release is published.
@@ -178,7 +178,7 @@ Follow [the first release test runbook](release-test.md) and record both platfor
 
 ## Setup status
 Unity Personal account credentials (`UNITY_EMAIL`, `UNITY_PASSWORD`) are configured. The old `UNITY_LICENSE` secret is unused and may be removed after successful account-only CI validation. The setup PR tracks final Windows/Linux validation.
-Ready PRs automatically trigger Prepare merge checks; Draft PRs skip them. Release remains separately and manually triggered.
+Ready PRs automatically trigger the CI checks; Draft PRs skip them. Release remains separately and manually triggered.
 
 ## Asset provenance
 

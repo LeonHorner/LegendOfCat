@@ -114,7 +114,7 @@ The installed-version notes in `<Player>_Data/StreamingAssets/release-notes.json
 - At each stable release, record its tag and the shipped schema versions in the ledger below.
   Freeze a fixture for each shipped format. Update this document with actual transitions and recovery implications. Note any limits
   or deliberate incompatibility in the PR and user-facing release notes.
-- Run automated tests only in the final manual Prepare merge workflow, per `AGENTS.md`.
+- Run automated tests only in the final CI run of the ready PR, per `AGENTS.md`.
 
 Regression examples live in `Assets/Game/Tests/Editor/Fixtures`. Never change fixtures for
 published formats to fit new code. Unreleased format examples may evolve with their schema.
