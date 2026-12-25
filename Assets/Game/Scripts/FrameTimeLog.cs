@@ -43,7 +43,8 @@ public sealed class FrameTimeLog : MonoBehaviour
         Directory.CreateDirectory(folder);
         var csv = new StringBuilder("frame,milliseconds,x,y,cave\n");
         var cave = new List<float>(); var surface = new List<float>();
-        for (int i = 0; i < milliseconds.Count; i++) {
+        for (int i = 0; i < milliseconds.Count; i++)
+        {
             bool inside = InCave != null && InCave(places[i]);
             (inside ? cave : surface).Add(milliseconds[i]);
             csv.Append(i).Append(',').Append(milliseconds[i].ToString("F3", System.Globalization.CultureInfo.InvariantCulture))

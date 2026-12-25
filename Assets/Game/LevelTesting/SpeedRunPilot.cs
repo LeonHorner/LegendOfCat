@@ -40,7 +40,8 @@ public sealed class SpeedRunPilot
     {
         var mika = level.Mika;
         // Nothing else is under her between banks 30 and 32.
-        if (lift != null && mika.Grounded && Mathf.Abs(mika.Position.x - lift.Top.x) < lift.Width / 2 + .3f) {
+        if (lift != null && mika.Grounded && Mathf.Abs(mika.Position.x - lift.Top.x) < lift.Width / 2 + .3f)
+        {
             bool ready = nextBank.Top.y - mika.Sole <= LiftLeaveRise;
             level.Move(ready ? 1 : 0);
             if (ready) level.PressJump();
@@ -48,7 +49,8 @@ public sealed class SpeedRunPilot
         }
         level.Move(1);
         // Coyote time and the jump buffer cover a step either side of the takeoff point.
-        if (next < takeoffs.Length && mika.Position.x >= takeoffs[next]) {
+        if (next < takeoffs.Length && mika.Position.x >= takeoffs[next])
+        {
             level.PressJump();
             next++;
         }

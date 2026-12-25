@@ -4,7 +4,8 @@ internal static class DesktopCommentTests
 {
     internal static Task MigratesGeneratedKdeComment()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             File.WriteAllText(entry,
                 "[Desktop Entry]\nType=Application\nName=LegendOfCat\n" +
                 "Comment=LegendOfCat 0.5.0\n" +
@@ -23,7 +24,8 @@ internal static class DesktopCommentTests
 
     internal static Task RespectsUserComment()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var initial = "[Desktop Entry]\nName=LegendOfCat\nComment=My personal cat game\nExec=" + image + "\n";
             File.WriteAllText(entry, initial);
             Check(!LinuxDesktopComment.RewriteGeneratedComment(entry, image),
@@ -35,7 +37,8 @@ internal static class DesktopCommentTests
 
     internal static Task RequiresCorrectAppImage()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var other = Path.Combine(Path.GetDirectoryName(entry)!, "Other.AppImage");
             File.WriteAllText(other, "other binary");
             var initial = "[Desktop Entry]\nName=LegendOfCat\nComment=LegendOfCat 0.5.0\nExec=" + other + "\n";
@@ -49,7 +52,8 @@ internal static class DesktopCommentTests
 
     internal static Task RequiresExactApplicationName()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var initial = "[Desktop Entry]\nName=OtherGame\nComment=LegendOfCat 0.5.0\nExec=" + image + "\n";
             File.WriteAllText(entry, initial);
             Check(!LinuxDesktopComment.RewriteGeneratedComment(entry, image), "Wrong app name should not migrate");
@@ -60,7 +64,8 @@ internal static class DesktopCommentTests
 
     internal static Task HandlesQuotedPathsAndLocales()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var initial = "[Desktop Entry]\r\nName=LegendOfCat\r\n" +
                 "Comment=LegendOfCat 0.6.0\r\n" +
                 "Comment[de]=Custom localized description\r\n" +
@@ -77,7 +82,8 @@ internal static class DesktopCommentTests
 
     internal static Task RejectsCommandWrappers()
     {
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var initial = "[Desktop Entry]\nName=LegendOfCat\nComment=LegendOfCat 0.5.0\n" +
                 "Exec=sh -c '" + image + "'\n";
             File.WriteAllText(entry, initial);
@@ -94,7 +100,8 @@ internal static class DesktopCommentTests
         var dataHome = Directory.CreateTempSubdirectory("legendofcat-xdg-test-");
         var oldDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         var oldAppImage = Environment.GetEnvironmentVariable("APPIMAGE");
-        try {
+        try
+        {
             var applications = Path.Combine(dataHome.FullName, "applications");
             Directory.CreateDirectory(applications);
             var image = Path.Combine(dataHome.FullName, "LegendOfCat.AppImage");
@@ -114,7 +121,9 @@ internal static class DesktopCommentTests
                 "Actual XDG startup path did not migrate existing entry");
             Check(File.ReadAllText(unrelated).Contains("Comment=LegendOfCat 0.5.0"),
                 "Must not modify unrelated desktop filenames");
-        } finally {
+        }
+        finally
+        {
             Environment.SetEnvironmentVariable("XDG_DATA_HOME", oldDataHome);
             Environment.SetEnvironmentVariable("APPIMAGE", oldAppImage);
             dataHome.Delete(recursive: true);
@@ -125,7 +134,8 @@ internal static class DesktopCommentTests
     internal static Task SkipsSymlinkedEntries()
     {
         if (!OperatingSystem.IsLinux()) return Task.CompletedTask;
-        WithEntry((entry, image) => {
+        WithEntry((entry, image) =>
+        {
             var target = Path.Combine(Path.GetDirectoryName(entry)!, "target.desktop");
             var initial = "[Desktop Entry]\nName=LegendOfCat\n" +
                 "Comment=LegendOfCat 0.5.0\nExec=" + image + "\n";
@@ -140,12 +150,15 @@ internal static class DesktopCommentTests
     private static void WithEntry(Action<string, string> verify, bool imageContainsSpaces = false)
     {
         var dir = Directory.CreateTempSubdirectory("legendofcat-kde-test-");
-        try {
+        try
+        {
             var image = Path.Combine(dir.FullName,
                 imageContainsSpaces ? "Legend Of Cat.AppImage" : "LegendOfCat.AppImage");
             File.WriteAllText(image, "AppImage placeholder");
             verify(Path.Combine(dir.FullName, "legendofcat.desktop"), image);
-        } finally {
+        }
+        finally
+        {
             dir.Delete(recursive: true);
         }
     }

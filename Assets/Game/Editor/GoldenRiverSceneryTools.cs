@@ -38,12 +38,14 @@ public static class GoldenRiverSceneryTools
 
     static void Entered(PlayModeStateChange state)
     {
-        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("GoldenRiverWholePlay", false)) {
+        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("GoldenRiverWholePlay", false))
+        {
             SessionState.SetBool("GoldenRiverWholePlay", false);
             StartPlayable();
             return;
         }
-        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("GoldenRiverWholeCapture", false)) {
+        if (state == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool("GoldenRiverWholeCapture", false))
+        {
             SessionState.SetBool("GoldenRiverWholeCapture", false);
             int result = 0;
             try { CaptureAllBeats(); }
@@ -99,7 +101,8 @@ public static class GoldenRiverSceneryTools
     static void StartPlayable()
     {
         var screen = UnityEngine.Object.FindFirstObjectByType<StarterScreen>();
-        if (!screen) {
+        if (!screen)
+        {
             var host = new GameObject("Starter screen host");
             screen = host.AddComponent<StarterScreen>();
         }
@@ -125,10 +128,12 @@ public static class GoldenRiverSceneryTools
         var camera = follow.GetComponent<Camera>();
         var scenery = root.GetComponentInChildren<SceneryRenderer>();
         scenery.SetWaterTime(12);
-        foreach (var shot in WholeLevelWaypoints()) {
+        foreach (var shot in WholeLevelWaypoints())
+        {
             cat.RespawnAt(shot.Spawn);
             Physics2D.SyncTransforms();
-            for (int step = 0; step < 20; step++) {
+            for (int step = 0; step < 20; step++)
+            {
                 cat.SendMessage("FixedUpdate");
                 scene.GetPhysicsScene2D().Simulate(Time.fixedDeltaTime);
             }
@@ -147,7 +152,8 @@ public static class GoldenRiverSceneryTools
         foreach (var fall in new (string Name, float X, float Y)[] {
             ("12-fall-fortress", 774f, 1.5f),
             ("13-fall-crown-keep", 1805f, 2.0f)
-        }) {
+        })
+        {
             scenery.ApplyView(fall.X, fall.Y);
             var tex = Render(camera, 1920);
             File.WriteAllBytes($"{Output}/{fall.Name}-1920.png", tex.EncodeToPNG());

@@ -32,6 +32,7 @@ Before gameplay or visual work, read [game direction](docs/design/game-direction
 
 - Unity version is pinned in `ProjectSettings/ProjectVersion.txt`. See [development](docs/development.md) for setup.
 - Unity EditMode tests run in CI. Node tests: `node --test tools/<name>.test.mjs` after `npm ci --ignore-scripts`. Launcher tests: `dotnet run --project Launcher.WorkflowTests/Launcher.WorkflowTests.csproj --configuration Release`.
+- C# formatting: `dotnet format whitespace . --folder` (rules in `.editorconfig`). CI checks it.
 - Compilation and static inspection are allowed during development.
 
 ## Conventions

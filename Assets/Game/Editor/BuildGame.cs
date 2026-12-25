@@ -69,7 +69,8 @@ public static class BuildGame
         // Release builds pass the planned notes; validation builds have no published notes.
         var notes = ReadReleaseNotes(OptionalArgument("-releaseNotes"), PlayerSettings.bundleVersion);
         Directory.CreateDirectory(Path.GetDirectoryName(output));
-        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
             scenes = new[] { ScenePath },
             target = EditorUserBuildSettings.activeBuildTarget,
             locationPathName = output,
@@ -105,7 +106,8 @@ public static class BuildGame
         var fullscreen = PlayerSettings.fullScreenMode;
         var width = PlayerSettings.defaultScreenWidth;
         var height = PlayerSettings.defaultScreenHeight;
-        try {
+        try
+        {
             PlayerSettings.companyName = "LeonHorner";
             PlayerSettings.productName = "LegendOfCat Preview";
             PlayerSettings.bundleVersion = "0.0.0-preview";
@@ -114,7 +116,8 @@ public static class BuildGame
             PlayerSettings.defaultScreenHeight = 720;
             var output = Argument("-previewOutput");
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
                 scenes = new[] { ScenePath },
                 target = target,
                 locationPathName = output,
@@ -129,7 +132,8 @@ public static class BuildGame
             GoldenRiverAudioImport.ValidatePackedAudio(report);
             ValidatePlayableResources(report);
         }
-        finally {
+        finally
+        {
             PlayerSettings.companyName = company;
             PlayerSettings.productName = product;
             PlayerSettings.bundleVersion = version;
@@ -143,11 +147,14 @@ public static class BuildGame
     static string ReadReleaseNotes(string path, string version)
     {
         if (path == null) return null;
-        try {
+        try
+        {
             var json = File.ReadAllText(path);
             ReleaseHistory.ParseBundled(json, version);
             return json;
-        } catch (Exception error) {
+        }
+        catch (Exception error)
+        {
             throw new BuildFailedException("Release notes for " + version + " are missing or do not match: " + error.Message);
         }
     }

@@ -42,7 +42,8 @@ sealed class ReleaseSource(string repository, bool betaUpdates, IFileDownloader 
     {
         var releases = await ReadReleases(includePrereleases).ConfigureAwait(false);
         var chain = new List<GithubRelease>();
-        for (var release = releases.MaxBy(release => release.Version); release != null; release = Predecessor(releases, release.Version)) {
+        for (var release = releases.MaxBy(release => release.Version); release != null; release = Predecessor(releases, release.Version))
+        {
             chain.Add(release);
             if (installed == null || release.Version <= installed) break;
         }
@@ -53,7 +54,8 @@ sealed class ReleaseSource(string repository, bool betaUpdates, IFileDownloader 
     async Task<List<TaggedRelease>> ReadReleases(bool includePrereleases)
     {
         var releases = new List<TaggedRelease>();
-        for (var page = 1; ; page++) {
+        for (var page = 1; ; page++)
+        {
             var url = new Uri(GetApiBaseUrl(RepoUri), $"repos{RepoUri.AbsolutePath}/releases?per_page={PageSize}&page={page}");
             var json = await Downloader.DownloadString(url.ToString(), GetRequestHeaders("application/vnd.github.v3+json")).ConfigureAwait(false);
             var batch = JsonSerializer.Deserialize<TaggedRelease[]>(json) ?? [];

@@ -22,7 +22,8 @@ public class MigrationTests
         File.WriteAllBytes(path, bytes);
         return bytes;
     }
-    [SetUp] public void Setup()
+    [SetUp]
+    public void Setup()
     {
         directory = Path.Combine(Path.GetTempPath(), "LegendOfCat-migrations-" + Guid.NewGuid());
         Directory.CreateDirectory(directory);
@@ -66,7 +67,8 @@ public class MigrationTests
         CollectionAssert.AreEqual(System.Text.Encoding.UTF8.GetBytes(original), File.ReadAllBytes(path));
     }
 
-    [Test] public void InitialFormatStartsAtZeroWithoutAMigration()
+    [Test]
+    public void InitialFormatStartsAtZeroWithoutAMigration()
     {
         var original = Fixture("settings-v0.json");
         var store = OpenSettings();
@@ -80,7 +82,8 @@ public class MigrationTests
         Assert.That(Backups(), Is.Empty);
     }
 
-    [Test] public void SupportedRoundTripPreservesUnknownFields()
+    [Test]
+    public void SupportedRoundTripPreservesUnknownFields()
     {
         Fixture("settings-v0.json");
         var store = OpenSettings();
@@ -124,7 +127,8 @@ public class MigrationTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(original));
     }
 
-    [Test] public void MissingFileUsesDefaultsWithoutWritingUntilSave()
+    [Test]
+    public void MissingFileUsesDefaultsWithoutWritingUntilSave()
     {
         var store = OpenSettings();
         Assert.That(File.Exists(path), Is.False);
@@ -133,7 +137,8 @@ public class MigrationTests
         Assert.That((int)JObject.Parse(File.ReadAllText(path))["schemaVersion"], Is.EqualTo(0));
     }
 
-    [Test] public void DuplicateVersionCannotHideAFutureSchema()
+    [Test]
+    public void DuplicateVersionCannotHideAFutureSchema()
     {
         const string original = "{\"schemaVersion\":99,\"schemaVersion\":0}";
         File.WriteAllText(path, original);
@@ -141,7 +146,8 @@ public class MigrationTests
         Assert.That(File.ReadAllText(path), Is.EqualTo(original));
     }
 
-    [Test] public void ChangedFileIsNotOverwrittenByAStaleWriter()
+    [Test]
+    public void ChangedFileIsNotOverwrittenByAStaleWriter()
     {
         Fixture("settings-v0.json");
         var store = OpenSettings();
@@ -156,11 +162,13 @@ public class MigrationTests
     object OpenChain(Action<JObject> secondStep)
     {
         Func<JObject> defaults = () => new JObject { ["score"] = new JObject { ["value"] = 0 } };
-        Action<JObject> validate = data => {
+        Action<JObject> validate = data =>
+        {
             if (!(data["score"] is JObject score) || score["value"]?.Type != JTokenType.Integer)
                 throw new InvalidDataException("Invalid synthetic score.");
         };
-        Action<JObject> first = data => {
+        Action<JObject> first = data =>
+        {
             data["score"] = int.Parse((string)data["scoreText"]);
             data.Remove("scoreText");
         };
@@ -169,7 +177,8 @@ public class MigrationTests
         });
     }
 
-    [Test] public void ChainedMigrationsRunInOrderAndOnlyBackUpTheOriginal()
+    [Test]
+    public void ChainedMigrationsRunInOrderAndOnlyBackUpTheOriginal()
     {
         var original = Fixture("chain-v0.json");
         var store = OpenChain(data => data["score"] = new JObject { ["value"] = (int)data["score"] });
@@ -183,7 +192,8 @@ public class MigrationTests
         Assert.That(Backups().Length, Is.EqualTo(1), "Current files must not migrate again.");
     }
 
-    [Test] public void FailedMigrationOrValidationCannotWriteAPartialResult()
+    [Test]
+    public void FailedMigrationOrValidationCannotWriteAPartialResult()
     {
         var original = Fixture("chain-v0.json");
         var store = OpenChain(data => { throw new InvalidOperationException("Migration failed"); });
@@ -195,7 +205,8 @@ public class MigrationTests
         Assert.That(Backups(), Is.Empty);
     }
 
-    [Test] public void FailedNewFileWriteCleansTemporaryDataAndKeepsDestination()
+    [Test]
+    public void FailedNewFileWriteCleansTemporaryDataAndKeepsDestination()
     {
         var store = OpenSettings();
         Directory.CreateDirectory(path);

@@ -70,7 +70,8 @@ public class CampaignProgressMenuTests
         var mode = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var menu = Menu(path);
-        try {
+        try
+        {
             Assert.That(Call(menu, "LevelSummary", "golden-river"), Is.Empty, "An unplayed level shows no progress.");
             Call(menu, "OpenLevel", "golden-river");
             var course = (Behaviour)Field(menu, "course");
@@ -109,7 +110,9 @@ public class CampaignProgressMenuTests
             var reopened = Menu(path);
             Assert.That(Call(reopened, "LevelSummary", "golden-river"), Is.EqualTo(Call(menu, "LevelSummary", "golden-river")));
             UnityEngine.Object.Destroy(reopened.gameObject);
-        } finally {
+        }
+        finally
+        {
             Physics2D.simulationMode = mode;
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);
@@ -130,7 +133,8 @@ public class CampaignProgressMenuTests
         var mode = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var menu = Menu(path);
-        try {
+        try
+        {
             Assert.That((string)Field(menu, "warning"), Does.Contain("Campaign progress could not be loaded"),
                 "The main menu explains that progress is unavailable.");
             Call(menu, "OpenLevel", "golden-river");
@@ -142,7 +146,9 @@ public class CampaignProgressMenuTests
             Assert.That(summary[1], Does.Contain("could not be loaded"));
             Assert.That(File.ReadAllText(path), Is.EqualTo(corrupt), "The original save is never replaced.");
             Assert.That(Directory.GetFiles(directory), Has.Length.EqualTo(1));
-        } finally {
+        }
+        finally
+        {
             Physics2D.simulationMode = mode;
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);
@@ -161,14 +167,17 @@ public class CampaignProgressMenuTests
         var mode = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var menu = Menu(null);
-        try {
+        try
+        {
             Call(menu, "OpenLevel", "golden-river");
             var course = (Behaviour)Field(menu, "course");
             yield return null;
             yield return Finish(course, 100);
             Assert.That(Summary(menu), Has.Length.EqualTo(1), "The run time is shown even when no save is attached.");
             Assert.That(Directory.GetFiles(directory), Is.Empty);
-        } finally {
+        }
+        finally
+        {
             Physics2D.simulationMode = mode;
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);

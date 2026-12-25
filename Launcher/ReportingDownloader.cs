@@ -15,7 +15,8 @@ sealed class ReportingDownloader(Action<int, long, long> report) : HttpClientFil
 
     public void Configure(UpdateInfo update)
     {
-        lock (gate) {
+        lock (gate)
+        {
             full = new(update.TargetFullRelease.FileName, update.TargetFullRelease.Size);
             deltas = update.DeltasToTarget.ToDictionary(x => x.FileName, x => x.Size);
             mode = ""; percent = 0; lastReport = 0;
@@ -38,16 +39,21 @@ sealed class ReportingDownloader(Action<int, long, long> report) : HttpClientFil
     {
         string name = destination is FileStream file ? Path.GetFileName(file.Name) : "";
         if (name.EndsWith(".partial", StringComparison.Ordinal)) name = name[..^8];
-        lock (gate) {
-            if (name == full.Key && mode != "full") {
+        lock (gate)
+        {
+            if (name == full.Key && mode != "full")
+            {
                 mode = "full"; percent = 0; bytes.Reset(new[] { full });
-            } else if (deltas.ContainsKey(name) && mode == "") {
+            }
+            else if (deltas.ContainsKey(name) && mode == "")
+            {
                 mode = "delta"; percent = 0; bytes.Reset(deltas);
             }
             bytes.Report(name, 0); // A transport retry restarts this file, not the other concurrent deltas.
             Emit(true);
         }
-        using var observed = new ProgressWriteStream(destination, count => {
+        using var observed = new ProgressWriteStream(destination, count =>
+        {
             lock (gate) { bytes.Report(name, count); Emit(false); }
         });
         await base.DownloadToStreamInternal(client, requestUri, observed, progress, cancelToken).ConfigureAwait(false);

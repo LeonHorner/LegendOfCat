@@ -27,7 +27,8 @@ internal static class LinuxUpdateHandoff
         if (packageFilename != Path.GetFileName(packageFilename) ||
             string.IsNullOrWhiteSpace(packageFilename))
             throw new InvalidOperationException("Invalid package filename.");
-        foreach (var required in new[] { nativeUpdater, manifestSource, runnerSource, originalAppImage, package }) {
+        foreach (var required in new[] { nativeUpdater, manifestSource, runnerSource, originalAppImage, package })
+        {
             if (!File.Exists(required))
                 throw new FileNotFoundException("Required Linux update handoff input missing.", required);
         }
@@ -43,7 +44,8 @@ internal static class LinuxUpdateHandoff
         // It must not be a predictable executable path in a shared /tmp folder.
         var stage = Directory.CreateTempSubdirectory("legendofcat-updater-").FullName;
         Process? process = null;
-        try {
+        try
+        {
             File.SetUnixFileMode(stage, PrivateDirectory);
             var bin = Path.Combine(stage, "usr", "bin");
             Directory.CreateDirectory(bin);
@@ -62,7 +64,8 @@ internal static class LinuxUpdateHandoff
 
             var ready = Path.Combine(stage, "ready");
             var log = Path.Combine(stateDirectory, "updates.log");
-            var start = new ProcessStartInfo("/bin/sh") {
+            var start = new ProcessStartInfo("/bin/sh")
+            {
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 WorkingDirectory = stage,
@@ -77,7 +80,8 @@ internal static class LinuxUpdateHandoff
                 throw new InvalidOperationException("Unable to launch the Linux native update supervisor.");
 
             var watch = Stopwatch.StartNew();
-            while (!File.Exists(ready)) {
+            while (!File.Exists(ready))
+            {
                 if (process.HasExited)
                     throw new InvalidOperationException("Linux update supervisor exited before acknowledging readiness.");
                 if (watch.Elapsed > TimeSpan.FromSeconds(8))
@@ -91,13 +95,18 @@ internal static class LinuxUpdateHandoff
             // It does not need the .NET helper or original mounted AppImage.
             await File.AppendAllTextAsync(log,
                 $"{DateTimeOffset.UtcNow:O} Native updater staged and supervisor ready\n");
-        } catch {
-            if (process != null) {
+        }
+        catch
+        {
+            if (process != null)
+            {
                 try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
             }
             try { Directory.Delete(stage, recursive: true); } catch { }
             throw;
-        } finally {
+        }
+        finally
+        {
             process?.Dispose();
         }
     }

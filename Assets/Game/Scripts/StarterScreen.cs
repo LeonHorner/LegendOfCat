@@ -8,11 +8,15 @@ using UnityEngine.InputSystem;
 
 public sealed partial class StarterScreen : MonoBehaviour
 {
-    [Serializable] public class Release {
+    [Serializable]
+    public class Release
+    {
         public string version, notes, url;
         [NonSerialized] public ReleaseHistory.Block[] summary;
     }
-    [Serializable] public class Message {
+    [Serializable]
+    public class Message
+    {
         public string state, version, message;
         public int progress;
         public long downloadedBytes, totalBytes;
@@ -66,12 +70,15 @@ public sealed partial class StarterScreen : MonoBehaviour
     void SaveDisplay()
     {
         if (displayFile == null || !displayFile.CanWrite) return;
-        try {
+        try
+        {
             displayFile.Data["width"] = display.Width;
             displayFile.Data["height"] = display.Height;
             displayFile.Data["fullscreen"] = display.Fullscreen;
             displayFile.Save();
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             warning = "Display preferences could not be saved. Existing settings were preserved.";
         }
     }
@@ -115,9 +122,12 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (!volumeDirty) return;
         volumeDirty = false;
-        try {
+        try
+        {
             settingsFile.Save();
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             warning = "The sound preference could not be saved. Existing settings were preserved.";
         }
     }
@@ -152,10 +162,13 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         ShowLevelProgress = visible;
         if (course != null) course.Progress.Visible = visible;
-        try {
+        try
+        {
             settingsFile.Data["showLevelProgress"] = visible;
             settingsFile.Save();
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             warning = "The level progress preference could not be saved.";
         }
     }
@@ -167,10 +180,13 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (UpdateBusy || BetaUpdates == enabled) return;
         BetaUpdates = enabled;
-        try {
+        try
+        {
             settingsFile.Data["betaUpdates"] = enabled;
             settingsFile.Save();
-        } catch (Exception) {
+        }
+        catch (Exception)
+        {
             warning = "The beta update preference could not be saved.";
         }
         // The last offer may belong to the other channel; only a new check can confirm it.
@@ -289,12 +305,15 @@ public sealed partial class StarterScreen : MonoBehaviour
         // Developer-mode runs never change saved progress, best times or completion.
         lastCompletionDeveloper = developerRun || DeveloperMode.Enabled;
         if (lastCompletionDeveloper || campaign == null) return;
-        try {
+        try
+        {
             string[] found = course != null ? course.Curiosities.Pending : new string[0];
             lastResult = campaign.RecordCompletion(completion.LevelId, completion.ElapsedSeconds, completion.Retries, found);
             // Only a saved completion makes the finds permanent; otherwise they stay pending.
             if (lastResult.Saved && course != null) course.CommitCuriosities();
-        } catch (ArgumentException error) {
+        }
+        catch (ArgumentException error)
+        {
             Debug.LogWarning("The level result was not recorded: " + error.Message);
         }
     }
@@ -356,7 +375,8 @@ public sealed partial class StarterScreen : MonoBehaviour
             return;
         }
 #endif
-        if (platform == null || !platform.SupportsUpdates) {
+        if (platform == null || !platform.SupportsUpdates)
+        {
             if (command == "apply") { state = "error"; error = "Update service is unavailable. Restart the game to retry."; }
             return;
         }
@@ -374,13 +394,15 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (volumeDirty && Time.unscaledTime >= volumeSaveAt) SaveVolumePreference();
         UpdateDeveloperTools();
-        if (display != null) {
+        if (display != null)
+        {
             ObserveDisplay();
             if (FullscreenShortcutPressed(Keyboard.current))
                 SetFullscreen(!fullscreen);
         }
         while (platform != null && platform.TryReceive(out var incoming)) messages.Enqueue(incoming);
-        while (messages.TryDequeue(out var line)) {
+        while (messages.TryDequeue(out var line))
+        {
             Message message;
             try { message = JsonUtility.FromJson<Message>(line); } catch (Exception) { continue; }
             if (message == null || string.IsNullOrEmpty(message.state)) continue;
@@ -391,16 +413,21 @@ public sealed partial class StarterScreen : MonoBehaviour
             downloadedBytes = Math.Max(0, message.downloadedBytes);
             totalBytes = Math.Max(0, message.totalBytes);
             if (state == "error") error = message.message;
-            if (state == "available") {
+            if (state == "available")
+            {
                 available = message.version;
-                if (ShouldOffer(available, preferences.lastOfferedVersion)) {
+                if (ShouldOffer(available, preferences.lastOfferedVersion))
+                {
                     popup = true;
                     preferences.lastOfferedVersion = available;
-                    try {
+                    try
+                    {
                         if (settingsFile == null) settingsFile = MenuSettings.Open(preferencesPath);
                         settingsFile.Data["lastOfferedVersion"] = available;
                         settingsFile.Save();
-                    } catch (Exception) {
+                    }
+                    catch (Exception)
+                    {
                         warning = settingsFile != null && !string.IsNullOrEmpty(settingsFile.Warning)
                             ? settingsFile.Warning : "The update reminder could not be saved. Existing settings are preserved.";
                     }
@@ -625,7 +652,8 @@ public sealed partial class StarterScreen : MonoBehaviour
     {
         if (pendingDeveloperStart != null) { ApplyDeveloperStartChoice(3); return; }
         if (confirmDeveloperInRun) { confirmDeveloperInRun = false; gameplayMenuVisible = false; return; }
-        if (developerPage != 0 && ActiveRun != null && (ActiveRun.Paused || RunFinished())) {
+        if (developerPage != 0 && ActiveRun != null && (ActiveRun.Paused || RunFinished()))
+        {
             developerPage = developerPage == 2 ? 1 : 0;
             gameplayMenuVisible = false;
             return;
@@ -637,7 +665,8 @@ public sealed partial class StarterScreen : MonoBehaviour
     void OnApplicationQuit() { SaveVolumePreference(); ObserveDisplay(true); platform?.Dispose(); }
     string StatusText()
     {
-        switch (state) {
+        switch (state)
+        {
             case "checking": return "Checking for updates...";
             case "available": return "Update available: " + available;
             case "downloading":

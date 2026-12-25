@@ -10,12 +10,13 @@ internal sealed class TerrainArtProfile
     public IReadOnlyList<Vector2> Underside { get; }
     public Vector2? TopLeftUV { get; }
     public Vector2? TopRightUV { get; }
-    TerrainArtProfile(string name,float contactUV,float landingFraction,Vector2[] underside,
-        Vector2? topLeftUV=null,Vector2? topRightUV=null) {
-        TexturePath="GoldenRiver/"+name; ContactUV=contactUV; LandingFraction=landingFraction;
-        Underside=System.Array.AsReadOnly(underside); TopLeftUV=topLeftUV; TopRightUV=topRightUV;
+    TerrainArtProfile(string name, float contactUV, float landingFraction, Vector2[] underside,
+        Vector2? topLeftUV = null, Vector2? topRightUV = null)
+    {
+        TexturePath = "GoldenRiver/" + name; ContactUV = contactUV; LandingFraction = landingFraction;
+        Underside = System.Array.AsReadOnly(underside); TopLeftUV = topLeftUV; TopRightUV = topRightUV;
     }
-    static readonly Dictionary<string,TerrainArtProfile> Profiles = new Dictionary<string,TerrainArtProfile> {
+    static readonly Dictionary<string, TerrainArtProfile> Profiles = new Dictionary<string, TerrainArtProfile> {
         {"finale-rubble-v1",new TerrainArtProfile("finale-rubble-v1",0.665f,0.9f,new[] {
             new Vector2(.64f,.50f), new Vector2(.71f,.50f), new Vector2(.71f,.40f),
             new Vector2(.87f,.40f), new Vector2(.87f,.34f), new Vector2(.94f,.34f),
@@ -65,11 +66,12 @@ internal sealed class TerrainArtProfile
             new Vector2(.02f,.55f)
         })},
     };
-    public static TerrainArtProfile Find(string textureName) => Profiles.TryGetValue(textureName,out var profile)?profile:null;
-    public static TerrainArtProfile ForFinale(FinaleRoute.Form form) => form switch {
+    public static TerrainArtProfile Find(string textureName) => Profiles.TryGetValue(textureName, out var profile) ? profile : null;
+    public static TerrainArtProfile ForFinale(FinaleRoute.Form form) => form switch
+    {
         FinaleRoute.Form.Pier => Find("finale-pier-v1"),
         FinaleRoute.Form.Garden => Find("finale-garden-v1"),
         FinaleRoute.Form.Wall => Find("finale-wall-v1"),
-        _ => throw new System.ArgumentOutOfRangeException(nameof(form),"Root shelves use their width-specific profile.")
+        _ => throw new System.ArgumentOutOfRangeException(nameof(form), "Root shelves use their width-specific profile.")
     };
 }

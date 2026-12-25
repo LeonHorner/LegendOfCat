@@ -27,11 +27,13 @@ public static class MikaCharacterPreview
         var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(source);
         float width = atlas.width / 4f, height = atlas.height / 4f;
         var frames = new Sprite[MikaAnimation.FrameCount];
-        for (int i = 0; i < 17; i++) {
+        for (int i = 0; i < 17; i++)
+        {
             int sourceIndex = i == 16 ? 6 : i;
             var rect = new Rect(sourceIndex % 4 * width, (3 - sourceIndex / 4) * height, width, height);
             var pivot = ContactPivot(atlas, rect);
-            if (i == 10 || i == 11 || i == 16) {
+            if (i == 10 || i == 11 || i == 16)
+            {
                 // Match the shoulder anchor across complete airborne drawings.
                 // Registration only: never scale or deform the cat at runtime.
                 // Keep the apex registration accepted in the movement playtest.
@@ -40,7 +42,8 @@ public static class MikaCharacterPreview
                 pivot = new Vector2((shoulderX - 56) / width, (height - shoulderY - 110) / height);
             }
             var texture = atlas;
-            if (i == 16) {
+            if (i == 16)
+            {
                 // Bilinear filtering at the atlas cell boundary samples the neighboring tail.
                 texture = IsolateApex(atlas, rect, folder);
                 rect.position = new Vector2(2, 2);
@@ -53,7 +56,8 @@ public static class MikaCharacterPreview
             else { AssetDatabase.CreateAsset(sprite, path); existing = sprite; }
             frames[i] = existing;
         }
-        for (int i = 17; i < frames.Length; i++) {
+        for (int i = 17; i < frames.Length; i++)
+        {
             string path = $"Assets/Game/Art/Mika/Transitions/jump-transition-{i:00}.png";
             var transitionImporter = (TextureImporter)AssetImporter.GetAtPath(path);
             transitionImporter.textureType = TextureImporterType.Sprite;
@@ -68,8 +72,8 @@ public static class MikaCharacterPreview
             var settings = new TextureImporterSettings();
             transitionImporter.ReadTextureSettings(settings);
             settings.spriteAlignment = (int)SpriteAlignment.Custom;
-            settings.spritePivot = i == 20 ? ContactPivot(texture, new Rect(0,0,texture.width,texture.height))
-                : new Vector2(0.5f,18f / texture.height);
+            settings.spritePivot = i == 20 ? ContactPivot(texture, new Rect(0, 0, texture.width, texture.height))
+                : new Vector2(0.5f, 18f / texture.height);
             transitionImporter.SetTextureSettings(settings);
             transitionImporter.SaveAndReimport();
             frames[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
@@ -120,11 +124,13 @@ public static class MikaCharacterPreview
                 solid[y * width + x] = atlas.GetPixel((int)rect.x + x, (int)rect.y + y).a > 0.65f;
         var queue = new System.Collections.Generic.Queue<int>();
         int largest = 0, sole = 0;
-        for (int start = 0; start < solid.Length; start++) {
+        for (int start = 0; start < solid.Length; start++)
+        {
             if (!solid[start]) continue;
             solid[start] = false; queue.Enqueue(start);
             int count = 0, lowest = height;
-            while (queue.Count > 0) {
+            while (queue.Count > 0)
+            {
                 int pixel = queue.Dequeue(), x = pixel % width, y = pixel / width;
                 count++; lowest = Mathf.Min(lowest, y);
                 Visit(x > 0 ? pixel - 1 : -1);

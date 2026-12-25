@@ -43,7 +43,8 @@ public class MenuPresentationTests
     public void UnsupportedServiceHasNoMessagesOrDesktopSideEffects()
     {
         var service = Activator.CreateInstance(RuntimeType("UnavailableMenuPlatformService"));
-        using ((IDisposable)service) {
+        using ((IDisposable)service)
+        {
             var type = service.GetType();
             Assert.That(type.GetProperty("SupportsUpdates").GetValue(service), Is.False);
             foreach (var command in new[] { "check", "download", "apply" })

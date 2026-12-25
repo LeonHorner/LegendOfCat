@@ -28,7 +28,8 @@ internal sealed class SplashWindow : IDisposable
     public static SplashWindow Open()
     {
         var splash = new SplashWindow();
-        try {
+        try
+        {
             SDL_SetMainReady();
             if (OperatingSystem.IsWindows()) SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             if (OperatingSystem.IsLinux()) SDL_SetHint("SDL_VIDEODRIVER", "x11");
@@ -52,7 +53,8 @@ internal sealed class SplashWindow : IDisposable
             SDL_ShowWindow(splash.window);
             splash.Draw(0, 1, false);
             return splash;
-        } catch { splash.Dispose(); throw; }
+        }
+        catch { splash.Dispose(); throw; }
     }
 
     IntPtr LoadTexture(string name, int width, int height)
@@ -63,29 +65,35 @@ internal sealed class SplashWindow : IDisposable
         var data = new byte[width * height * 4];
         gzip.ReadExactly(data);
         var pinned = GCHandle.Alloc(data, GCHandleType.Pinned);
-        try {
+        try
+        {
             var surface = Required(SDL_CreateRGBSurfaceFrom(pinned.AddrOfPinnedObject(), width, height, 32,
                 width * 4, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000));
             try { return Required(SDL_CreateTextureFromSurface(renderer, surface)); }
             finally { SDL_FreeSurface(surface); }
-        } finally { pinned.Free(); }
+        }
+        finally { pinned.Free(); }
     }
 
     public SplashAction Poll(bool actions)
     {
-        while (SDL_PollEvent(out var e) == 1) {
+        while (SDL_PollEvent(out var e) == 1)
+        {
             if (e.type == SDL_EventType.SDL_QUIT || (e.type == SDL_EventType.SDL_WINDOWEVENT &&
                 e.window.windowEvent == SDL_WindowEventID.SDL_WINDOWEVENT_CLOSE)) return SplashAction.Cancel;
-            if (e.type == SDL_EventType.SDL_KEYDOWN) {
+            if (e.type == SDL_EventType.SDL_KEYDOWN)
+            {
                 if (e.key.keysym.sym == SDL_Keycode.SDLK_ESCAPE) return SplashAction.Cancel;
                 if (actions && e.key.keysym.sym == SDL_Keycode.SDLK_w) return SplashAction.Wait;
                 if (actions && e.key.keysym.sym == SDL_Keycode.SDLK_s) return SplashAction.Show;
             }
-            if (e.type == SDL_EventType.SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT) {
+            if (e.type == SDL_EventType.SDL_MOUSEBUTTONUP && e.button.button == SDL_BUTTON_LEFT)
+            {
                 SDL_GetWindowSize(window, out int width, out int height);
                 int localX = e.button.x - (width - Width) / 2;
                 int localY = e.button.y - Math.Max(0, height - Height - 32);
-                if (actions && localY is >= 149 and < 188 && localX is >= 60 and < 420) {
+                if (actions && localY is >= 149 and < 188 && localX is >= 60 and < 420)
+                {
                     if (localX < 180) return SplashAction.Wait;
                     if (localX < 310) return SplashAction.Show;
                     return SplashAction.Cancel;
@@ -134,7 +142,8 @@ internal sealed class SplashWindow : IDisposable
         // The landscape fills the game surface; retain crisp UI at its authored size.
         Blit(0, 200, 480, 24, 0, 200);
         if (elapsed < 0.55) stage = StartupStage.Opening;
-        if (stage != displayedStage) {
+        if (stage != displayedStage)
+        {
             displayedStage = stage;
             stageOrigin = runnerX;
             stageStart = elapsed;

@@ -31,15 +31,15 @@ public static class BuildScenery
         foreach (string name in new[] { "cave-rock-material" })
             if (!paths.Contains("Assets/Game/Resources/GoldenRiver/Descent/" + name + ".mat"))
                 throw new BuildFailedException("Missing cave shader-reference material: " + name);
-        foreach(string name in CaveTerrainImport.MaskNames)
-            if(!paths.Contains("Assets/Game/Resources/GoldenRiver/Descent/"+name+".png"))
-                throw new BuildFailedException("Missing precomputed cave mask: "+name);
-        const string caveFolder="Assets/Game/Resources/GoldenRiver/Descent/";
-        var selected=new System.Collections.Generic.HashSet<string>(GoldenRiverArt.Select(n=>"Assets/Game/Resources/GoldenRiver/"+n+".png"));
-        selected.UnionWith(CaveTerrainImport.MaskNames.Select(n=>caveFolder+n+".png"));
+        foreach (string name in CaveTerrainImport.MaskNames)
+            if (!paths.Contains("Assets/Game/Resources/GoldenRiver/Descent/" + name + ".png"))
+                throw new BuildFailedException("Missing precomputed cave mask: " + name);
+        const string caveFolder = "Assets/Game/Resources/GoldenRiver/Descent/";
+        var selected = new System.Collections.Generic.HashSet<string>(GoldenRiverArt.Select(n => "Assets/Game/Resources/GoldenRiver/" + n + ".png"));
+        selected.UnionWith(CaveTerrainImport.MaskNames.Select(n => caveFolder + n + ".png"));
         foreach (string path in paths)
-            if (path.StartsWith(caveFolder,System.StringComparison.Ordinal) && path.EndsWith(".png",System.StringComparison.Ordinal) && !selected.Contains(path))
-                throw new BuildFailedException("Unselected cave artwork in player: "+path);
+            if (path.StartsWith(caveFolder, System.StringComparison.Ordinal) && path.EndsWith(".png", System.StringComparison.Ordinal) && !selected.Contains(path))
+                throw new BuildFailedException("Unselected cave artwork in player: " + path);
         long descentBytes = GoldenRiverArt.Where(n => n.StartsWith("Descent/", System.StringComparison.Ordinal))
             .Sum(n => UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(
                 AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Resources/GoldenRiver/" + n + ".png")));
@@ -81,15 +81,16 @@ public static class BuildScenery
     public static void ImportGoldenRiverArt()
     {
         CaveTerrainImport.Prepare();
-        const string entryMaterial="Assets/Game/Resources/GoldenRiver/Descent/entry-study-material.mat";
-        if(!AssetDatabase.LoadAssetAtPath<Material>(entryMaterial))
-            AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/EntryStudyPaint")),entryMaterial);
+        const string entryMaterial = "Assets/Game/Resources/GoldenRiver/Descent/entry-study-material.mat";
+        if (!AssetDatabase.LoadAssetAtPath<Material>(entryMaterial))
+            AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/EntryStudyPaint")), entryMaterial);
         const string checkpointMaterial = "Assets/Game/Resources/GoldenRiver/checkpoint-material.mat";
         if (!AssetDatabase.LoadAssetAtPath<Material>(checkpointMaterial))
             AssetDatabase.CreateAsset(new Material(Shader.Find("LegendOfCat/Checkpoint")), checkpointMaterial);
-        foreach (string name in GoldenRiverArt) {
+        foreach (string name in GoldenRiverArt)
+        {
             // The tiling kit has its own import settings (CaveTerrainImport.PrepareKit).
-            if(name.StartsWith("Descent/cave-kit-", System.StringComparison.Ordinal)) continue;
+            if (name.StartsWith("Descent/cave-kit-", System.StringComparison.Ordinal)) continue;
             var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/Game/Resources/GoldenRiver/" + name + ".png");
             bool isUnifiedScenery = name.StartsWith("Scenery/", System.StringComparison.Ordinal);
             bool isSky = name == "Scenery/bg-sky-seamless-v1";
@@ -101,7 +102,8 @@ public static class BuildScenery
             importer.filterMode = FilterMode.Bilinear;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.maxTextureSize = isUnifiedScenery || name == "checkpoint-states-v1" ? 4096 : 2048;
-            if (name.StartsWith("Descent/", System.StringComparison.Ordinal)) {
+            if (name.StartsWith("Descent/", System.StringComparison.Ordinal))
+            {
                 // Desktop block compression requires aligned dimensions. UV registration stays unchanged.
                 importer.npotScale = TextureImporterNPOTScale.ToNearest;
                 var platform = importer.GetPlatformTextureSettings("Standalone");
@@ -124,7 +126,8 @@ public static class BuildScenery
             new[] { "background-material", "LegendOfCat/BackgroundStudy" },
             new[] { "terrain-material", "LegendOfCat/StudyTerrain" },
             new[] { "water-material", "LegendOfCat/StudyWater" }
-        }) {
+        })
+        {
             string path = ResourcesDirectory + pair[0] + ".mat";
             if (AssetDatabase.LoadAssetAtPath<Material>(path)) continue;
             var shader = Shader.Find(pair[1]);
@@ -137,7 +140,8 @@ public static class BuildScenery
     [MenuItem("LegendOfCat/Scenery/Import painted layers")]
     public static void ImportLayers()
     {
-        foreach (string name in ActiveLayers) {
+        foreach (string name in ActiveLayers)
+        {
             var importer = (TextureImporter)AssetImporter.GetAtPath($"Assets/Game/Resources/BackgroundStudy/{name}.png");
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             // Retain crisp alpha-cutout grass/ivy in the fixed orthographic course.

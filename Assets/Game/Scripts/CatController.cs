@@ -85,49 +85,54 @@ public sealed class CatController : MonoBehaviour
         var filter = new ContactFilter2D { useTriggers = false };
         var count = shape.Cast(Vector2.down, filter, hits, 0.04f);
         Vector2 nextSupportVelocity = Vector2.zero;
-        Vector2 groundNormal=Vector2.up;bool staticSlope=false,staticGround=false;
+        Vector2 groundNormal = Vector2.up; bool staticSlope = false, staticGround = false;
         if (leaveGroundSteps == 0)
-            for (int i = 0; i < count; i++) {
+            for (int i = 0; i < count; i++)
+            {
                 var hit = hits[i];
                 if (hit.normal.y <= 0.7f) continue;
                 var moving = hit.collider.GetComponent<MovingSupport>();
                 Vector2 candidateVelocity = moving ? moving.Velocity : Vector2.zero;
                 // A newly landed rider can rise in world space while resting on an ascending lift.
-                var contactVelocity=body.linearVelocity-candidateVelocity;
-                bool slope=moving==null&&hit.normal.y<.999999f;
-                if (contactVelocity.y>0.1f&&(!slope||Mathf.Abs(Vector2.Dot(contactVelocity,hit.normal))>.15f)) continue;
+                var contactVelocity = body.linearVelocity - candidateVelocity;
+                bool slope = moving == null && hit.normal.y < .999999f;
+                if (contactVelocity.y > 0.1f && (!slope || Mathf.Abs(Vector2.Dot(contactVelocity, hit.normal)) > .15f)) continue;
                 // Casts do not apply one-way collision rules. An overlapping underside is not ground.
                 if (hit.collider.usedByEffector && shape.bounds.min.y < hit.collider.bounds.max.y - 0.07f) continue;
                 Grounded = true;
                 nextSupportVelocity = candidateVelocity;
-                groundNormal=hit.normal;staticSlope=slope;staticGround=moving==null;
+                groundNormal = hit.normal; staticSlope = slope; staticGround = moving == null;
                 break;
             }
         if (leaveGroundSteps > 0) leaveGroundSteps--;
-        if(Grounded&&staticGround&&Mathf.Abs(body.linearVelocity.x)>.05f){
-            var bounds=shape.bounds;
-            var origin=new Vector2(bounds.center.x+Mathf.Sign(body.linearVelocity.x)*(bounds.extents.x+.05f),bounds.min.y+.18f);
-            var ahead=gameObject.scene.GetPhysicsScene2D().Raycast(origin,Vector2.down,.3f);
-            if(ahead.collider&&!ahead.collider.isTrigger&&ahead.distance>.001f&&ahead.normal.y>.7f&&ahead.normal.y<.999999f&&
-                ahead.collider.GetComponent<MovingSupport>()==null &&
+        if (Grounded && staticGround && Mathf.Abs(body.linearVelocity.x) > .05f)
+        {
+            var bounds = shape.bounds;
+            var origin = new Vector2(bounds.center.x + Mathf.Sign(body.linearVelocity.x) * (bounds.extents.x + .05f), bounds.min.y + .18f);
+            var ahead = gameObject.scene.GetPhysicsScene2D().Raycast(origin, Vector2.down, .3f);
+            if (ahead.collider && !ahead.collider.isTrigger && ahead.distance > .001f && ahead.normal.y > .7f && ahead.normal.y < .999999f &&
+                ahead.collider.GetComponent<MovingSupport>() == null &&
                 // Driving downward before the trailing foot leaves a flat crest pins a box against the lip.
-                (staticSlope || ahead.normal.x * body.linearVelocity.x < 0)){groundNormal=ahead.normal;staticSlope=true;}
+                (staticSlope || ahead.normal.x * body.linearVelocity.x < 0)) { groundNormal = ahead.normal; staticSlope = true; }
         }
         var relativeVelocity = body.linearVelocity - (Grounded ? nextSupportVelocity : supportVelocity);
         body.linearVelocity = Motion.Step(Time.fixedDeltaTime, Grounded, relativeVelocity);
         supportVelocity = Grounded && !Motion.Jumped ? nextSupportVelocity : Vector2.zero;
         body.linearVelocity += supportVelocity;
         // Follow a static incline tangentially; do not inject gravity drift while standing.
-        if(Grounded&&staticSlope&&!Motion.Jumped)
-            body.linearVelocity=new Vector2(body.linearVelocity.x,-groundNormal.x/groundNormal.y*body.linearVelocity.x);
-        if (!Grounded && relativeVelocity.y <= 0.1f) {
+        if (Grounded && staticSlope && !Motion.Jumped)
+            body.linearVelocity = new Vector2(body.linearVelocity.x, -groundNormal.x / groundNormal.y * body.linearVelocity.x);
+        if (!Grounded && relativeVelocity.y <= 0.1f)
+        {
             int contacts = shape.GetContacts(filter, sideContacts);
-            for (int i = 0; i < contacts; i++) {
+            for (int i = 0; i < contacts; i++)
+            {
                 var contact = sideContacts[i];
                 // Driving into a steep foot-level bevel must not counteract gravity indefinitely.
                 if (contact.normal.y > 0.01f && contact.normal.y < 0.7f &&
                     contact.point.y <= shape.bounds.min.y + 0.12f &&
-                    contact.normal.x * body.linearVelocity.x < 0) {
+                    contact.normal.x * body.linearVelocity.x < 0)
+                {
                     body.linearVelocity = new Vector2(0, body.linearVelocity.y);
                     break;
                 }
@@ -136,7 +141,8 @@ public sealed class CatController : MonoBehaviour
         if (Motion.Jumped) { Grounded = false; leaveGroundSteps = 2; }
         bool recover = RecoveryBoundary != null ? RecoveryBoundary(hasPreviousPosition ? previousLocalPosition : localPosition, localPosition) : localPosition.y < -7;
         previousLocalPosition = localPosition; hasPreviousPosition = true;
-        if (recover) {
+        if (recover)
+        {
             if (FellOutOfBounds != null) FellOutOfBounds();
             else ReturnToStart();
         }
@@ -167,7 +173,8 @@ public sealed class CatController : MonoBehaviour
         float surface = fallReference ? fallReference.TransformPoint(new Vector3(0, WaterRecovery.SurfaceY)).y : WaterRecovery.SurfaceY;
         float sole = shape.bounds.min.y;
         if (sole > surface + .02f || body.linearVelocity.y > .1f) return false;
-        if (sole < surface) {
+        if (sole < surface)
+        {
             body.position += Vector2.up * (surface - sole);
             transform.position = body.position;
         }

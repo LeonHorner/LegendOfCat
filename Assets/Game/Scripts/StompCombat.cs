@@ -29,7 +29,8 @@ public sealed class StompCombat
         if (Finished) return;
         targetTime += dt;
         PhaseTime += dt;
-        while (PhaseTime >= Duration) {
+        while (PhaseTime >= Duration)
+        {
             PhaseTime -= Duration;
             Phase = Phase == AttackPhase.Anticipation ? AttackPhase.Attack
                 : Phase == AttackPhase.Attack ? AttackPhase.Recovery : AttackPhase.Anticipation;

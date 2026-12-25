@@ -16,7 +16,8 @@ public sealed class ReproducibleRunTests
     {
         level.UseRandom(new WaterRecoveryTests.FixedRoll(1));
         var states = new List<string>();
-        for (int step = 0; step < steps; step++) {
+        for (int step = 0; step < steps; step++)
+        {
             level.Move(1);
             if (step >= 400 && step % 45 == 0) level.PressJump();
             level.Step();

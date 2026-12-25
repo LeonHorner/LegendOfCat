@@ -31,7 +31,8 @@ public class MenuMovementIntegrationTests
         var markers = root.GetComponentsInChildren(RuntimeType("CheckpointMarker"));
         void Refresh() { foreach (var marker in markers) marker.GetType().GetMethod("Refresh").Invoke(marker, new object[] { .1f }); }
         int State(int i) => (int)markers[i].GetType().GetProperty("State").GetValue(markers[i]);
-        void Place(Vector2 point) {
+        void Place(Vector2 point)
+        {
             cat.GetType().GetMethod("RespawnAt").Invoke(cat, new object[] { point });
             Physics2D.SyncTransforms();
             Call(course, "Update"); Refresh();
@@ -51,7 +52,7 @@ public class MenuMovementIntegrationTests
         Pass(0); Assert.That(State(0), Is.EqualTo(1)); Assert.That(State(1), Is.Zero);
         var firstLight = markers[0].GetComponentInChildren<SpriteRenderer>().sharedMaterial;
         float initialLight = firstLight.GetFloat("_Active");
-        Assert.That(initialLight, Is.InRange(.001f,.5f), "Touch must begin a gradual light ramp.");
+        Assert.That(initialLight, Is.InRange(.001f, .5f), "Touch must begin a gradual light ramp.");
         Assert.That(markers[0].transform.Find("Checkpoint sparks").GetComponent<MeshRenderer>().enabled, Is.True);
         markers[0].GetType().GetMethod("Refresh").Invoke(markers[0], new object[] { .4f });
         Assert.That(firstLight.GetFloat("_Active"), Is.GreaterThan(initialLight).And.LessThan(1));
@@ -111,7 +112,8 @@ public class MenuMovementIntegrationTests
         Assert.That(course.GetComponentsInChildren<Collider>(true), Is.Empty);
         var filters = course.GetComponentsInChildren<MeshFilter>(true);
         Assert.That(filters.Length, Is.GreaterThan(0));
-        foreach (var filter in filters) {
+        foreach (var filter in filters)
+        {
             Assert.That(filter.GetComponent<Collider2D>(), Is.Null, filter.name);
             Assert.That(filter.sharedMesh, Is.Not.Null, filter.name);
             Assert.That(filter.GetComponent<MeshRenderer>().sharedMaterial, Is.Not.Null, filter.name);
@@ -132,7 +134,8 @@ public class MenuMovementIntegrationTests
     static string[] BoundTextureNames(MeshFilter[] meshes)
     {
         var names = new System.Collections.Generic.HashSet<string>();
-        foreach (var mesh in meshes) {
+        foreach (var mesh in meshes)
+        {
             var block = new MaterialPropertyBlock();
             mesh.GetComponent<MeshRenderer>().GetPropertyBlock(block);
             Assert.That(block.GetTexture("_MainTex"), Is.Not.Null);
@@ -166,7 +169,8 @@ public class MenuMovementIntegrationTests
         var waterTiles = course.GetComponentsInChildren<MeshFilter>().Where(t => t.name.StartsWith("Foreground water tile ")).ToArray();
         Assert.That(waterTiles, Has.Length.EqualTo(3));
         Assert.That(waterTiles[0].GetComponent<Renderer>().sharedMaterial.mainTexture.name, Is.EqualTo("river-water-v2"));
-        foreach (var bank in bankArt) {
+        foreach (var bank in bankArt)
+        {
             var properties = new MaterialPropertyBlock(); bank.GetComponent<MeshRenderer>().GetPropertyBlock(properties);
             var source = (Texture2D)properties.GetTexture("_MainTex");
             if (source.name != "bank-tall-ascent-v1") continue;
@@ -180,7 +184,8 @@ public class MenuMovementIntegrationTests
             "Each rock painting must appear once, independently of recycled wave tiles.");
         foreach (var rock in rocks) Assert.That(rock.GetComponents<Collider2D>(), Is.Empty);
         var waterPixels = new Texture2D(2, 2);
-        try {
+        try
+        {
             waterPixels.LoadImage(System.IO.File.ReadAllBytes(AssetDatabase.GetAssetPath(waterTiles[0].GetComponent<Renderer>().sharedMaterial.mainTexture)));
             var pixels = waterPixels.GetPixels32();
             float topV = waterTiles[0].sharedMesh.uv.Max(uv => uv.y);
@@ -190,7 +195,8 @@ public class MenuMovementIntegrationTests
                     maxExcludedAlpha = Mathf.Max(maxExcludedAlpha, pixels[row * waterPixels.width + column].a);
             Assert.That(maxExcludedAlpha, Is.LessThan(128),
                 "The route water mesh must not slice through visible alpha into a rectangular upper edge.");
-        } finally { UnityEngine.Object.Destroy(waterPixels); }
+        }
+        finally { UnityEngine.Object.Destroy(waterPixels); }
         var nearTiles = panoramas.Where(t => t.name.StartsWith("Continuous valley tile ")).ToArray();
         var farTiles = panoramas.Where(t => t.name.StartsWith("Continuous ridge tile ")).ToArray();
         Assert.That(nearTiles, Has.Length.EqualTo(9));
@@ -198,9 +204,11 @@ public class MenuMovementIntegrationTests
         var sky = course.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Seamless sunset sky");
         Assert.That(sky.sharedMaterial.mainTexture.name, Is.EqualTo("bg-sky-seamless-v1"));
         var panoramaApply = scenery.GetType().GetMethod("ApplyView");
-        foreach (float x in new[] { -7.2f, -3f, 84f, 216f, 342f, 503f, 509.2f, 700f, 900f, 1198.3f, 1605f, ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x, 84f }) {
+        foreach (float x in new[] { -7.2f, -3f, 84f, 216f, 342f, 503f, 509.2f, 700f, 900f, 1198.3f, 1605f, ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x, 84f })
+        {
             panoramaApply.Invoke(scenery, new object[] { x, 1f });
-            foreach (var strip in new[] { nearTiles, farTiles }) {
+            foreach (var strip in new[] { nearTiles, farTiles })
+            {
                 var active = strip.Where(t => t.gameObject.activeSelf).ToArray();
                 Assert.That(active, Is.Not.Empty, "Active panorama tiles must cover camera x=" + x);
                 Assert.That(active.All(t => t.localScale.x > 0), Is.True, "No panorama mirroring.");
@@ -218,7 +226,8 @@ public class MenuMovementIntegrationTests
         Assert.That(10 - (farTiles[0].position.x - beforeFar), Is.EqualTo(0.8f).Within(0.01f), "Far ridges must travel at 0.08x.");
         var ruin = course.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Unique crown hillside");
         float end = ((Vector2)course.GetType().GetField("LevelOneExit").GetValue(null)).x;
-        foreach (float x in new[] { 1200f, 1350f, 1500f, 1700f, end, 1500f, 1200f }) {
+        foreach (float x in new[] { 1200f, 1350f, 1500f, 1700f, end, 1500f, 1200f })
+        {
             panoramaApply.Invoke(scenery, new object[] { x, 12f }); float before = ruin.position.x;
             panoramaApply.Invoke(scenery, new object[] { x + 10, 12f });
             Assert.That(10 - (ruin.position.x - before), Is.EqualTo(2.2f).Within(.002f),
@@ -229,7 +238,8 @@ public class MenuMovementIntegrationTests
         var geometry = (Vector3[])course.GetType().GetField("CompletePlatforms").GetValue(null);
         float lowestContact = float.PositiveInfinity;
         bool descendsFromBank = false;
-        foreach (int index in floatingIndices) {
+        foreach (int index in floatingIndices)
+        {
             lowestContact = Mathf.Min(lowestContact, geometry[index].y + 0.75f);
             if (index > 0 && !floatingIndices.Contains(index - 1) && geometry[index].y < geometry[index - 1].y)
                 descendsFromBank = true;
@@ -250,8 +260,10 @@ public class MenuMovementIntegrationTests
         };
         var allTransforms = course.GetComponentsInChildren<Transform>(true);
         var landmarks = new Transform[landmarkNames.Length];
-        for (int i = 0; i < landmarkNames.Length; i++) {
-            for (int j = 0; j < allTransforms.Length; j++) {
+        for (int i = 0; i < landmarkNames.Length; i++)
+        {
+            for (int j = 0; j < allTransforms.Length; j++)
+            {
                 if (allTransforms[j].name == landmarkNames[i]) { landmarks[i] = allTransforms[j]; break; }
             }
             Assert.That(landmarks[i], Is.Not.Null, "Missing landmark: " + landmarkNames[i]);
@@ -359,7 +371,8 @@ public class MenuMovementIntegrationTests
         var cat = (Component)course.GetType().GetProperty("Cat").GetValue(course);
         var follow = course.GetComponentInChildren(RuntimeType("CatCamera"));
         var camera = follow.GetComponent<Camera>();
-        foreach (float edge in new[] { -5f, 507f }) {
+        foreach (float edge in new[] { -5f, 507f })
+        {
             cat.transform.position = course.transform.TransformPoint(new Vector3(edge, 0.52f));
             follow.GetType().GetMethod("Snap").Invoke(follow, null);
             Call(follow, "LateUpdate");
@@ -385,17 +398,20 @@ public class MenuMovementIntegrationTests
         Call(screen, "OpenLevelOne");
         var course = (Component)Field(screen, "course");
         var level = LevelTesting.Attach(course);
-        try {
+        try
+        {
             // The main route in order: introduction, ascent, finale.
             var route = level.Description.Segments.Where(segment => !segment.Optional).SelectMany(segment => segment.Platforms).ToArray();
             int ascent = Array.IndexOf(route, level.Description.Platform("Ascent bank 0"));
             int next = 0;
             float introductionTravel = -1, secondCheckpointTravel = -1, traversal = 0;
             FinalePhysicsPilot finalePilot = null;
-            for (int tick = 0; tick < 25000; tick++) {
+            for (int tick = 0; tick < 25000; tick++)
+            {
                 if (level.Run.Checkpoint == 2 && finalePilot == null) finalePilot = new FinalePhysicsPilot(level);
                 if (finalePilot != null) finalePilot.Command();
-                else {
+                else
+                {
                     var mika = level.Mika;
                     float x = mika.Position.x;
                     while (next < route.Length - 1 && x > route[next].Right) next++;
@@ -421,7 +437,7 @@ public class MenuMovementIntegrationTests
             Assert.That(introductionTravel, Is.InRange(59f, 65f),
                 "Uninterrupted basic traversal should establish the introduction pacing baseline.");
             Debug.Log("Scripted physics only: introduction " + introductionTravel.ToString("F2")
-                + "s; whole preview " + traversal.ToString("F2") + "s; finale " + (traversal-secondCheckpointTravel).ToString("F2") + "s. Not a player playtest.");
+                + "s; whole preview " + traversal.ToString("F2") + "s; finale " + (traversal - secondCheckpointTravel).ToString("F2") + "s. Not a player playtest.");
             var exitPosition = level.Mika.Position;
             CheckFinaleRecoveries(course, level);
             level.StartAt(exitPosition);
@@ -446,66 +462,73 @@ public class MenuMovementIntegrationTests
                 "Restart must preserve the scenery margin behind the starting bank.");
             Assert.That((float)course.GetType().GetProperty("IntroductionSeconds").GetValue(course), Is.EqualTo(-1));
             Assert.That(level.Run.Checkpoint, Is.Zero);
-        } finally {
+        }
+        finally
+        {
             level.Dispose();
             if (System.IO.Directory.Exists(progressDirectory)) System.IO.Directory.Delete(progressDirectory, true);
         }
     }
 
-    static void CheckFinaleRecoveries(Component course,ILevelSession level)
+    static void CheckFinaleRecoveries(Component course, ILevelSession level)
     {
-        var type=RuntimeType("FinaleRoute");
-        var route=(Vector3[])type.GetProperty("Platforms").GetValue(null);
-        int courtyard=(int)type.GetProperty("CourtyardTurn").GetValue(null), crown=(int)type.GetProperty("CrownTurn").GetValue(null);
-        Assert.That(route[courtyard+4].y-route[courtyard-1].y,Is.GreaterThan(2.4f),"Forward jumping must not bypass the courtyard stair.");
-        Assert.That(route[crown+4].y-route[crown-1].y,Is.GreaterThan(2.4f),"Forward jumping must not bypass the crown stair.");
-        int tower=(int)type.GetProperty("TowerTurn").GetValue(null);
-        Assert.That(route[tower+4].y-route[tower-1].y,Is.GreaterThan(2.4f),"The collapsed tower flank must require the upper detour.");
-        Assert.That(route[tower+1].x,Is.LessThan(route[tower].x),"The watchtower must contain an actual leftward turn.");
-        var catches=(System.Collections.IList)type.GetProperty("Recoveries").GetValue(null);
-            level.RestartRun();
-            for(int i=0;i<catches.Count;i++) {
-                var floor=course.GetComponentsInChildren<PolygonCollider2D>().Single(c=>c.name=="Finale recovery "+i);
-                int returnIndex=(int)catches[i].GetType().GetProperty("ReturnPlatformIndex").GetValue(catches[i]);
-                var landing=route[returnIndex];
-                level.PlaceMika(new Vector2(floor.bounds.min.x+.7f,floor.bounds.max.y+.46f));
-                for(int step=0;step<8;step++) level.Step();
-                level.Move(-1);level.PressJump();
-                bool reached=false;
-                for(int step=0;step<180;step++) {
-                    if(level.Mika.Position.x<landing.x) level.Move(0);
-                    level.Step();
-                    var mika=level.Mika;
-                    bool onRoof=Mathf.Abs(mika.Position.y-landing.y-1.2f)<.12f;
-                    bool onRubble=course.GetComponentsInChildren<PolygonCollider2D>().Any(c=>c.name=="Solid fallen masonry" &&
-                        c.bounds.min.x<landing.x+landing.z/2 && c.bounds.max.x>landing.x-landing.z/2 &&
-                        Enumerable.Range(0,3).Any(j=>{
-                            var feet=mika.Position+new Vector2((j-1)*.35f,-.45f);
-                            return (c.ClosestPoint(feet)-feet).sqrMagnitude<.0064f;
-                        }));
-                    if(mika.Grounded && (onRoof||onRubble) && Mathf.Abs(mika.Position.x-landing.x)<landing.z/2+.4f){reached=true;break;}
-                }
-                Assert.That(reached,Is.True,"Recovery "+i+" could not rejoin at "+landing+"; stopped "+level.Mika.Position);
+        var type = RuntimeType("FinaleRoute");
+        var route = (Vector3[])type.GetProperty("Platforms").GetValue(null);
+        int courtyard = (int)type.GetProperty("CourtyardTurn").GetValue(null), crown = (int)type.GetProperty("CrownTurn").GetValue(null);
+        Assert.That(route[courtyard + 4].y - route[courtyard - 1].y, Is.GreaterThan(2.4f), "Forward jumping must not bypass the courtyard stair.");
+        Assert.That(route[crown + 4].y - route[crown - 1].y, Is.GreaterThan(2.4f), "Forward jumping must not bypass the crown stair.");
+        int tower = (int)type.GetProperty("TowerTurn").GetValue(null);
+        Assert.That(route[tower + 4].y - route[tower - 1].y, Is.GreaterThan(2.4f), "The collapsed tower flank must require the upper detour.");
+        Assert.That(route[tower + 1].x, Is.LessThan(route[tower].x), "The watchtower must contain an actual leftward turn.");
+        var catches = (System.Collections.IList)type.GetProperty("Recoveries").GetValue(null);
+        level.RestartRun();
+        for (int i = 0; i < catches.Count; i++)
+        {
+            var floor = course.GetComponentsInChildren<PolygonCollider2D>().Single(c => c.name == "Finale recovery " + i);
+            int returnIndex = (int)catches[i].GetType().GetProperty("ReturnPlatformIndex").GetValue(catches[i]);
+            var landing = route[returnIndex];
+            level.PlaceMika(new Vector2(floor.bounds.min.x + .7f, floor.bounds.max.y + .46f));
+            for (int step = 0; step < 8; step++) level.Step();
+            level.Move(-1); level.PressJump();
+            bool reached = false;
+            for (int step = 0; step < 180; step++)
+            {
+                if (level.Mika.Position.x < landing.x) level.Move(0);
+                level.Step();
+                var mika = level.Mika;
+                bool onRoof = Mathf.Abs(mika.Position.y - landing.y - 1.2f) < .12f;
+                bool onRubble = course.GetComponentsInChildren<PolygonCollider2D>().Any(c => c.name == "Solid fallen masonry" &&
+                    c.bounds.min.x < landing.x + landing.z / 2 && c.bounds.max.x > landing.x - landing.z / 2 &&
+                    Enumerable.Range(0, 3).Any(j =>
+                    {
+                        var feet = mika.Position + new Vector2((j - 1) * .35f, -.45f);
+                        return (c.ClosestPoint(feet) - feet).sqrMagnitude < .0064f;
+                    }));
+                if (mika.Grounded && (onRoof || onRubble) && Mathf.Abs(mika.Position.x - landing.x) < landing.z / 2 + .4f) { reached = true; break; }
             }
-            var follow=course.GetComponentInChildren(RuntimeType("CatCamera"));var camera=follow.GetComponent<Camera>();
-            var finale=level.Description.Segment("finale").Platforms;
-            for(int index=0;index<finale.Count;index++) {
-                var lift=finale[index];
-                if(!lift.Moving) continue;
-                foreach(int phase in new[]{63,187}) {
-                    level.RestartRun();
-                    for(int step=0;step<phase;step++) level.Step();
-                    var bounds=lift.Collider.bounds;
-                    level.PlaceMika(new Vector2(bounds.center.x,bounds.max.y+.46f));
-                    Call(follow,"LateUpdate");
-                    var destination=route[index+1];
-                    var screenPoint=camera.WorldToViewportPoint(new Vector3(destination.x-destination.z/2+.5f,destination.y+1.2f));
-                    Assert.That(screenPoint.x,Is.InRange(.04f,.96f));Assert.That(screenPoint.y,Is.InRange(.08f,.96f),"Lift destination hidden at phase "+phase);
-                }
+            Assert.That(reached, Is.True, "Recovery " + i + " could not rejoin at " + landing + "; stopped " + level.Mika.Position);
+        }
+        var follow = course.GetComponentInChildren(RuntimeType("CatCamera")); var camera = follow.GetComponent<Camera>();
+        var finale = level.Description.Segment("finale").Platforms;
+        for (int index = 0; index < finale.Count; index++)
+        {
+            var lift = finale[index];
+            if (!lift.Moving) continue;
+            foreach (int phase in new[] { 63, 187 })
+            {
+                level.RestartRun();
+                for (int step = 0; step < phase; step++) level.Step();
+                var bounds = lift.Collider.bounds;
+                level.PlaceMika(new Vector2(bounds.center.x, bounds.max.y + .46f));
+                Call(follow, "LateUpdate");
+                var destination = route[index + 1];
+                var screenPoint = camera.WorldToViewportPoint(new Vector3(destination.x - destination.z / 2 + .5f, destination.y + 1.2f));
+                Assert.That(screenPoint.x, Is.InRange(.04f, .96f)); Assert.That(screenPoint.y, Is.InRange(.08f, .96f), "Lift destination hidden at phase " + phase);
             }
-            // Camera must follow a genuine fall instead of holding the final gate reveal forever.
-            level.PlaceMika(new Vector2(route.Last().x,-2));
-            Call(follow,"LateUpdate");Assert.That(camera.transform.position.y,Is.LessThan(4));
+        }
+        // Camera must follow a genuine fall instead of holding the final gate reveal forever.
+        level.PlaceMika(new Vector2(route.Last().x, -2));
+        Call(follow, "LateUpdate"); Assert.That(camera.transform.position.y, Is.LessThan(4));
     }
 
     [UnityTest]
@@ -515,59 +538,64 @@ public class MenuMovementIntegrationTests
         yield return new EnterPlayMode();
         host = new GameObject("Diagonal finale regression");
         var screen = host.AddComponent(RuntimeType("StarterScreen")); yield return null;
-        Call(screen,"OpenLevelOne");
-        var course=(Component)Field(screen,"course");
-        Call(course,"StartFinalePreview");
-        var run=course.GetType().GetProperty("Run").GetValue(course);
-        var mover=course.GetComponentsInChildren(RuntimeType("MovingSupport")).Single(m => {
-            var axis=(Vector2)m.GetType().GetField("Axis").GetValue(m); return axis.x>0 && axis.y>0;
+        Call(screen, "OpenLevelOne");
+        var course = (Component)Field(screen, "course");
+        Call(course, "StartFinalePreview");
+        var run = course.GetType().GetProperty("Run").GetValue(course);
+        var mover = course.GetComponentsInChildren(RuntimeType("MovingSupport")).Single(m =>
+        {
+            var axis = (Vector2)m.GetType().GetField("Axis").GetValue(m); return axis.x > 0 && axis.y > 0;
         });
-        var guide=course.GetComponentsInChildren<MeshRenderer>().Single(r=>r.name=="Inclined counterweight bearings");
-        var footing=(Collider2D)mover.GetType().GetProperty("RecoveryFloor").GetValue(mover);
-        Assert.That(footing,Is.Not.Null,"The carrier must reference its authored recovery floor.");
-        Assert.That(footing.bounds.min.x,Is.LessThanOrEqualTo(guide.bounds.min.x-.1f),"The left bearing must rest within the recovery floor.");
-        Assert.That(footing.bounds.max.x,Is.GreaterThanOrEqualTo(guide.bounds.max.x+.1f),"The right bearing must rest within the recovery floor, not hang below its edge.");
+        var guide = course.GetComponentsInChildren<MeshRenderer>().Single(r => r.name == "Inclined counterweight bearings");
+        var footing = (Collider2D)mover.GetType().GetProperty("RecoveryFloor").GetValue(mover);
+        Assert.That(footing, Is.Not.Null, "The carrier must reference its authored recovery floor.");
+        Assert.That(footing.bounds.min.x, Is.LessThanOrEqualTo(guide.bounds.min.x - .1f), "The left bearing must rest within the recovery floor.");
+        Assert.That(footing.bounds.max.x, Is.GreaterThanOrEqualTo(guide.bounds.max.x + .1f), "The right bearing must rest within the recovery floor, not hang below its edge.");
         yield return null;
-        using(var level=LevelTesting.Attach(course)) {
-            var lift=PlatformOf(level,mover);
-            foreach(int phase in new[]{0,63,125,187}) {
+        using (var level = LevelTesting.Attach(course))
+        {
+            var lift = PlatformOf(level, mover);
+            foreach (int phase in new[] { 0, 63, 125, 187 })
+            {
                 level.RestartRun();
-                for(int i=0;i<phase;i++) level.Step();
-                level.PlaceMika(lift.Top+Vector2.up*1.1f);
-                for(int i=0;i<30;i++) level.Step();
-                Assert.That(level.Mika.Grounded,Is.True);
-                var offset=level.Mika.Position-lift.Top;
-                for(int i=0;i<30;i++) level.Step();
-                Assert.That(Vector2.Distance(level.Mika.Position-lift.Top,offset),Is.LessThan(.12f));
-                var camera=course.GetComponentInChildren(RuntimeType("CatCamera"));
-                Call(camera,"Snap");
-                for(int i=0;i<60;i++){
+                for (int i = 0; i < phase; i++) level.Step();
+                level.PlaceMika(lift.Top + Vector2.up * 1.1f);
+                for (int i = 0; i < 30; i++) level.Step();
+                Assert.That(level.Mika.Grounded, Is.True);
+                var offset = level.Mika.Position - lift.Top;
+                for (int i = 0; i < 30; i++) level.Step();
+                Assert.That(Vector2.Distance(level.Mika.Position - lift.Top, offset), Is.LessThan(.12f));
+                var camera = course.GetComponentInChildren(RuntimeType("CatCamera"));
+                Call(camera, "Snap");
+                for (int i = 0; i < 60; i++)
+                {
                     level.Step();
-                    Assert.That((float)Field(camera,"lookAhead"),Is.GreaterThan(1.5f),"Idle carrier drift must not flip the camera look direction.");
+                    Assert.That((float)Field(camera, "lookAhead"), Is.GreaterThan(1.5f), "Idle carrier drift must not flip the camera look direction.");
                 }
-                for(int i=0;i<24;i++){
-                    level.Move(i<12?1:-1);
+                for (int i = 0; i < 24; i++)
+                {
+                    level.Move(i < 12 ? 1 : -1);
                     level.Step();
-                    Assert.That(level.Mika.Grounded,Is.True);
+                    Assert.That(level.Mika.Grounded, Is.True);
                 }
                 level.PressJump();
-                Assert.That(level.Mika.Velocity.y,Is.EqualTo(12).Within(.05f));
-                Assert.That(Mathf.Abs(level.Mika.Velocity.x),Is.LessThanOrEqualTo(7.05f));
-                level.TogglePause(); var position=level.Mika.Position; var top=lift.Top;
+                Assert.That(level.Mika.Velocity.y, Is.EqualTo(12).Within(.05f));
+                Assert.That(Mathf.Abs(level.Mika.Velocity.x), Is.LessThanOrEqualTo(7.05f));
+                level.TogglePause(); var position = level.Mika.Position; var top = lift.Top;
                 level.Step();
-                Assert.That(level.Mika.Position,Is.EqualTo(position));Assert.That(lift.Top,Is.EqualTo(top));
+                Assert.That(level.Mika.Position, Is.EqualTo(position)); Assert.That(lift.Top, Is.EqualTo(top));
                 level.TogglePause();
             }
             // Back to the state the preview starts in: at checkpoint 2, with the finale timer running.
-            Call(course,"StartFinalePreview");
-            Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course),Is.False,"Checkpoint 2 is not the exit.");
-            run.GetType().GetMethod("Advance").Invoke(run,new object[]{9f});
-            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course),Is.GreaterThan(8));
-            Call(course,"RetryCheckpoint");
-            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course),Is.EqualTo(0));
-            Assert.That((float)mover.GetType().GetProperty("Phase").GetValue(mover),Is.Zero);
-            Call(course,"RestartRun");
-            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course),Is.EqualTo(-1));
+            Call(course, "StartFinalePreview");
+            Assert.That((bool)course.GetType().GetProperty("HasReachedExit").GetValue(course), Is.False, "Checkpoint 2 is not the exit.");
+            run.GetType().GetMethod("Advance").Invoke(run, new object[] { 9f });
+            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course), Is.GreaterThan(8));
+            Call(course, "RetryCheckpoint");
+            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course), Is.EqualTo(0));
+            Assert.That((float)mover.GetType().GetProperty("Phase").GetValue(mover), Is.Zero);
+            Call(course, "RestartRun");
+            Assert.That((float)course.GetType().GetProperty("FinaleSeconds").GetValue(course), Is.EqualTo(-1));
         }
     }
 
@@ -586,14 +614,17 @@ public class MenuMovementIntegrationTests
         var openings = (Vector2[][])route.GetField("Openings").GetValue(null);
         var contains = route.GetMethod("Contains"); var toLocal = route.GetMethod("ToLocal");
         int checkedTerraces = 0;
-        foreach (var terrace in course.GetComponentsInChildren<PolygonCollider2D>()) {
+        foreach (var terrace in course.GetComponentsInChildren<PolygonCollider2D>())
+        {
             if (terrace.name != "Recovery terrace") continue;
             checkedTerraces++;
-            for (int path = 0; path < terrace.pathCount; path++) {
+            for (int path = 0; path < terrace.pathCount; path++)
+            {
                 var outline = new List<Vector2>();
                 foreach (var point in terrace.GetPath(path))
                     outline.Add((Vector2)toLocal.Invoke(null, new object[] { (Vector2)course.transform.InverseTransformPoint(terrace.transform.TransformPoint(point)) }));
-                foreach (var opening in openings) {
+                foreach (var opening in openings)
+                {
                     foreach (var point in outline)
                         Assert.That((bool)contains.Invoke(null, new object[] { opening, point }), Is.False, "A recovery terrace reaches into a cave opening at " + terrace.transform.localPosition);
                     foreach (var corner in opening)
@@ -629,23 +660,27 @@ public class MenuMovementIntegrationTests
         yield return null;
         var presentation = cat.GetComponentInChildren(RuntimeType("MikaSpritePresentation"));
         var animation = presentation.GetType().GetField("Animation").GetValue(presentation);
-        using (var level = LevelTesting.Attach(course)) {
+        using (var level = LevelTesting.Attach(course))
+        {
             // The bank 51 lift (bank 31's lift is vertical too).
             var lift = level.Description.Platform("Ascent bank 51");
             var upper = level.Description.Platform("Ascent bank 52");
-            foreach (int phaseSteps in new[] { 0, 30, 125, 160 }) {
+            foreach (int phaseSteps in new[] { 0, 30, 125, 160 })
+            {
                 level.RestartRun();
                 for (int tick = 0; tick < phaseSteps; tick++) level.Step();
                 var bounds = lift.Collider.bounds;
                 level.PlaceMika(new Vector2(bounds.center.x, bounds.max.y + 1.1f));
                 bool landed = false;
-                for (int tick = 0; tick < 30; tick++) {
+                for (int tick = 0; tick < 30; tick++)
+                {
                     level.Step();
                     if (level.Mika.Grounded) { landed = true; break; }
                 }
                 Assert.That(landed, Is.True, "Landing was ignored at phase " + phaseSteps);
                 var runningFrames = new System.Collections.Generic.HashSet<int>();
-                for (int tick = 0; tick < 24; tick++) {
+                for (int tick = 0; tick < 24; tick++)
+                {
                     level.Move(tick < 12 ? 1 : -1);
                     level.Step();
                     Assert.That(level.Mika.Grounded, Is.True,
@@ -661,7 +696,8 @@ public class MenuMovementIntegrationTests
                 for (int tick = 0; tick < 8; tick++) level.Step();
                 Assert.That(level.Mika.Position.y, Is.GreaterThan(start + 1));
             }
-            foreach (int phaseSteps in new[] { 187, 63 }) {
+            foreach (int phaseSteps in new[] { 187, 63 })
+            {
                 level.RestartRun();
                 for (int tick = 0; tick < phaseSteps - 20; tick++) level.Step();
                 var bounds = lift.Collider.bounds;
@@ -670,7 +706,8 @@ public class MenuMovementIntegrationTests
                 level.Move(1);
                 level.PressJump();
                 bool reached = false;
-                for (int tick = 0; tick < 90; tick++) {
+                for (int tick = 0; tick < 90; tick++)
+                {
                     if (level.Mika.Position.x >= upper.Top.x) level.Move(0);
                     level.Step();
                     var mika = level.Mika;
@@ -680,7 +717,8 @@ public class MenuMovementIntegrationTests
             }
             AssertRecoveryTerracesClearOfCaveOpenings(course);
             // Entrance group 2 and exit group 7 use native cave terrain, covered by connected traversal/reversal.
-            foreach (int group in new[] { 5, 9, 10, 13 }) {
+            foreach (int group in new[] { 5, 9, 10, 13 })
+            {
                 level.RestartRun();
                 for (int tick = 0; tick < 187; tick++) level.Step();
                 float shelf = level.Description.Platform("Ascent bank " + (group * 5 + 1)).Top.x + (group == 10 ? 1.6f : 0);
@@ -712,8 +750,9 @@ public class MenuMovementIntegrationTests
         var shaped = course.GetComponentsInChildren<PolygonCollider2D>();
         Assert.That(shaped.Length, Is.GreaterThan(20));
         // This contact-profile assertion applies to suspended/main-route platforms, not solid cave volumes.
-        foreach (var polygon in shaped.Where(p => !p.isTrigger && (p.name=="Standable platform" ||
-            p.name=="Recovery terrace" || p.name=="Late ruin recovery" || p.name.StartsWith("Finale recovery ")))) {
+        foreach (var polygon in shaped.Where(p => !p.isTrigger && (p.name == "Standable platform" ||
+            p.name == "Recovery terrace" || p.name == "Late ruin recovery" || p.name.StartsWith("Finale recovery "))))
+        {
             var bounds = polygon.bounds;
             Assert.That(polygon.OverlapPoint(new Vector2(bounds.center.x, bounds.max.y - 0.03f)), Is.True,
                 "The registered landing surface must remain solid.");
@@ -721,34 +760,39 @@ public class MenuMovementIntegrationTests
                 "Empty lower corners must not remain rectangular collision blocks.");
         }
         yield return null;
-        using (var level = LevelTesting.Attach(course)) {
-        var finale=(Vector3[])RuntimeType("FinaleRoute").GetProperty("Platforms").GetValue(null);
-        foreach(var rubble in shaped.Where(p=>p.name=="Solid fallen masonry")) {
-            var bounds=rubble.bounds;
-            Assert.That(rubble.OverlapPoint(new Vector2(bounds.center.x,bounds.min.y+.03f)),Is.True,"Grounded rubble must have a solid resting base.");
-            Assert.That(rubble.OverlapPoint(new Vector2(bounds.min.x+.01f,bounds.max.y-.03f)),Is.False,"Short rubble side stones must not become an invisible full-width cap.");
-            var bank=finale.Single(p=>Mathf.Abs(p.x+1.7f-rubble.transform.localPosition.x)<.01f && p.z>=10);
-            float ground=course.transform.TransformPoint(new Vector3(bank.x,bank.y+.75f)).y;
-            Assert.That(bounds.min.y,Is.EqualTo(ground).Within(.06f),"Rubble must rest on its terrace rather than float above it.");
-            foreach(float offset in new[]{-.95f,0f,.95f}) {
-                level.PlaceMika(new Vector2(bounds.center.x+offset,bounds.max.y+1));
-                for(int tick=0;tick<100;tick++) level.Step();
-                var resting=level.Mika.Position;
-                for(int tick=0;tick<50;tick++) level.Step();
-                Assert.That(Vector2.Distance(level.Mika.Position,resting),Is.LessThan(.03f),"No idle slide after landing on rubble at offset "+offset);
-                Assert.That(level.Mika.Grounded,Is.True);
+        using (var level = LevelTesting.Attach(course))
+        {
+            var finale = (Vector3[])RuntimeType("FinaleRoute").GetProperty("Platforms").GetValue(null);
+            foreach (var rubble in shaped.Where(p => p.name == "Solid fallen masonry"))
+            {
+                var bounds = rubble.bounds;
+                Assert.That(rubble.OverlapPoint(new Vector2(bounds.center.x, bounds.min.y + .03f)), Is.True, "Grounded rubble must have a solid resting base.");
+                Assert.That(rubble.OverlapPoint(new Vector2(bounds.min.x + .01f, bounds.max.y - .03f)), Is.False, "Short rubble side stones must not become an invisible full-width cap.");
+                var bank = finale.Single(p => Mathf.Abs(p.x + 1.7f - rubble.transform.localPosition.x) < .01f && p.z >= 10);
+                float ground = course.transform.TransformPoint(new Vector3(bank.x, bank.y + .75f)).y;
+                Assert.That(bounds.min.y, Is.EqualTo(ground).Within(.06f), "Rubble must rest on its terrace rather than float above it.");
+                foreach (float offset in new[] { -.95f, 0f, .95f })
+                {
+                    level.PlaceMika(new Vector2(bounds.center.x + offset, bounds.max.y + 1));
+                    for (int tick = 0; tick < 100; tick++) level.Step();
+                    var resting = level.Mika.Position;
+                    for (int tick = 0; tick < 50; tick++) level.Step();
+                    Assert.That(Vector2.Distance(level.Mika.Position, resting), Is.LessThan(.03f), "No idle slide after landing on rubble at offset " + offset);
+                    Assert.That(level.Mika.Grounded, Is.True);
+                }
+                foreach (float direction in new[] { -1f, 1f })
+                {
+                    level.PlaceMika(new Vector2(bounds.center.x - direction * 3, ground + .46f));
+                    for (int tick = 0; tick < 10; tick++) level.Step();
+                    level.Move(direction);
+                    level.PressJump();
+                    for (int tick = 0; tick < 60; tick++) level.Step();
+                    Assert.That((level.Mika.Position.x - bounds.center.x) * direction, Is.GreaterThan(2), "Held movement must cross the rubble without rebound or locking.");
+                }
             }
-            foreach(float direction in new[]{-1f,1f}) {
-                level.PlaceMika(new Vector2(bounds.center.x-direction*3,ground+.46f));
-                for(int tick=0;tick<10;tick++) level.Step();
-                level.Move(direction);
-                level.PressJump();
-                for(int tick=0;tick<60;tick++) level.Step();
-                Assert.That((level.Mika.Position.x-bounds.center.x)*direction,Is.GreaterThan(2),"Held movement must cross the rubble without rebound or locking.");
-            }
-        }
             int sample = 0;
-            foreach (var support in supports.Concat(supports)) {
+            foreach (var support in supports.Concat(supports))
+            {
                 var lift = PlatformOf(level, support);
                 level.RestartRun();
                 var origin = lift.Top;
@@ -771,13 +815,15 @@ public class MenuMovementIntegrationTests
                 level.RetryCheckpoint();
                 Assert.That(lift.Top, Is.EqualTo(origin));
             }
-            foreach (int bankIndex in new[] { 20, 50, 65, 75 }) {
+            foreach (int bankIndex in new[] { 20, 50, 65, 75 })
+            {
                 var bank = level.Description.Platform("Ascent bank " + bankIndex);
                 var shelf = level.Description.Platform("Ascent bank " + (bankIndex + 1));
                 level.PlaceMika(bankIndex == 75 ? new Vector2(shelf.Top.x + 2, 11.86f) : new Vector2(shelf.Top.x, bank.Top.y - 1.04f));
                 Settle(level);
                 bool jumped = false, recovered = false;
-                for (int tick = 0; tick < 180; tick++) {
+                for (int tick = 0; tick < 180; tick++)
+                {
                     float x = level.Mika.Position.x;
                     level.Move(x > bank.Top.x ? -1 : 0);
                     if (!jumped && x <= bank.Right + 1.1f) { level.PressJump(); jumped = true; }
@@ -821,10 +867,12 @@ public class MenuMovementIntegrationTests
         var run = course.GetType().GetProperty("Run").GetValue(course);
         exitSignals = 0;
         course.GetType().GetEvent("ExitReached").AddEventHandler(course, (Action)CountExit);
-        using (var level = LevelTesting.Attach(course)) {
+        using (var level = LevelTesting.Attach(course))
+        {
             var exit = level.Description.Finish;
             float introductionTime = -1;
-            foreach (var checkpoint in level.Description.Checkpoints) {
+            foreach (var checkpoint in level.Description.Checkpoints)
+            {
                 run.GetType().GetMethod("Advance").Invoke(run, new object[] { 3f });
                 level.PlaceMika(checkpoint.Spawn);
                 Settle(level);
@@ -1001,7 +1049,8 @@ public class MenuMovementIntegrationTests
     [UnityTearDown]
     public IEnumerator Cleanup()
     {
-        if (EditorApplication.isPlaying) {
+        if (EditorApplication.isPlaying)
+        {
             if (host != null) UnityEngine.Object.Destroy(host);
             yield return null;
             yield return new ExitPlayMode();

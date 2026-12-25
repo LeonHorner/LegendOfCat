@@ -25,10 +25,13 @@ public sealed class FinalePhysicsPilot
         var mika = level.Mika;
         var position = mika.Position;
         int next = Current + 1;
-        if (next < route.Count) {
+        if (next < route.Count)
+        {
             var target = Surface(next);
-            if (mika.Grounded && Mathf.Abs(position.y - (target.y + .45f)) < .22f && Mathf.Abs(position.x - target.x) < target.z / 2 + .2f) {
-                if (Mathf.Abs(position.x - target.x) > .35f) {
+            if (mika.Grounded && Mathf.Abs(position.y - (target.y + .45f)) < .22f && Mathf.Abs(position.x - target.x) < target.z / 2 + .2f)
+            {
+                if (Mathf.Abs(position.x - target.x) > .35f)
+                {
                     level.Move(Mathf.Sign(target.x - position.x));
                     return;
                 }

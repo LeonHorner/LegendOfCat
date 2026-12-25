@@ -61,7 +61,8 @@ public sealed class CuriosityIntegrationTests
         var mode = Physics2D.simulationMode;
         Physics2D.simulationMode = SimulationMode2D.Script;
         var menu = Menu(path);
-        try {
+        try
+        {
             Assert.That(Call(menu, "CollectedCuriosities"), Is.EqualTo(0));
             var course = Open(menu);
             yield return null;
@@ -117,7 +118,9 @@ public sealed class CuriosityIntegrationTests
             Assert.That(Pending(again), Is.Empty);
             Call(reopened, "CloseCourse");
             UnityEngine.Object.Destroy(reopened.gameObject);
-        } finally {
+        }
+        finally
+        {
             Physics2D.simulationMode = mode;
             var course = (Behaviour)Field(menu, "course");
             if (course != null) UnityEngine.Object.Destroy(course.gameObject);
@@ -135,7 +138,8 @@ public sealed class CuriosityIntegrationTests
         Assert.That(levels, Is.Not.Empty);
         var ids = new System.Collections.Generic.List<string>();
         foreach (var level in levels)
-            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>()) {
+            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>())
+            {
                 string id = (string)Read(curiosity, "Id");
                 Assert.That(RuntimeType("CampaignProgress").GetMethod("IsValidCuriosityId").Invoke(null, new object[] { id }), Is.True, id);
                 Assert.That((string)Read(curiosity, "Hint"), Is.Not.Empty, id);
@@ -152,7 +156,8 @@ public sealed class CuriosityIntegrationTests
         var catalog = RuntimeType("CuriosityCatalog");
         var pickup = RuntimeType("CuriosityPickup");
         foreach (var level in ((IEnumerable)catalog.GetField("Levels").GetValue(null)).Cast<object>())
-            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>()) {
+            foreach (var curiosity in ((IEnumerable)Read(level, "Curiosities")).Cast<object>())
+            {
                 string id = (string)Read(curiosity, "Id");
                 var importer = UnityEditor.AssetImporter.GetAtPath("Assets/Game/Resources/Curiosities/" + id + ".png") as UnityEditor.TextureImporter;
                 Assert.That(importer, Is.Not.Null, id + " has no artwork.");

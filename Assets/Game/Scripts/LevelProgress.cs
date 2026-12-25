@@ -36,7 +36,8 @@ public sealed class LevelProgress
         if (route.Length < 2) throw new ArgumentException("A progress route needs a start and finish.");
         this.route = (Vector2[])route.Clone();
         distances = new float[route.Length];
-        for (int i = 1; i < route.Length; i++) {
+        for (int i = 1; i < route.Length; i++)
+        {
             float length = Vector2.Distance(route[i - 1], route[i]);
             if (!(length > 0) || float.IsInfinity(length))
                 throw new ArgumentException("Progress route segments must have finite, positive length.");
@@ -44,7 +45,8 @@ public sealed class LevelProgress
         }
         checkpoints = new float[checkpointWaypoints.Length];
         int previous = 0;
-        for (int i = 0; i < checkpoints.Length; i++) {
+        for (int i = 0; i < checkpoints.Length; i++)
+        {
             int waypoint = checkpointWaypoints[i];
             if (waypoint <= previous || waypoint >= route.Length - 1)
                 throw new ArgumentException("Checkpoints must follow route order between start and finish.");
@@ -64,7 +66,8 @@ public sealed class LevelProgress
 
     public void Reset(Vector2 position, int activeCheckpoint, bool preview = false)
     {
-        if (activeCheckpoint == 0) {
+        if (activeCheckpoint == 0)
+        {
             Array.Clear(reachedCheckpoints, 0, reachedCheckpoints.Length);
             clearedGuideCheckpoint = 0;
         }
@@ -78,7 +81,8 @@ public sealed class LevelProgress
 
     public void UpdatePosition(Vector2 position, bool atFinish = false)
     {
-        if (atFinish) {
+        if (atFinish)
+        {
             segment = route.Length - 2;
             distance = distances[distances.Length - 1];
             previousPosition = position;
@@ -101,7 +105,8 @@ public sealed class LevelProgress
         int bestSegment = segment;
         int first = segment;
         while (first > 0 && distances[first] > min) first--;
-        for (int i = first; i < route.Length - 1 && distances[i] <= max; i++) {
+        for (int i = first; i < route.Length - 1 && distances[i] <= max; i++)
+        {
             Vector2 direction = route[i + 1] - route[i];
             float length = distances[i + 1] - distances[i];
             float along = Mathf.Clamp(Vector2.Dot(position - route[i], direction) / length,
@@ -161,7 +166,8 @@ public sealed class LevelProgress
         if (Fraction > 0)
             GUI.DrawTextureWithTexCoords(new Rect(left, centerY - 5 * scale, tip - left, 10 * scale),
                 fill, new Rect(0, 0, Fraction, 1));
-        for (int sequence = 1; sequence <= checkpoints.Length; sequence++) {
+        for (int sequence = 1; sequence <= checkpoints.Length; sequence++)
+        {
             var world = CheckpointVisual(sequence);
             if (!world || !world.sprite) continue;
             float x = left + width * checkpoints[sequence - 1] / distances[distances.Length - 1];
@@ -170,16 +176,20 @@ public sealed class LevelProgress
             float iconWidth = 24 * scale * (uv.width < 1 ? .65f :
                 Mathf.Clamp01(world.transform.localScale.x / world.transform.localScale.y));
             var icon = new Rect(x - iconWidth / 2, centerY - 12 * scale, iconWidth, 24 * scale);
-            if (state == CheckpointState.Active) {
+            if (state == CheckpointState.Active)
+            {
                 if (!portrait.Overlaps(icon))
                     GUI.DrawTexture(new Rect(x - 2 * scale, icon.yMax, 4 * scale, 2 * scale),
                         Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0,
                         new Color(1, .89f, .64f), 0, scale);
             }
-            if (state == CheckpointState.Unreached) {
+            if (state == CheckpointState.Unreached)
+            {
                 grayscale.SetColor("_Tint", world.color);
                 Graphics.DrawTexture(icon, world.sprite.texture, uv, 0, 0, 0, 0, grayscale);
-            } else {
+            }
+            else
+            {
                 Color color = GUI.color;
                 GUI.color *= world.color;
                 GUI.DrawTextureWithTexCoords(icon, world.sprite.texture, uv);
@@ -189,7 +199,8 @@ public sealed class LevelProgress
         GUI.DrawTexture(portrait, head);
         float distanceFromCheckpoint = (Fraction - CheckpointFraction(activeCheckpoint).GetValueOrDefault()) * width / scale;
         int guide = UpdateGuideCheckpoint(activeCheckpoint, distanceFromCheckpoint);
-        if (guide > 0) {
+        if (guide > 0)
+        {
             float x = left + width * checkpoints[guide - 1] / distances[distances.Length - 1];
             DrawCheckpointPointer(x, portrait.yMax + 2 * scale, scale, guide == activeCheckpoint);
         }
@@ -198,7 +209,8 @@ public sealed class LevelProgress
     static void DrawCheckpointPointer(float x, float y, float scale, bool glowing)
     {
         Color color = new Color(.86f, .86f, .86f);
-        if (glowing) {
+        if (glowing)
+        {
             color = new Color(1, .89f, .64f);
             float pulse = .65f + .35f * Mathf.Sin(Time.unscaledTime * 5);
             GUI.DrawTexture(new Rect(x - 7 * scale, y - 2 * scale, 14 * scale, 10 * scale),
@@ -206,7 +218,8 @@ public sealed class LevelProgress
                 new Color(1, .72f, .24f, pulse * .45f), 0, 5 * scale);
         }
         // An upward pointer with a dark edge stays visible against light scenery.
-        for (int row = 0; row < 5; row++) {
+        for (int row = 0; row < 5; row++)
+        {
             float halfWidth = (row + .5f) * scale;
             GUI.DrawTexture(new Rect(x - halfWidth - .75f * scale, y + row * scale, 2 * (halfWidth + .75f * scale), 2 * scale),
                 Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.12f, .09f, .13f, .85f), 0, 0);
@@ -233,12 +246,15 @@ public sealed class LevelProgress
         var platforms = goldenRiver ? MovementCourse.CompletePlatforms : MovementCourse.Platforms;
         var spawns = goldenRiver ? MovementCourse.LevelOneCheckpointSpawns : MovementCourse.CheckpointSpawns;
         Vector2 end = goldenRiver ? MovementCourse.LevelOneExit : MovementCourse.LabFinish;
-        foreach (var platform in platforms) {
+        foreach (var platform in platforms)
+        {
             Vector2 point = new Vector2(platform.x, platform.y + 1.27f);
             if (point != end && point != points[points.Count - 1]) points.Add(point);
-            if (checkpointIndices.Count < spawns.Length) {
+            if (checkpointIndices.Count < spawns.Length)
+            {
                 Vector2 spawn = spawns[checkpointIndices.Count];
-                if (Mathf.Abs(point.x - spawn.x) <= platform.z / 2 && Mathf.Abs(point.y - spawn.y) < .1f) {
+                if (Mathf.Abs(point.x - spawn.x) <= platform.z / 2 && Mathf.Abs(point.y - spawn.y) < .1f)
+                {
                     if (points[points.Count - 1] != spawn) points.Add(spawn);
                     checkpointIndices.Add(points.Count - 1);
                 }

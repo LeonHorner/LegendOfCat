@@ -67,7 +67,8 @@ public static class DeveloperMode
 
     public static bool Get(Option option)
     {
-        switch (option) {
+        switch (option)
+        {
             case Option.Invulnerable: return Invulnerable;
             case Option.Fly: return Fly;
             case Option.FlyCollision: return FlyCollision;
@@ -82,7 +83,8 @@ public static class DeveloperMode
     {
         if (!Enabled) return false;
         bool value = !Get(option);
-        switch (option) {
+        switch (option)
+        {
             case Option.Invulnerable: Invulnerable = value; break;
             case Option.Fly: Fly = value; break;
             case Option.FlyCollision: FlyCollision = value; break;
@@ -95,7 +97,8 @@ public static class DeveloperMode
 
     public static string Label(Option option)
     {
-        switch (option) {
+        switch (option)
+        {
             case Option.Invulnerable: return "Invulnerable";
             case Option.Fly: return "Fly";
             case Option.FlyCollision: return "Fly collision";
@@ -107,7 +110,8 @@ public static class DeveloperMode
 
     public static string Explanation(Option option)
     {
-        switch (option) {
+        switch (option)
+        {
             case Option.Invulnerable: return "Water no longer resets Mika, no shark appears and combat hazards deal no damage. Mika can walk on the water surface.";
             case Option.Fly: return "No gravity. Move with the arrow keys, WASD or the left stick. Hold Shift to fly faster.";
             case Option.FlyCollision: return "While flying, Mika still collides with platforms and walls. Turn off to fly through them.";
@@ -119,7 +123,8 @@ public static class DeveloperMode
 
     public static string Shortcut(Option option)
     {
-        switch (option) {
+        switch (option)
+        {
             case Option.Invulnerable: return "F2";
             case Option.Fly: return "F3";
             case Option.FlyCollision: return "F4";

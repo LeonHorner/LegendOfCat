@@ -28,9 +28,11 @@ public static class WaterRecoveryPreview
     [MenuItem("LegendOfCat/Water recovery/Preview first gap")]
     public static void Preview()
     {
-        if (EditorApplication.isPlaying) {
+        if (EditorApplication.isPlaying)
+        {
             var course = Object.FindFirstObjectByType<MovementCourse>();
-            if (course) {
+            if (course)
+            {
                 course.Cat.RespawnAt(course.transform.TransformPoint(new Vector3(6, -1.8f)));
                 course.Cat.GetComponent<WaterRecovery>().PreviewSharkOnNextEntry();
             }
@@ -72,7 +74,8 @@ public static class WaterRecoveryPreview
         string folder = Path.GetFullPath("Logs/water-review"); Directory.CreateDirectory(folder);
         int frameCount = Mathf.CeilToInt(water.SequenceDuration * 30);
         float prior = 0;
-        for (int frame = 0; frame <= frameCount; frame++) {
+        for (int frame = 0; frame <= frameCount; frame++)
+        {
             float time = frame / 30f;
             water.Advance(time - prior); prior = time;
             if (water.CameraHeld) Invoke(water, "LateUpdate");

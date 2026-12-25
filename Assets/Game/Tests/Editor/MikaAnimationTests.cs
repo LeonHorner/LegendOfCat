@@ -22,7 +22,8 @@ public class MikaAnimationTests
     public void OriginalRunUsesOnlyFourSourcePosesAndStopsAtRest()
     {
         var poses = new System.Collections.Generic.HashSet<int>();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 40; i++)
+        {
             Step(0.02f, true, 7, 0, 0.1f);
             poses.Add((int)Read("Frame"));
         }
@@ -43,7 +44,8 @@ public class MikaAnimationTests
         Assert.That(Read("Frame"), Is.EqualTo(11), "A ledge fall has no takeoff.");
         Step(0.02f, false, 2, 11);
         Assert.That(Read("Frame"), Is.EqualTo(10));
-        foreach (float speed in new[] { 2f, 0.1f, 0f, -0.1f, -2f }) {
+        foreach (float speed in new[] { 2f, 0.1f, 0f, -0.1f, -2f })
+        {
             Step(0.02f, false, 2, speed);
             Assert.That(Read("Frame"), Is.EqualTo(16));
         }
@@ -171,7 +173,8 @@ public class MikaAnimationTests
     {
         Step(0.02f, false, 0, 3);
         Step(0.02f, false, 0, 2.1f);
-        foreach (float speed in new[] { 2.3f, 2.1f, -2.3f, -2.1f }) {
+        foreach (float speed in new[] { 2.3f, 2.1f, -2.3f, -2.1f })
+        {
             Step(0.02f, false, 0, speed);
             Assert.That(Read("Frame"), Is.EqualTo(16));
         }

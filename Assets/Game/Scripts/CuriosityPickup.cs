@@ -35,7 +35,8 @@ public sealed class CuriosityPickup : MonoBehaviour
 
     public static Sprite PlaceholderSprite
     {
-        get {
+        get
+        {
             if (placeholderSprite) return placeholderSprite;
             placeholder = CreatePlaceholder();
             placeholderSprite = Sprite.Create(placeholder, new Rect(0, 0, placeholder.width, placeholder.height),
@@ -93,13 +94,17 @@ public sealed class CuriosityPickup : MonoBehaviour
     static Texture2D CreatePlaceholder()
     {
         const int size = 48;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) {
-            hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
         };
         var pixels = new Color32[size * size];
         float center = (size - 1) / 2f;
         for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++) {
+            for (int x = 0; x < size; x++)
+            {
                 float d = (Mathf.Abs(x - center) * 1.25f + Mathf.Abs(y - center)) / center;
                 Color color = d > 1 ? Color.clear : d > .82f ? new Color(.16f, .1f, .08f) :
                     d > .35f ? new Color(.98f, .72f, .26f) : new Color(1, .95f, .78f);
