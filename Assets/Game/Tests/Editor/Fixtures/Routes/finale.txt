@@ -1,0 +1,243 @@
+# Written by RouteRecorder. Record it again instead of editing it.
+level golden-river
+from finale
+to finale
+expect finish at 7436
+0 move 1
+55 jump
+117 jump
+161 jump
+195 move 0
+197 move 1
+211 jump
+274 jump
+307 move 0
+318 move 1
+330 jump
+407 jump
+463 jump
+494 move 0
+498 move 1
+508 jump
+578 jump
+612 move 0
+622 move 1
+637 jump
+700 jump
+744 jump
+774 move 0
+780 move 1
+792 jump
+848 jump
+928 jump
+958 move 0
+972 move 1
+985 jump
+1026 move 0
+1029 move 1
+1050 jump
+1101 jump
+1186 jump
+1216 move 0
+1230 move 1
+1242 jump
+1315 jump
+1352 move 0
+1359 move 1
+1379 jump
+1507 jump
+1539 move -1
+1555 jump
+1605 jump
+1644 move 1
+1660 jump
+1710 jump
+1760 jump
+1889 jump
+1924 move 0
+1933 move 1
+1949 jump
+1975 move 0
+1994 move 1
+2003 jump
+2074 jump
+2105 move 0
+2110 move 1
+2122 jump
+2161 move 0
+2166 move 1
+2185 jump
+2213 move 0
+2230 move 1
+2241 jump
+2326 jump
+2357 move 0
+2361 move 1
+2372 jump
+2436 jump
+2470 move 0
+2480 move 1
+2496 jump
+2524 move 0
+2541 move 1
+2550 jump
+2627 jump
+2684 jump
+2714 move 0
+2729 move 1
+2741 jump
+2813 jump
+2847 move 0
+2850 move 1
+2864 jump
+2925 jump
+2969 jump
+3018 move 0
+3041 move 1
+3041 jump
+3112 jump
+3144 move 0
+3157 move 1
+3169 jump
+3210 move 0
+3214 move 1
+3236 jump
+3263 move 0
+3271 move 1
+3280 jump
+3359 jump
+3393 move 0
+3403 move 1
+3419 jump
+3449 move 0
+3463 move 1
+3475 jump
+3547 jump
+3576 move 0
+3582 move 1
+3592 jump
+3648 jump
+3684 move 0
+3692 move 1
+3707 jump
+3792 jump
+3822 move 0
+3828 move 1
+3840 jump
+3905 jump
+3932 move 0
+3949 move 1
+3957 jump
+4027 jump
+4078 jump
+4134 jump
+4164 move 0
+4178 move 1
+4190 jump
+4290 jump
+4322 move -1
+4338 jump
+4388 jump
+4427 move 1
+4443 jump
+4493 jump
+4532 move 0
+4533 move 1
+4547 jump
+4675 jump
+4703 move 0
+4720 move 1
+4728 jump
+4767 move 0
+4773 move 1
+4792 jump
+4823 move 0
+4827 move 1
+4838 jump
+4909 jump
+4938 move 0
+4953 move 1
+4964 jump
+4998 move 0
+5008 move 1
+5024 jump
+5066 move 0
+5068 move 1
+5089 jump
+5120 move 0
+5124 move 1
+5135 jump
+5213 jump
+5241 move 0
+5258 move 1
+5266 jump
+5304 move 0
+5311 move 1
+5331 jump
+5362 move 0
+5375 move 1
+5387 jump
+5472 jump
+5527 move 0
+5538 move 1
+5538 jump
+5615 jump
+5654 move 0
+5659 move 1
+5678 jump
+5710 move 0
+5722 move 1
+5734 jump
+5805 jump
+5855 jump
+5898 move 0
+5899 move 1
+5920 jump
+6034 jump
+6066 move -1
+6082 jump
+6132 jump
+6171 move 1
+6187 jump
+6237 jump
+6276 move 0
+6277 move 1
+6291 jump
+6434 jump
+6463 move 0
+6479 move 1
+6488 jump
+6530 move 0
+6532 move 1
+6553 jump
+6584 move 0
+6589 move 1
+6601 jump
+6673 jump
+6703 move 0
+6718 move 1
+6728 jump
+6766 move 0
+6773 move 1
+6792 jump
+6826 move 0
+6828 move 1
+6838 jump
+6916 jump
+6943 move 0
+6961 move 1
+6970 jump
+7035 jump
+7074 move 0
+7079 move 1
+7099 jump
+7130 move 0
+7143 move 1
+7155 jump
+7227 jump
+7262 move 0
+7263 move 1
+7277 jump
+7320 move 0
+7321 move 1
+7342 jump

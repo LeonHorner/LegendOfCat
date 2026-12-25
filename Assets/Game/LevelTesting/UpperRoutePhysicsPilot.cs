@@ -10,10 +10,11 @@ public sealed class UpperRoutePhysicsPilot
     int settle;
     public int Next { get; private set; }
     public bool Complete => Next >= route.Count;
-    public UpperRoutePhysicsPilot(ILevelSession level)
+    public UpperRoutePhysicsPilot(ILevelSession level) : this(level, level.Description.Segment("cave").Waypoints) { }
+    public UpperRoutePhysicsPilot(ILevelSession level, IReadOnlyList<LevelWaypoint> route)
     {
         this.level = level;
-        route = level.Description.Segment("cave").Waypoints;
+        this.route = route;
     }
     public void Command()
     {

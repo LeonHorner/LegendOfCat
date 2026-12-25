@@ -1,0 +1,145 @@
+# Written by RouteRecorder. Record it again instead of editing it.
+level golden-river
+from cave
+to cave
+expect curiosity river-shell at 887
+expect exit at 2780
+12 move 1
+150 move 0
+158 move 1
+171 move 0
+179 move 1
+179 jump
+209 move 0.5
+210 move 0.25
+211 move 0
+212 move -0.25
+214 move 0
+222 move 1
+268 move 0
+276 move 1
+302 move 0
+303 move 0.25
+304 move 0
+311 move 1
+358 move 0
+366 move 1
+451 move 0
+459 move 1
+513 move 0
+521 move 1
+521 jump
+586 move 0
+594 move 1
+625 move 0
+633 move 1
+662 move 0.75
+663 move 0
+671 move 1
+671 jump
+722 move 0
+730 move 1
+730 jump
+777 move 0
+785 move 1
+785 jump
+833 move 0
+841 move 1
+857 move 0.5
+858 move 0.25
+859 move 0
+860 move -0.25
+865 move 0
+898 move -1
+1138 move 0
+1146 move -1
+1146 jump
+1166 move -0.75
+1167 move -0.25
+1168 move 0
+1170 move 0.25
+1172 move 0
+1188 move -1
+1188 jump
+1207 move -0.75
+1208 move -0.5
+1209 move 0
+1211 move 0.25
+1213 move 0
+1230 move -1
+1230 jump
+1248 move -0.75
+1249 move -0.5
+1250 move -0.25
+1251 move 0
+1253 move 0.25
+1254 move 0
+1271 move 1
+1271 jump
+1337 move 0
+1345 move 1
+1375 move 0
+1383 move 1
+1412 move 0.75
+1413 move 0
+1421 move 1
+1421 jump
+1472 move 0
+1480 move 1
+1480 jump
+1527 move 0
+1535 move 1
+1535 jump
+1583 move 0
+1591 move 1
+1591 jump
+1640 move 0
+1648 move 1
+1648 jump
+1719 move 0
+1727 move 1
+1786 move 0
+1795 move 1
+1832 move 0
+1840 move 1
+1902 move 0
+1910 move 1
+1955 move 0
+1963 move 1
+1963 jump
+2009 move 0
+2017 move 1
+2017 jump
+2064 move 0
+2072 move 1
+2072 jump
+2118 move 0
+2126 move 1
+2126 jump
+2186 move 0
+2194 move 1
+2194 jump
+2237 move 0
+2245 move 1
+2245 jump
+2286 move 0
+2294 move 1
+2340 move 0
+2348 move 1
+2389 move 0
+2397 move 1
+2397 jump
+2434 move 0
+2442 move 1
+2477 move 0.75
+2478 move 0.25
+2479 move 0
+2480 move -0.25
+2484 move 0
+2493 move 1
+2574 move 0
+2582 move 1
+2620 move 0
+2628 move 1
+2656 move 0
+2665 move 1
