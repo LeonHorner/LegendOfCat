@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 // Connects LevelTesting to the current game code. Tests and tools use only LevelTesting, so a
 // restructuring of the game replaces this file and leaves them unchanged.
@@ -12,6 +15,76 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
 
     public ILevelSession Load(string levelId) => new Session(LevelRegistry.Create(levelId), true);
     public ILevelSession Attach(Component level) => new Session((MovementCourse)level, false);
+
+    public IMikaSession LoadGround(Rect[] solids) => new GroundSession(solids);
+
+    static readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
+    static MikaState Read(CatController cat, Rigidbody2D body, BoxCollider2D shape, Func<Vector2, Vector2> toLevel)
+    {
+        bool left = false, right = false;
+        int count = shape.GetContacts(contacts);
+        for (int i = 0; i < count; i++) {
+            if (contacts[i].normal.x > .7f) left = true;
+            if (contacts[i].normal.x < -.7f) right = true;
+        }
+        return new MikaState(toLevel(body.position), toLevel(shape.bounds.min).y, body.linearVelocity, cat.Grounded, left, right);
+    }
+
+    sealed class GroundSession : IMikaSession
+    {
+        readonly GameObject root;
+        readonly CatController cat;
+        readonly Rigidbody2D body;
+        readonly BoxCollider2D shape;
+        readonly Action fixedUpdate;
+        readonly SimulationMode2D previousMode;
+
+        public float StepSeconds => Time.fixedDeltaTime;
+
+        public GroundSession(Rect[] solids)
+        {
+            previousMode = Physics2D.simulationMode;
+            Physics2D.simulationMode = SimulationMode2D.Script;
+            root = new GameObject("Test ground");
+            foreach (var solid in solids) {
+                var block = new GameObject("Solid");
+                block.transform.SetParent(root.transform, false);
+                block.transform.position = solid.center;
+                block.AddComponent<BoxCollider2D>().size = solid.size;
+            }
+            var player = new GameObject("Mika");
+            player.transform.SetParent(root.transform, false);
+            body = player.AddComponent<Rigidbody2D>();
+            shape = player.AddComponent<BoxCollider2D>();
+            shape.size = new Vector2(.9f, MovementCourse.CatHeight);
+            cat = player.AddComponent<CatController>();
+            // Edit mode sends no Unity messages, so the session calls them itself.
+            if (Application.isPlaying) cat.enabled = false; else Message("Awake")();
+            fixedUpdate = Message("FixedUpdate");
+            Physics2D.SyncTransforms();
+        }
+
+        Action Message(string name) => (Action)Delegate.CreateDelegate(typeof(Action), cat,
+            typeof(CatController).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic));
+
+        public void Move(float axis) => cat.Motion.SetMove(axis);
+        public void PressJump() => cat.PressJump();
+        public void ReleaseJump() => cat.Motion.ReleaseJump();
+        public void PlaceMika(Vector2 position) { cat.RespawnAt(position); Physics2D.SyncTransforms(); }
+        public void Step() { fixedUpdate(); root.scene.GetPhysicsScene2D().Simulate(StepSeconds); }
+        public MikaState Mika => Read(cat, body, shape, position => position);
+
+        public void Dispose()
+        {
+            Physics2D.simulationMode = previousMode;
+            if (Application.isPlaying) { Object.Destroy(root); return; }
+            // The controller created this material and would otherwise leave it behind in Edit mode.
+            var material = shape.sharedMaterial;
+            shape.sharedMaterial = null;
+            Object.DestroyImmediate(material);
+            Object.DestroyImmediate(root);
+        }
+    }
 
     sealed class Session : ILevelSession
     {
@@ -25,7 +98,6 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
         readonly SimulationMode2D previousMode;
         // The parts that would otherwise advance the level with the rendered frames.
         readonly List<Behaviour> frameDriven = new List<Behaviour>();
-        readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
 
         public LevelDescription Description { get; }
         public float StepSeconds => Time.fixedDeltaTime;
@@ -85,17 +157,7 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
             course.CameraFollow.Follow(seconds);
         }
 
-        public MikaState Mika {
-            get {
-                bool left = false, right = false;
-                int count = shape.GetContacts(contacts);
-                for (int i = 0; i < count; i++) {
-                    if (contacts[i].normal.x > .7f) left = true;
-                    if (contacts[i].normal.x < -.7f) right = true;
-                }
-                return new MikaState(ToLevel(body.position), ToLevel(shape.bounds.min).y, body.linearVelocity, cat.Grounded, left, right);
-            }
-        }
+        public MikaState Mika => Read(cat, body, shape, ToLevel);
 
         public RunState Run => new RunState(
             course.HasReachedExit ? RunPhase.Finished : cat.Recovering ? RunPhase.Recovering : RunPhase.Running,
@@ -161,10 +223,19 @@ public sealed class GameLevelAdapter : LevelTesting.IAdapter
 
         Collider2D CaveTerrain => course.GetComponentInChildren<CaveEntryStudy>().TerrainCollider;
 
-        LevelPlatform[] CavePlatforms() => CaveTerrainLayout.Floors.Select((floor, i) => {
-            var top = CaveRoute.ToCourse(new Vector2(floor.x + floor.z / 2, floor.y));
-            return new LevelPlatform("Cave floor " + i, () => top, floor.z, CaveTerrain);
-        }).ToArray();
+        LevelPlatform[] CavePlatforms()
+        {
+            LevelPlatform Platform(string name, float left, float height, float width)
+            {
+                var top = CaveRoute.ToCourse(new Vector2(left + width / 2, height));
+                return new LevelPlatform(name, () => top, width, CaveTerrain);
+            }
+            // The end of the fountain bed is the takeoff to the first shelf.
+            const float lip = 63.2f, lipEnd = 64;
+            var platforms = new List<LevelPlatform> { Platform("Cave lip", lip, CaveTerrainLayout.AlongFace(CaveTerrainLayout.BedCrest, lip), lipEnd - lip) };
+            platforms.AddRange(CaveTerrainLayout.Floors.Select((floor, i) => Platform("Cave floor " + i, floor.x, floor.y, floor.z)));
+            return platforms.ToArray();
+        }
 
         public void Dispose()
         {

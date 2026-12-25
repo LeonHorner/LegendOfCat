@@ -11,6 +11,7 @@ public static class LevelTesting
     {
         ILevelSession Load(string levelId);
         ILevelSession Attach(Component level);
+        IMikaSession LoadGround(Rect[] solids);
     }
 
     static IAdapter adapter;
@@ -23,4 +24,7 @@ public static class LevelTesting
     // ends, so attach before the stretch to play. Disposing the session leaves the level in place
     // and lets it run with the rendered frames again.
     public static ILevelSession Attach(Component level) => Adapter.Attach(level);
+    // Mika alone on plain solid blocks, for measuring movement without a level. Works in Edit mode, so
+    // these tests take milliseconds. She starts at rest at the origin until PlaceMika moves her.
+    public static IMikaSession LoadGround(params Rect[] solids) => Adapter.LoadGround(solids);
 }
