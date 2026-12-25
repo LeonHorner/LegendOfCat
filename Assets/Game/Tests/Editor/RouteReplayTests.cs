@@ -65,11 +65,11 @@ public sealed class RouteReplayTests
     [UnityTest]
     public IEnumerator AFailedReplayNamesTheProblemTheLastCheckpointAndMikasPosition()
     {
-        var recording = Load("upper-route");
-        // Without its jumps, the run ends in the river.
+        var recording = Load("main-route");
+        // Without its jumps, the run ends in the river before the first checkpoint.
         recording.Inputs.RemoveAll(input => input.Action == RouteRecording.Jump);
         Assert.That(RouteRun.Replay(level, recording, Tolerance),
-            Does.Contain("Mika needed a recovery. Last checkpoint: 1. Mika at (" + level.Mika.Position.x.ToString("F2", CultureInfo.InvariantCulture)));
+            Does.Contain("Mika needed a recovery. Last checkpoint: 0. Mika at (" + level.Mika.Position.x.ToString("F2", CultureInfo.InvariantCulture)));
 
         recording = Load("upper-route");
         recording.Expected[0] = new RouteEvent("exit", 50);
