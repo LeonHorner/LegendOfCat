@@ -1,27 +1,29 @@
-## Feature
-Describe the complete user-visible result in English. One feature may cover multiple issues.
+<!-- gantryline:start (shared sections, overwritten by updates; own sections belong outside) -->
 
-## Related issues
-List all related issues. Use "Closes #123" only for completed issues.
+## Summary
 
-## Remaining work
-List incomplete acceptance criteria. Keep the PR as a draft while the feature is unfinished.
+<!-- What changes and why, for readers without context. "Closes #123" only for completed issues, otherwise "Refs #123". -->
 
-## Coordination (if relevant)
-For independent changes, write "None". Otherwise note related open PRs, shared components/configuration,
-required integration and its owner, and end-to-end behavior to validate. Link native GitHub blocked-by
-relationships for issue dependencies; do not duplicate dependency graphs in issue bodies.
+## Test cases
+
+<!-- The cases derived from the requirement and the tests that cover them, or why none are needed. -->
+
+## Validation
+
+<!-- The checks you ran with their results, and what only CI, a device or a person can check. -->
+
+## Open points
+
+<!-- Remaining work, risks or steps after the merge, or "None". -->
+
+<!-- For a breaking change, end this description with a paragraph that starts with "BREAKING CHANGE: ". -->
+
+<!-- gantryline:end -->
+
+## Coordination
+
+<!-- Related open pull requests, shared components and assets, the integration owner and end-to-end behavior to check, or "None". -->
 
 ## Documentation
-Describe documentation and asset-provenance updates.
 
-## Final validation
-Do not run tests after every commit. Once the feature is complete, mark the PR ready; CI then runs automatically.
-Record the workflow URL and validated head SHA. Never claim skipped or failed checks passed.
-New commits or a changed base require final validation again.
-
-## Merge requirements
-- English Conventional Commit title describing the full feature.
-- Complete feature, updated documentation, and resolved conversations.
-- Successful ci and pr-title statuses on the exact revision.
-- Squash merge only after explicit authorization; never force-push.
+<!-- Updates to the documentation and to the asset provenance in ASSETS.md, or "None". -->
