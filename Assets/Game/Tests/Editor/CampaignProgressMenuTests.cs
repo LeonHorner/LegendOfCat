@@ -53,16 +53,9 @@ public class CampaignProgressMenuTests
     // Drives Mika onto the real exit with physics, after the run has lasted the given time.
     static IEnumerator Finish(Behaviour course, float seconds)
     {
-        var cat = (Behaviour)Read(course, "Cat");
         var run = Read(course, "Run");
         Call(run, "Advance", seconds - (float)Read(run, "ElapsedSeconds"));
-        var exit = (Vector2)Runtime("MovementCourse").GetField("LevelOneGateCenter").GetValue(null);
-        Call(cat, "RespawnAt", exit);
-        Physics2D.SyncTransforms();
-        for (int i = 0; i < 12 && !(bool)Read(course, "HasReachedExit"); i++) {
-            Call(cat, "FixedUpdate"); Physics2D.Simulate(.02f); Call(course, "Update");
-        }
-        Assert.That(Read(course, "HasReachedExit"), Is.True, "Mika must reach the real Golden River exit.");
+        LevelRuns.Finish(course);
         yield return null;
     }
 

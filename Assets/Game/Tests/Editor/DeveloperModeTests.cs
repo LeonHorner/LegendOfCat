@@ -248,14 +248,7 @@ public sealed class DeveloperModeTests
             Assert.That(Field(menu, "developerRun"), Is.True, "Turning the mode on makes the whole run a developer run.");
             Assert.That(Static("TrySetEnabled", false, true), Is.False, "The run keeps its mode.");
 
-            var cat = (Behaviour)Read(course, "Cat");
-            var exit = (Vector2)course.GetType().GetField("LevelOneGateCenter").GetValue(null);
-            Call(cat, "RespawnAt", exit);
-            Physics2D.SyncTransforms();
-            for (int i = 0; i < 12 && !(bool)Read(course, "HasReachedExit"); i++) {
-                Call(cat, "FixedUpdate"); Physics2D.Simulate(.02f); Call(course, "Update");
-            }
-            Assert.That(Read(course, "HasReachedExit"), Is.True, "Mika must reach the real Golden River exit.");
+            LevelRuns.Finish(course);
             Assert.That(File.Exists(path), Is.False, "A developer run writes no campaign save.");
             Assert.That(Call(menu, "LevelSummary", "golden-river"), Is.Empty, "No completion or best time is recorded.");
             var summary = (string[])Call(menu, "CompletionSummary");

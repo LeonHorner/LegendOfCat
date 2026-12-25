@@ -92,13 +92,7 @@ public sealed class CuriosityIntegrationTests
             // A saved completion makes the find permanent.
             Touch(course);
             Call(run, "Advance", 120f);
-            var cat = (Behaviour)Read(course, "Cat");
-            Call(cat, "RespawnAt", (Vector2)course.GetType().GetField("LevelOneGateCenter").GetValue(null));
-            Physics2D.SyncTransforms();
-            for (int i = 0; i < 12 && !(bool)Read(course, "HasReachedExit"); i++) {
-                Call(cat, "FixedUpdate"); Physics2D.Simulate(.02f); Call(course, "Update");
-            }
-            Assert.That(Read(course, "HasReachedExit"), Is.True, "Mika must reach the real Golden River exit.");
+            LevelRuns.Finish(course);
             Assert.That(File.ReadAllText(path), Does.Contain("river-shell"));
             Assert.That((string[])Call(menu, "CompletionSummary"), Does.Contain("New curiosity: River shell!"));
             Assert.That(State(course), Is.EqualTo("Saved"));
