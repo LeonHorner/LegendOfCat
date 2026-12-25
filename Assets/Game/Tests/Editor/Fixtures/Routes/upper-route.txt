@@ -1,0 +1,26 @@
+# Written by RouteRecorder. Record it again instead of editing it.
+level golden-river
+from upper route
+to upper route
+expect exit at 1718
+0 move 1
+8 jump
+232 jump
+290 jump
+391 jump
+531 jump
+580 jump
+621 jump
+725 jump
+812 jump
+875 jump
+914 jump
+1094 jump
+1178 jump
+1223 move 0
+1236 move 1
+1236 jump
+1370 jump
+1469 jump
+1523 jump
+1630 jump

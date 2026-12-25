@@ -1,0 +1,482 @@
+# Written by RouteRecorder. Record it again instead of editing it.
+level golden-river
+from approach
+to finale
+expect checkpoint 1 at 3011
+expect checkpoint 2 at 9158
+expect finish at 16688
+0 move 1
+155 jump
+298 jump
+348 jump
+391 jump
+434 jump
+527 jump
+698 jump
+755 jump
+805 jump
+855 jump
+898 jump
+962 jump
+1041 jump
+1105 jump
+1148 jump
+1191 jump
+1241 jump
+1362 jump
+1427 jump
+1477 jump
+1548 jump
+1634 jump
+1687 jump
+1734 jump
+1798 jump
+1862 jump
+2041 jump
+2098 jump
+2141 jump
+2198 jump
+2241 jump
+2291 jump
+2362 jump
+2484 jump
+2541 jump
+2584 jump
+2627 jump
+2670 jump
+2762 jump
+2834 jump
+2877 jump
+2920 jump
+3055 jump
+3132 jump
+3169 move 0
+3170 move 1
+3183 jump
+3244 jump
+3279 move 0
+3288 move 1
+3298 jump
+3383 jump
+3427 move 0
+3428 move 1
+3447 jump
+3478 move 0
+3484 move 1
+3494 jump
+3536 move 0
+3537 move 1
+3553 jump
+3589 move 0
+3592 move 1
+3604 jump
+3696 jump
+3764 jump
+3799 move 0
+3801 move 1
+3811 jump
+3849 move 0
+3851 move 1
+3866 jump
+3897 move 0
+3908 move 1
+3916 jump
+4002 jump
+4061 jump
+4091 move 0
+4096 move 1
+4104 jump
+4167 jump
+4201 move 0
+4205 move 1
+4215 jump
+4312 jump
+4360 jump
+4392 move 0
+4397 move 1
+4408 jump
+4479 jump
+4506 move 0
+4523 move 1
+4530 jump
+4617 jump
+4680 jump
+4710 move 0
+4718 move 1
+4725 jump
+4759 move 0
+4762 move 1
+4774 jump
+4809 move 0
+4817 move 1
+4828 jump
+4919 jump
+5003 jump
+5039 move 0
+5052 move 1
+5060 move 0
+5282 move 1
+5289 jump
+5366 jump
+5402 move 0
+5410 move 1
+5423 jump
+5522 jump
+5576 jump
+5611 move 0
+5613 move 1
+5622 jump
+5685 jump
+5715 move 0
+5722 move 1
+5730 jump
+5816 jump
+5889 jump
+5918 move 0
+5924 move 1
+5930 jump
+5966 move 0
+5969 move 1
+5981 jump
+6015 move 0
+6025 move 1
+6035 jump
+6132 jump
+6195 jump
+6227 move 0
+6232 move 1
+6243 jump
+6300 jump
+6327 move 0
+6343 move 1
+6350 jump
+6444 jump
+6528 jump
+6577 jump
+6647 jump
+6679 move 0
+6693 move 1
+6703 jump
+6802 jump
+6859 jump
+6888 move 0
+6896 move 1
+6904 jump
+6970 jump
+6998 move 0
+7007 move 1
+7014 jump
+7098 jump
+7160 jump
+7191 move 0
+7195 move 1
+7202 jump
+7257 jump
+7289 move 0
+7301 move 1
+7312 jump
+7412 jump
+7484 jump
+7517 move 0
+7521 move 1
+7530 jump
+7566 move 0
+7569 move 1
+7581 jump
+7613 move 0
+7623 move 1
+7632 jump
+7729 jump
+7785 jump
+7813 move 0
+7822 move 1
+7829 jump
+7893 jump
+7924 move 0
+7937 move 1
+7947 jump
+8049 jump
+8111 jump
+8142 move 0
+8146 move 1
+8152 jump
+8184 move 0
+8187 move 1
+8196 jump
+8227 move 0
+8240 move 1
+8247 jump
+8302 jump
+8337 move 0
+8346 move 1
+8356 jump
+8385 move 0
+8390 move 1
+8396 jump
+8511 jump
+8547 move 0
+8556 move 1
+8570 jump
+8602 move 0
+8615 move 1
+8624 jump
+8667 move 0
+8669 move 1
+8688 jump
+8718 move 0
+8723 move 1
+8730 jump
+8762 move 0
+8765 move 1
+8774 jump
+8832 jump
+8861 move 0
+8877 move 1
+8883 jump
+8934 jump
+8966 move 0
+8978 move 1
+8988 jump
+9089 jump
+9217 jump
+9280 jump
+9324 jump
+9358 move 0
+9360 move 1
+9374 jump
+9437 jump
+9470 move 0
+9481 move 1
+9493 jump
+9570 jump
+9626 jump
+9657 move 0
+9661 move 1
+9671 jump
+9741 jump
+9775 move 0
+9785 move 1
+9800 jump
+9863 jump
+9907 jump
+9937 move 0
+9943 move 1
+9955 jump
+10011 jump
+10091 jump
+10121 move 0
+10135 move 1
+10148 jump
+10189 move 0
+10192 move 1
+10213 jump
+10264 jump
+10349 jump
+10379 move 0
+10393 move 1
+10405 jump
+10478 jump
+10515 move 0
+10522 move 1
+10542 jump
+10670 jump
+10702 move -1
+10718 jump
+10768 jump
+10807 move 1
+10823 jump
+10873 jump
+10923 jump
+11052 jump
+11087 move 0
+11096 move 1
+11112 jump
+11138 move 0
+11157 move 1
+11166 jump
+11237 jump
+11268 move 0
+11273 move 1
+11285 jump
+11324 move 0
+11329 move 1
+11348 jump
+11376 move 0
+11393 move 1
+11404 jump
+11489 jump
+11520 move 0
+11524 move 1
+11535 jump
+11599 jump
+11633 move 0
+11643 move 1
+11659 jump
+11687 move 0
+11704 move 1
+11713 jump
+11790 jump
+11847 jump
+11877 move 0
+11892 move 1
+11904 jump
+11976 jump
+12010 move 0
+12013 move 1
+12027 jump
+12088 jump
+12132 jump
+12166 move 0
+12170 move 1
+12185 move 0
+12291 move 1
+12291 jump
+12362 jump
+12395 move 0
+12407 move 1
+12419 jump
+12460 move 0
+12464 move 1
+12486 jump
+12513 move 0
+12521 move 1
+12529 jump
+12608 jump
+12642 move 0
+12652 move 1
+12668 jump
+12698 move 0
+12712 move 1
+12724 jump
+12797 jump
+12825 move 0
+12832 move 1
+12842 jump
+12898 jump
+12934 move 0
+12942 move 1
+12958 jump
+13042 jump
+13072 move 0
+13078 move 1
+13091 jump
+13156 jump
+13182 move 0
+13200 move 1
+13209 jump
+13279 jump
+13329 jump
+13385 jump
+13416 move 0
+13429 move 1
+13441 jump
+13541 jump
+13572 move 0
+13573 move -1
+13587 jump
+13637 jump
+13676 move 1
+13691 jump
+13741 jump
+13780 move 0
+13781 move 1
+13795 jump
+13924 jump
+13951 move 0
+13969 move 1
+13978 jump
+14016 move 0
+14023 move 1
+14042 jump
+14073 move 0
+14077 move 1
+14089 jump
+14160 jump
+14189 move 0
+14204 move 1
+14214 jump
+14249 move 0
+14258 move 1
+14273 jump
+14315 move 0
+14317 move 1
+14338 jump
+14369 move 0
+14373 move 1
+14385 jump
+14463 jump
+14490 move 0
+14508 move 1
+14517 jump
+14555 move 0
+14562 move 1
+14581 jump
+14612 move 0
+14625 move 1
+14637 jump
+14723 jump
+14777 move 0
+14788 move 1
+14788 jump
+14866 jump
+14905 move 0
+14910 move 1
+14929 jump
+14960 move 0
+14973 move 1
+14986 jump
+15057 jump
+15092 move 0
+15093 move 1
+15107 jump
+15150 move 0
+15151 move 1
+15172 jump
+15286 jump
+15318 move -1
+15334 jump
+15384 jump
+15423 move 1
+15439 jump
+15489 jump
+15528 move 0
+15529 move 1
+15543 jump
+15686 jump
+15715 move 0
+15731 move 1
+15740 jump
+15782 move 0
+15784 move 1
+15804 jump
+15836 move 0
+15840 move 1
+15851 jump
+15924 jump
+15953 move 0
+15969 move 1
+15980 jump
+16018 move 0
+16025 move 1
+16044 jump
+16077 move 0
+16080 move 1
+16091 jump
+16169 jump
+16196 move 0
+16214 move 1
+16223 jump
+16288 jump
+16327 move 0
+16332 move 1
+16351 jump
+16383 move 0
+16395 move 1
+16407 jump
+16479 jump
+16514 move 0
+16515 move 1
+16529 jump
+16572 move 0
+16573 move 1
+16594 jump
