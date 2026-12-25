@@ -21,8 +21,8 @@ public sealed class MovementMetricsTests
 
     // About 2% of the held jump: the highest step of Level 1 leaves only a few percent beyond the reserve.
     [TestCase(true, 2.28f, .05f, TestName = "HeldJumpHeight")]
-    // Tapping must stay a clearly smaller hop than holding.
-    [TestCase(false, .37f, .03f, TestName = "ShortJumpHeight")]
+    // About 5%: a tap must stay the same small, controlled hop.
+    [TestCase(false, .368f, .02f, TestName = "ShortJumpHeight")]
     public void JumpHeight(bool held, float expected, float tolerance) =>
         Assert.That(JumpArc.Measure(session, held).Height, Is.EqualTo(expected).Within(tolerance));
 

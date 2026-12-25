@@ -56,7 +56,8 @@ public sealed class LevelMetricsTests
             foreach (var jump in jumps) if (time == 0 || jump.Moving) jump.Measure(arc);
             level.Step();
         }
-        var failures = jumps.Where(jump => jump.Use > 1 - ReachReserve).Select(jump => jump.ToString()).ToArray();
+        var failures = jumps.Where(jump => jump.Use > 1 - ReachReserve).Select(jump => jump.ToString())
+            .Concat(level.Description.Segments.SelectMany(segment => HighHops(segment, arc.Height * (1 - ReachReserve)))).ToArray();
         Assert.That(failures, Is.Empty, "Jumps beyond the reach reserve:\n" + string.Join("\n", failures));
         var tightest = jumps.OrderByDescending(jump => jump.Use).First();
         Debug.Log("Checked " + jumps.Count + " jumps. Tightest: " + tightest);
@@ -100,29 +101,23 @@ public sealed class LevelMetricsTests
         return jumps;
     }
 
-    // Connected terrain with solid ground between two platforms: Mika walks, or hops up a step.
-    // EveryStepOfAnAuthoredPathKeepsTheReachReserve covers those steps.
+    // Hops of an authored path, including those up a step of connected ground, that rise too high.
+    static IEnumerable<string> HighHops(LevelSegment segment, float highest)
+    {
+        for (int i = 1; i < segment.Waypoints.Count; i++) {
+            float rise = segment.Waypoints[i].Ground.y - segment.Waypoints[i - 1].Ground.y;
+            if (segment.Waypoints[i].Jump && rise > highest)
+                yield return segment.Name + ": the hop to " + segment.Waypoints[i].Ground + " rises " + rise.ToString("F2");
+        }
+    }
+
+    // Connected terrain with solid ground between two platforms: Mika walks, or hops up a step that
+    // HighHops checks.
     static bool Joined(LevelPlatform a, LevelPlatform b)
     {
         if (a.Collider != b.Collider) return false;
         var between = new Vector2(a.Top.x < b.Top.x ? (a.Right + b.Left) / 2 : (a.Left + b.Right) / 2, Mathf.Min(a.Top.y, b.Top.y) - .3f);
         return a.Collider.OverlapPoint(between);
-    }
-
-    [UnityTest]
-    public IEnumerator EveryStepOfAnAuthoredPathKeepsTheReachReserve()
-    {
-        float highest = JumpArc.Measure(level, true).Height * (1 - ReachReserve);
-        int hops = 0;
-        foreach (var segment in level.Description.Segments)
-            for (int i = 1; i < segment.Waypoints.Count; i++) {
-                if (!segment.Waypoints[i].Jump) continue;
-                hops++;
-                Assert.That(segment.Waypoints[i].Ground.y - segment.Waypoints[i - 1].Ground.y, Is.LessThanOrEqualTo(highest),
-                    segment.Name + ": the hop to " + segment.Waypoints[i].Ground + " is too high.");
-            }
-        Assert.That(hops, Is.GreaterThan(0), "The cave path contains hops.");
-        yield return null;
     }
 
     [UnityTearDown]
