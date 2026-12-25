@@ -160,6 +160,25 @@ public sealed partial class StarterScreen : MonoBehaviour
         }
     }
 
+    public bool BetaUpdates { get; private set; }
+    bool UpdateBusy => state == "checking" || state == "downloading" || state == "ready" || state == "applying";
+
+    void SetBetaUpdates(bool enabled)
+    {
+        if (UpdateBusy || BetaUpdates == enabled) return;
+        BetaUpdates = enabled;
+        try {
+            settingsFile.Data["betaUpdates"] = enabled;
+            settingsFile.Save();
+        } catch (Exception) {
+            warning = "The beta update preference could not be saved.";
+        }
+        // The last offer may belong to the other channel; only a new check can confirm it.
+        available = "";
+        if (state == "available") state = "current";
+        Send(UpdatePolicy.CheckCommand);
+    }
+
     void OpenRangedArena()
     {
         if (course != null || stompArena != null || rangedArena != null || popup || applying) return;
@@ -230,7 +249,7 @@ public sealed partial class StarterScreen : MonoBehaviour
 #if LEGEND_OF_CAT_PREVIEW
         messages.Enqueue("{\"state\":\"history\",\"releases\":[{\"version\":\"0.1.0 (preview example)\",\"notes\":\"Sample release notes for UI inspection. No release has been published.\",\"url\":\"https://github.com/LeonHorner/LegendOfCat/releases/\"}]}");
 #endif
-        platform = Preview ? new UnavailableMenuPlatformService() : DesktopMenuPlatformService.Create();
+        platform = Preview ? new UnavailableMenuPlatformService() : DesktopMenuPlatformService.Create(BetaUpdates);
         if (platform.SupportsUpdates) state = "checking";
 #if LEGEND_OF_CAT_PREVIEW
         StartCoroutine(CapturePreview());
@@ -321,6 +340,7 @@ public sealed partial class StarterScreen : MonoBehaviour
         settingsFile = MenuSettings.Open(preferencesPath);
         preferences.lastOfferedVersion = (string)settingsFile.Data["lastOfferedVersion"];
         ShowLevelProgress = (bool)settingsFile.Data["showLevelProgress"];
+        BetaUpdates = (bool)settingsFile.Data["betaUpdates"];
         MasterVolume = (float)settingsFile.Data["masterVolume"];
         AudioListener.volume = MasterVolume;
         warning = settingsFile.Warning;
@@ -340,7 +360,7 @@ public sealed partial class StarterScreen : MonoBehaviour
             if (command == "apply") { state = "error"; error = "Update service is unavailable. Restart the game to retry."; }
             return;
         }
-        platform.Send(command);
+        platform.Send(command == UpdatePolicy.CheckCommand && BetaUpdates ? UpdatePolicy.CheckBetaCommand : command);
         if (command == "check") { state = "checking"; error = ""; }
         if (command == "download") { downloadedBytes = totalBytes = 0; state = "downloading"; error = ""; popup = false; page = "updates"; }
     }

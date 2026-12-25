@@ -9,14 +9,14 @@ function githubContext(context) {
 
 export async function verifyConditions(config, context) {
   if (context.env.GITHUB_REPOSITORY !== 'LeonHorner/LegendOfCat')
-    throw new Error('Unexpected GitHub repository for stable release.');
+    throw new Error('Unexpected GitHub repository for release.');
   await github.verifyConditions(config, githubContext(context));
 }
 
 // GitHub creates refs atomically and rejects an existing name even if it points
 // to the same SHA. Never push --force, reuse a tag, or retry an interrupted run.
 export async function createSnapshotTag({ tag, sha, token, request = fetch }) {
-  if (!/^v\d+\.\d+\.\d+$/.test(tag) || !/^[a-f0-9]{40}$/.test(sha) || !token)
+  if (!/^v\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$/.test(tag) || !/^[a-f0-9]{40}$/.test(sha) || !token)
     throw new Error('Invalid release tag, snapshot SHA, or GitHub token.');
   const base = 'https://api.github.com/repos/LeonHorner/LegendOfCat';
   const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };

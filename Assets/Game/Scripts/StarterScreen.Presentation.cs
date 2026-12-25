@@ -201,11 +201,12 @@ public sealed partial class StarterScreen
                 GUI.color = Color.white;
             }
             if (!string.IsNullOrEmpty(error)) Label(error);
-            bool busy = state == "checking" || state == "downloading" || state == "ready" || state == "applying";
-            GUI.enabled = !Modal && !busy && UpdatesSupported;
+            GUI.enabled = !Modal && !UpdateBusy && UpdatesSupported;
             if (Button(state == "error" ? "Retry" : "Check for updates")) Send("check");
             if (!string.IsNullOrEmpty(available) && Button("Update now - " + available)) Send("download");
+            if (Button(BetaUpdates ? "Beta updates: On" : "Beta updates: Off", "Beta updates")) SetBetaUpdates(!BetaUpdates);
             GUI.enabled = !Modal;
+            Label("Beta versions let you try new features early, but can contain more bugs. After you turn this off, an installed beta stays until a newer stable version is available.", smallStyle);
             GUILayout.Space(16);
             Label("Release history", headingStyle);
             if (Button("View on GitHub", "releases-page")) Application.OpenURL(UpdatePolicy.ReleasesPageUrl);
