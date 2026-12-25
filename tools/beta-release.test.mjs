@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import config from '../release.config.js';
-import { MAX_BETAS, nextBetaVersion, planBeta, publishBeta, releaseChannel } from './beta-release.mjs';
+import { nextBetaVersion, planBeta, publishBeta, releaseChannel } from './beta-release.mjs';
 import { readBundledReleaseNotes, writeBundledReleaseNotes } from './bundled-release-notes.mjs';
 import { runSnapshotRelease } from './release-snapshot.mjs';
 
@@ -53,24 +53,23 @@ test('the release channel is stable unless beta is chosen, and unknown channels 
 });
 
 test('beta numbers count up numerically per base version', () => {
-  const next = (tags, headTags = []) => nextBetaVersion('0.9.0', '0.8.0', tags, headTags);
+  const next = (tags, headTags = []) => nextBetaVersion('0.9.0', tags, headTags);
   assert.equal(next(['v0.8.0']), '0.9.0-beta.1');
   assert.equal(next(['v0.9.0-beta.1']), '0.9.0-beta.2');
-  assert.equal(nextBetaVersion('0.9.0', '0.8.9', ['v0.9.0-beta.7', 'v0.9.0-beta.6'], []), '0.9.0-beta.8');
+  assert.equal(nextBetaVersion('0.9.0', ['v0.9.0-beta.7', 'v0.9.0-beta.6'], []), '0.9.0-beta.8');
   assert.equal(next(['v0.8.1-beta.4', 'v0.9.0-rc.3', 'v0.9.0-beta.x', 'v0.9.0-beta.0']), '0.9.0-beta.1');
-  assert.equal(nextBetaVersion('0.1.0', undefined, [], []), '0.1.0-beta.1');
+  assert.equal(nextBetaVersion('0.1.0', [], []), '0.1.0-beta.1');
 });
 
 test('a commit is published as a beta only once', () => {
-  assert.throws(() => nextBetaVersion('0.9.0', '0.8.0', ['v0.9.0-beta.1'], ['v0.9.0-beta.1']), /already/);
+  assert.throws(() => nextBetaVersion('0.9.0', ['v0.9.0-beta.1'], ['v0.9.0-beta.1']), /already/);
 });
 
-test('betas stop before they push the stable release out of the updater window', () => {
-  const betas = count => Array.from({ length: count }, (_, index) => `v0.9.0-beta.${index + 1}`);
-  assert.equal(nextBetaVersion('0.9.0', '0.8.0', betas(MAX_BETAS - 1), []), `0.9.0-beta.${MAX_BETAS}`);
-  assert.throws(() => nextBetaVersion('0.9.0', '0.8.0', betas(MAX_BETAS), []), /stable release first/);
-  assert.throws(() => nextBetaVersion('1.0.0', '0.8.0', betas(MAX_BETAS), []), /stable release first/);
-  assert.equal(nextBetaVersion('1.0.0', '0.9.0', betas(MAX_BETAS), []), '1.0.0-beta.1');
+test('any number of betas can follow a stable release', () => {
+  const betas = Array.from({ length: 120 }, (_, index) => `v0.9.0-beta.${index + 1}`);
+  assert.equal(nextBetaVersion('0.9.0', betas.slice(0, 9), []), '0.9.0-beta.10');
+  assert.equal(nextBetaVersion('0.9.0', betas, []), '0.9.0-beta.121');
+  assert.equal(nextBetaVersion('1.0.0', betas, []), '1.0.0-beta.1');
 });
 
 test('planning creates beta notes for the beta tag and leaves the repository untagged', () => repository(async cwd => {
