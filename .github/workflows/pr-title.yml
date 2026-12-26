@@ -4,15 +4,14 @@ name: PR title
 on:
   pull_request:
     types: [opened, reopened, edited, synchronize, ready_for_review]
-permissions:
-  contents: read
+permissions: {}
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   pr-title:
     name: pr-title
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: LeonHorner/gantryline/pr-title@cfe5480ff8a7653d5c3cacb43e9208ed0b156dc6 # v1.4.1

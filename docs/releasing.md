@@ -15,8 +15,8 @@ Run **Actions > Release** manually on `main` only after explicit authorization. 
 
 The `channel` input selects what the run publishes. Both channels use the same commit rules, minor/major approvals, builds and verification.
 
-- **`stable`** (default) publishes `vX.Y.Z` as the latest GitHub Release.
-- **`beta`** publishes the next stable version as a GitHub pre-release `vX.Y.Z-beta.N`. `N` counts up per base version. The pre-release is never "latest", so the README download links stay on the stable version.
+- **`stable`** publishes `vX.Y.Z` as the latest GitHub Release.
+- **`beta`** (default) publishes the next stable version as a GitHub pre-release `vX.Y.Z-beta.N`. `N` counts up per base version. The pre-release is never "latest", so the README download links stay on the stable version.
 
 Beta tags do not change stable versioning: the next stable release keeps its calculated version, and its notes list all changes since the last stable release. A commit can be published as a beta only once.
 
