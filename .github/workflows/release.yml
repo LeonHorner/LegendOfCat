@@ -6,10 +6,10 @@ on:
         description: Release channel (stable publishes a normal release; beta publishes a pre-release)
         required: true
         type: choice
-        default: stable
+        default: beta
         options:
-          - stable
           - beta
+          - stable
       allow_minor:
         description: Authorize a minor release
         required: false

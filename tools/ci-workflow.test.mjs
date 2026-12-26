@@ -389,12 +389,12 @@ test('Linux AppImage validation remains manual and release dispatch is unchanged
   assert.equal(prWorkflow.jobs.gate.needs.includes('package'), true);
 });
 
-test('release dispatch offers a stable default channel and independent minor and major approvals', () => {
+test('release dispatch preselects the beta channel and independent minor and major approvals', () => {
   const inputs = releaseWorkflow.on.workflow_dispatch.inputs;
   assert.deepEqual(Object.keys(inputs), ['channel', 'allow_minor', 'allow_major']);
   assert.equal(inputs.channel.type, 'choice');
-  assert.equal(inputs.channel.default, 'stable');
-  assert.deepEqual(inputs.channel.options, ['stable', 'beta']);
+  assert.equal(inputs.channel.default, 'beta');
+  assert.deepEqual(inputs.channel.options, ['beta', 'stable']);
   assert.equal(inputs.allow_minor.type, 'boolean');
   assert.equal(inputs.allow_minor.default, true);
   assert.equal(inputs.allow_minor.required, false);
