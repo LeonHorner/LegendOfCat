@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       channel:
-        description: Release channel (stable publishes a normal release; beta publishes a pre-release)
+        description: beta publishes a pre-release, stable a regular release
         required: true
         type: choice
         default: beta
@@ -11,12 +11,12 @@ on:
           - beta
           - stable
       allow_minor:
-        description: Authorize a minor release
+        description: Approve a minor release
         required: false
         default: true
         type: boolean
       allow_major:
-        description: Authorize an intentional major release
+        description: Approve a major release
         required: false
         default: false
         type: boolean
